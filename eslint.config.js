@@ -1,41 +1,48 @@
-import js from '@eslint/js'
-import babelParser from '@babel/eslint-parser'
-import globals from 'globals'
-import reactHooks from 'eslint-plugin-react-hooks'
-import reactRefresh from 'eslint-plugin-react-refresh'
-import { defineConfig, globalIgnores } from 'eslint/config'
+import js from '@eslint/js';
+import typescriptParser from '@typescript-eslint/parser';
+import { defineConfig, globalIgnores } from 'eslint/config';
+import astro from 'eslint-plugin-astro';
+import reactHooks from 'eslint-plugin-react-hooks';
+import globals from 'globals';
 
 export default defineConfig([
-  globalIgnores(['dist']),
+  globalIgnores([
+    '.astro',
+    '.cache',
+    'dist',
+    'node_modules',
+    'public',
+    'scratch.cjs',
+    'src/generated',
+    'test.js',
+  ]),
+  js.configs.recommended,
+  ...astro.configs['flat/recommended'],
   {
     files: ['**/*.{ts,tsx}'],
-    extends: [
-      js.configs.recommended,
-      reactHooks.configs.flat.recommended,
-      reactRefresh.configs.vite,
-    ],
     languageOptions: {
-      parser: babelParser,
       ecmaVersion: 'latest',
       globals: globals.browser,
+      parser: typescriptParser,
       parserOptions: {
-        requireConfigFile: false,
-        babelOptions: {
-          babelrc: false,
-          configFile: false,
-          presets: [
-            ['@babel/preset-react', { runtime: 'automatic' }],
-            ['@babel/preset-typescript', { allExtensions: true, isTSX: true }],
-          ],
-        },
+        ecmaFeatures: { jsx: true },
+        sourceType: 'module',
       },
       sourceType: 'module',
     },
+    plugins: {
+      'react-hooks': reactHooks,
+    },
     rules: {
-      // TypeScript 7 is the source of truth for symbols and type-only usage.
-      // Babel intentionally erases those nodes before ESLint analyzes the file.
+      ...reactHooks.configs.flat.recommended.rules,
       'no-undef': 'off',
       'no-unused-vars': 'off',
     },
   },
-])
+  {
+    files: ['scripts/**/*.{cjs,mjs,js}', '*.config.{cjs,mjs,js,ts}'],
+    languageOptions: {
+      globals: globals.node,
+    },
+  },
+]);

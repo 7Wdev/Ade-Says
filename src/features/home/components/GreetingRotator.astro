@@ -1,0 +1,61 @@
+---
+const greetings = [
+  { language: 'English', lang: undefined, text: 'Hello' },
+  { language: 'Arabic', lang: 'ar', text: 'مرحبا' },
+  { language: 'Hebrew', lang: 'he', text: 'שלום' },
+  { language: 'Spanish', lang: 'es', text: 'Hola' },
+  { language: 'Hindi', lang: 'hi', text: 'नमस्ते' },
+  { language: 'Chinese', lang: 'zh', text: '你好' },
+  { language: 'French', lang: 'fr', text: 'Bonjour' },
+  { language: 'Portuguese', lang: 'pt', text: 'Olá' },
+  { language: 'Russian', lang: 'ru', text: 'Привет' },
+  { language: 'Japanese', lang: 'ja', text: 'こんにちは' },
+  { language: 'German', lang: 'de', text: 'Hallo' },
+  { language: 'Korean', lang: 'ko', text: '안녕하세요' },
+  { language: 'Swahili', lang: 'sw', text: 'Jambo' },
+] as const;
+const greetingLabel = greetings.map(({ language, text }) => `${language}: ${text}`).join('. ');
+---
+
+<h1 class="hero-title greeting-title" aria-label={greetingLabel} data-greeting-rotator>
+  <span class="greeting-stack" aria-hidden="true">
+    <span class="greeting-measurer" aria-hidden="true">
+      {greetings.map(({ lang, text }) => <span class="greeting-measure-word" lang={lang}>{text}</span>)}
+    </span>
+    <span class="greeting-word">{greetings[0].text}</span>
+  </span>
+</h1>
+
+<script>
+  const GREETING_INTERVAL_MS = 2_000;
+  const root = document.querySelector('[data-greeting-rotator]');
+  const greetings = Array.from(root?.querySelectorAll<HTMLElement>('.greeting-measure-word') ?? []);
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  let current = root?.querySelector<HTMLElement>('.greeting-word');
+  let index = 0;
+  let timer: number | undefined;
+
+  const rotate = () => {
+    if (!current) return;
+    index = (index + 1) % greetings.length;
+    const greeting = greetings[index];
+    const next = document.createElement('span');
+    next.className = 'greeting-word';
+    if (greeting.lang) next.lang = greeting.lang;
+    next.textContent = greeting.textContent;
+    // A new element restarts the existing CSS animation at each language change.
+    current.replaceWith(next);
+    current = next;
+  };
+
+  const syncTimer = () => {
+    window.clearInterval(timer);
+    timer = !document.hidden && !reducedMotion.matches && greetings.length > 1
+      ? window.setInterval(rotate, GREETING_INTERVAL_MS)
+      : undefined;
+  };
+
+  reducedMotion.addEventListener('change', syncTimer);
+  document.addEventListener('visibilitychange', syncTimer);
+  syncTimer();
+</script>

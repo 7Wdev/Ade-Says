@@ -7,7 +7,7 @@ import {
   nearestEquivalentAngle,
   normalizeClockAngle,
   resolveClockHandAngles,
-} from "../src/components/analogueClockModel.ts";
+} from "../src/features/home/model/analogue-clock-model.ts";
 
 // Published SparkFun ClockClock motor order. The UI's six faces use the
 // documented physical-to-row-major permutation below.

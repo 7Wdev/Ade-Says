@@ -1,0 +1,22 @@
+---
+import SiteLayout from '../layouts/SiteLayout.astro';
+import { buildNotFoundSeo } from '../lib/seo/seo-metadata';
+
+const metadata = buildNotFoundSeo(
+  'Page not found',
+  'The requested page could not be found on Ade Says.',
+  Astro.url.pathname,
+);
+---
+
+<SiteLayout metadata={metadata} section="home">
+  <section class="page-shell not-found" aria-labelledby="not-found-title">
+    <span class="page-kicker">404</span>
+    <h1 id="not-found-title">Page not found</h1>
+    <p>The page you requested does not exist or has moved.</p>
+    <m3e-button class="back-link" href="/" role="link" size="small" variant="tonal">
+      <m3e-icon filled name="arrow_back" slot="icon" variant="rounded" />
+      Return home
+    </m3e-button>
+  </section>
+</SiteLayout>

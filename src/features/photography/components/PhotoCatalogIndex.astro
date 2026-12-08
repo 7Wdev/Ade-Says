@@ -1,0 +1,111 @@
+---
+import type { PhotoCatalog } from '../../../types/photography';
+import { EDITORIAL_PALETTE } from '../../../styles/editorial-palette';
+import '../styles/photography.css';
+
+interface Props {
+  catalogs: readonly PhotoCatalog[];
+}
+
+const { catalogs } = Astro.props;
+const getCatalogCover = (catalog: PhotoCatalog) =>
+  catalog.photos.find((photo) => photo.id === catalog.coverPhotoId) ?? catalog.photos[0];
+---
+
+<section class="page-shell photography-page photo-catalog-index">
+  <m3e-button
+    class="back-link"
+    href="/"
+    role="link"
+    shape="rounded"
+    size="extra-small"
+    variant="tonal"
+  >
+    <m3e-icon filled name="arrow_back" slot="icon" variant="rounded" />
+    Back Home
+  </m3e-button>
+
+  <div class="page-heading photography-heading">
+    <span class="page-kicker">Photography</span>
+    <h1>Light, Places, People, Small Moments</h1>
+    <p>A quiet space for frames from life that I took.</p>
+  </div>
+
+  <div class="photo-catalog-static-grid" aria-label="Photography catalogs">
+    {catalogs.map((catalog, index) => {
+      const coverPhoto = getCatalogCover(catalog);
+      const palette = EDITORIAL_PALETTE[index % EDITORIAL_PALETTE.length]
+        ?? EDITORIAL_PALETTE[0];
+
+      return (
+        <a
+          href={`/photography/${catalog.slug}`}
+          class="photo-catalog-card"
+          style={`--catalog-chip-background: ${palette.chip}; --catalog-chip-color: ${palette.chipInk};`}
+        >
+          <span class="photo-catalog-media" aria-hidden="true">
+            {coverPhoto && (
+              <img
+                alt=""
+                class="photo-catalog-cover"
+                decoding="async"
+                fetchpriority={index === 0 ? 'high' : 'low'}
+                height={coverPhoto.thumbHeight}
+                loading={index === 0 ? 'eager' : 'lazy'}
+                src={coverPhoto.thumbSrc}
+                width={coverPhoto.thumbWidth}
+              />
+            )}
+            <span class="photo-catalog-grain" />
+          </span>
+          <span class="photo-catalog-content">
+            <span class="photo-catalog-kicker">{catalog.locationLabel}</span>
+            <span class="photo-catalog-title">{catalog.name}</span>
+            <span class="photo-catalog-meta">
+              <span>{catalog.photos.length} {catalog.photos.length === 1 ? 'photo' : 'photos'}</span>
+              <span>Open gallery</span>
+            </span>
+          </span>
+        </a>
+      );
+    })}
+  </div>
+</section>
+
+<style>
+  .photo-catalog-index {
+    container-type: inline-size;
+  }
+
+  .photo-catalog-static-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 420px);
+    justify-content: center;
+    gap: 32px;
+    contain: layout style;
+  }
+
+  @container (width >= 712px) {
+    .photo-catalog-static-grid {
+      grid-template-columns: repeat(2, minmax(0, 420px));
+    }
+  }
+
+  @container (width > 980px) {
+    .photo-catalog-static-grid {
+      justify-content: start;
+    }
+  }
+
+  @container (width >= 1084px) {
+    .photo-catalog-static-grid {
+      grid-template-columns: repeat(3, minmax(0, 420px));
+    }
+  }
+
+  @container (width <= 620px) {
+    .photo-catalog-static-grid {
+      gap: 18px;
+    }
+  }
+</style>

@@ -1,0 +1,15 @@
+---
+import PhotoCatalogIndex from '../../features/photography/components/PhotoCatalogIndex.astro';
+import { photoCatalogs } from '../../generated/photo-catalogs';
+import SiteLayout from '../../layouts/SiteLayout.astro';
+import { buildPhotographySeo } from '../../lib/seo/seo-metadata';
+
+const firstCatalog = photoCatalogs[0];
+const cover = firstCatalog?.photos.find((photo) => photo.id === firstCatalog.coverPhotoId)
+  ?? firstCatalog?.photos[0];
+const metadata = buildPhotographySeo(cover?.originalSrc);
+---
+
+<SiteLayout metadata={metadata} section="photography">
+  <PhotoCatalogIndex catalogs={photoCatalogs} />
+</SiteLayout>

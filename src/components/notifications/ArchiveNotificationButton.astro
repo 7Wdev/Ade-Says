@@ -1,0 +1,30 @@
+<m3e-button class="subscribe-btn" shape="rounded" size="small" type="button" variant="tonal" data-archive-notifications>
+  <m3e-icon aria-hidden="true" filled name="notifications" slot="icon" variant="rounded" />
+  <span data-notification-label>Subscribe</span>
+</m3e-button>
+
+<script>
+  import { connectNotifications, getNotificationIcon, getNotificationLabels } from './notification-controller';
+
+  const button = document.querySelector<HTMLElement>('[data-archive-notifications]');
+  const icon = button?.querySelector('m3e-icon');
+  const label = button?.querySelector('[data-notification-label]');
+
+  if (button && icon && label) {
+    const labels = getNotificationLabels('en');
+    const connection = connectNotifications((status) => {
+      button.classList.toggle('is-denied', status === 'denied');
+      button.classList.toggle('is-subscribed', status === 'granted');
+      button.toggleAttribute('disabled', status === 'requesting');
+      icon.setAttribute('name', getNotificationIcon(status));
+      label.textContent = {
+        denied: labels.blocked,
+        granted: labels.subscribed,
+        idle: labels.subscribe,
+        requesting: labels.requesting,
+      }[status];
+    });
+
+    button.addEventListener('click', () => void connection.toggle('en'));
+  }
+</script>

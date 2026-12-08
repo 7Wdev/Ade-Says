@@ -6,32 +6,32 @@ export type ArticleImageMetadata = {
 };
 
 export const articleImageMetadata: Record<string, ArticleImageMetadata> = {
-  "../content/posts/01-my-first-post/banner.webp": {
+  "content/posts/01-my-first-post/banner.webp": {
     "width": 1000,
     "height": 560,
     "themeColor": "#9acddf"
   },
-  "../content/posts/02-steganography/assets/carrier-lsb.png": {
+  "content/posts/02-steganography/assets/carrier-lsb.png": {
     "width": 800,
     "height": 450
   },
-  "../content/posts/02-steganography/assets/cover.png": {
+  "content/posts/02-steganography/assets/cover.png": {
     "width": 800,
     "height": 450
   },
-  "../content/posts/02-steganography/assets/hidden-source.png": {
+  "content/posts/02-steganography/assets/hidden-source.png": {
     "width": 800,
     "height": 450
   },
-  "../content/posts/02-steganography/assets/pixels.webp": {
+  "content/posts/02-steganography/assets/pixels.webp": {
     "width": 850,
     "height": 256
   },
-  "../content/posts/02-steganography/assets/rgb-phone-subpixels.webp": {
+  "content/posts/02-steganography/assets/rgb-phone-subpixels.webp": {
     "width": 960,
     "height": 720
   },
-  "../content/posts/02-steganography/banner.webp": {
+  "content/posts/02-steganography/banner.webp": {
     "width": 750,
     "height": 350,
     "themeColor": "#e9be43"

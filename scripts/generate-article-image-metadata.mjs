@@ -276,7 +276,7 @@ async function main() {
       continue;
     }
 
-    const key = `../content/posts/${toPosixPath(relative(POSTS_DIR, file))}`;
+    const key = `content/posts/${toPosixPath(relative(POSTS_DIR, file))}`;
     const themeColor = thumbnailFiles.has(file)
       ? await readImageThemeColor(file)
       : undefined;

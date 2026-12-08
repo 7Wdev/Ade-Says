@@ -1,0 +1,97 @@
+---
+import ArchiveNotificationButton from '../../../components/notifications/ArchiveNotificationButton.astro';
+import { allPostSummaries } from '../../../lib/content/post-summaries';
+import BlogSearch from './BlogSearch.astro';
+import '../../../components/editorial/editorial-card.css';
+import '../styles/blog.css';
+
+const EDITORIAL_COLORS = [
+  'mag-color-dark',
+  'mag-color-yellow',
+  'mag-color-green',
+  'mag-color-orange',
+  'mag-color-brown',
+  'mag-color-lilac',
+  'mag-color-red',
+  'mag-color-pink',
+  'mag-color-blue',
+  'mag-color-teal',
+  'mag-color-glass',
+] as const;
+---
+
+<section class="page-shell blog-page">
+  <m3e-toolbar aria-label="Blog actions" class="blog-top-bar" shape="square" variant="standard">
+    <m3e-button class="back-link" href="/" role="link" shape="rounded" size="extra-small" variant="tonal">
+      <m3e-icon filled name="arrow_back" slot="icon" variant="rounded" />
+      Back Home
+    </m3e-button>
+    <span aria-hidden="true" class="blog-top-bar-spacer"></span>
+    <ArchiveNotificationButton />
+  </m3e-toolbar>
+
+  <div class="page-heading">
+    <span class="page-kicker">Archive</span>
+    <h1>All Articles</h1>
+    <p>Browse the full trail of notes, projects, experiments, pinned picks, and thoughts from the notebook.</p>
+  </div>
+
+  <BlogSearch articleCount={allPostSummaries.length} indexUrl="/search-index.json" />
+
+  <div class="blog-results-grid" data-blog-results>
+    {allPostSummaries.map((post, index) => {
+      const colorClass = post.meta.thumbnail
+        ? 'has-thumbnail'
+        : EDITORIAL_COLORS[index % EDITORIAL_COLORS.length];
+
+      return (
+        <a
+          class={`blog-result-card ${colorClass}`}
+          data-post-id={post.meta.id}
+          href={`/post/${post.meta.id}`}
+        >
+          {post.meta.thumbnail && <img alt="" class="card-thumbnail" decoding="async" loading="lazy" src={post.meta.thumbnail} />}
+          <div class="post-card-content">
+            {post.meta.pinned
+              ? <m3e-badge class="pinned-badge" size="large">Pinned</m3e-badge>
+              : <span class="card-cat">Blog</span>}
+            <h2>{post.meta.title}</h2>
+            <p>{post.meta.excerpt}</p>
+            <m3e-chip-set aria-label="Article metadata" class="article-card-meta">
+              <m3e-chip class="article-card-meta-pill" variant="elevated">
+                <m3e-icon aria-hidden="true" filled name={post.isListenable ? 'headphones' : 'description'} slot="icon" variant="rounded" />
+                {post.isListenable ? 'Listenable' : 'Read only'}
+              </m3e-chip>
+              <m3e-chip class="article-card-meta-pill" variant="elevated">
+                <m3e-icon aria-hidden="true" filled name="layers" slot="icon" variant="rounded" />
+                {post.pageCount} {post.pageCount === 1 ? 'page' : 'pages'}
+              </m3e-chip>
+            </m3e-chip-set>
+          </div>
+          <div class="card-footer">
+            <span>{post.meta.date}</span>
+            <span aria-hidden="true" class="material-symbols-rounded">arrow_forward</span>
+          </div>
+        </a>
+      );
+    })}
+  </div>
+
+  <div class="empty-state" data-blog-empty hidden>
+    <h2>No matches yet</h2>
+    <p>Try a different word, subject, title, or tag.</p>
+  </div>
+</section>
+
+<script>
+  import '@m3e/web/badge';
+  import '@m3e/web/chips';
+  import '@m3e/web/toolbar';
+</script>
+
+<style>
+  .blog-result-card[hidden],
+  [data-blog-empty][hidden] {
+    display: none !important;
+  }
+</style>

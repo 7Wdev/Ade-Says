@@ -1,5 +1,3 @@
-export {};
-
 type OneSignalSubscriptionChangeEvent = {
   current: {
     optedIn: boolean;
@@ -12,11 +10,15 @@ type OneSignalPushSubscription = {
     eventName: "change",
     listener: (event: OneSignalSubscriptionChangeEvent) => void,
   ) => void;
+  removeEventListener?: (
+    eventName: "change",
+    listener: (event: OneSignalSubscriptionChangeEvent) => void,
+  ) => void;
   optIn: () => Promise<void>;
   optOut: () => Promise<void>;
 };
 
-type OneSignalSdk = {
+export type OneSignalSdk = {
   init: (options: {
     appId: string;
     notifyButton: {
@@ -32,6 +34,6 @@ type OneSignalSdk = {
 declare global {
   interface Window {
     OneSignalDeferred: Array<(OneSignal: OneSignalSdk) => void | Promise<void>>;
-    OneSignal: OneSignalSdk;
+    OneSignal?: OneSignalSdk;
   }
 }

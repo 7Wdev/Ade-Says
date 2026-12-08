@@ -2,104 +2,110 @@ name: Notify Subscribers on New Post
 
 on:
   push:
-    branches: [ main ]
+    branches: [main]
     paths:
       - "src/content/posts/**"
 
+permissions:
+  contents: read
+  deployments: read
+
 jobs:
   notify:
-    runs-on: ubuntu-latest
-    # Only run on the main branch, skip if commit message contains [skip-notify]
-    if: >
+    if: >-
       github.ref == 'refs/heads/main' &&
       !contains(github.event.head_commit.message, '[skip-notify]')
+    runs-on: ubuntu-latest
 
     steps:
-      - uses: actions/checkout@v4
+      - name: Check out repository
+        uses: actions/checkout@v4
         with:
           fetch-depth: 2
 
-      - name: Detect new or updated posts
+      - name: Detect changed post
         id: detect
+        shell: bash
         run: |
-          # Find changed files in the posts directory
-          CHANGED=$(git diff --name-only HEAD~1 HEAD -- src/content/posts/ || echo "")
+          set -euo pipefail
+          changed_files="$(git diff --name-only HEAD~1 HEAD -- src/content/posts || true)"
+          post_dir="$(printf '%s\n' "$changed_files" | awk -F/ '$5 == "index.md" { print $4; exit }')"
 
-          if [ -z "$CHANGED" ]; then
-            echo "No post changes detected"
-            echo "skip=true" >> $GITHUB_OUTPUT
+          if [[ -z "$post_dir" ]]; then
+            echo "skip=true" >> "$GITHUB_OUTPUT"
             exit 0
           fi
 
-          echo "Changed files:"
-          echo "$CHANGED"
+          echo "post_dir=$post_dir" >> "$GITHUB_OUTPUT"
+          echo "skip=false" >> "$GITHUB_OUTPUT"
 
-          # Get the post directory (e.g., "02-steganography")
-          POST_DIR=$(echo "$CHANGED" | grep "index.md" | head -1 | cut -d'/' -f4)
-
-          if [ -z "$POST_DIR" ]; then
-            echo "No index.md changed, likely a media update"
-            echo "skip=true" >> $GITHUB_OUTPUT
-            exit 0
-          fi
-
-          echo "post_dir=$POST_DIR" >> $GITHUB_OUTPUT
-          echo "skip=false" >> $GITHUB_OUTPUT
-
-      - name: Wait for Vercel Production Deployment
+      - name: Wait for Vercel production deployment
         if: steps.detect.outputs.skip != 'true'
+        id: deployment
         uses: patrickedqvist/wait-for-vercel-preview@v1.3.3
-        id: waitForDeployment
         with:
-          token: ${{ secrets.GITHUB_TOKEN }}
           environment: Production
           max_timeout: 300
+          token: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Extract post metadata
+      - name: Read post metadata
         if: steps.detect.outputs.skip != 'true'
-        id: meta
+        id: metadata
+        env:
+          POST_DIR: ${{ steps.detect.outputs.post_dir }}
+        shell: bash
         run: |
-          POST_FILE="src/content/posts/${{ steps.detect.outputs.post_dir }}/index.md"
+          set -euo pipefail
+          post_file="src/content/posts/${POST_DIR}/index.md"
 
-          if [ ! -f "$POST_FILE" ]; then
-            echo "Post file not found: $POST_FILE"
-            echo "skip=true" >> $GITHUB_OUTPUT
+          if [[ ! -f "$post_file" ]]; then
+            echo "skip=true" >> "$GITHUB_OUTPUT"
             exit 0
           fi
 
-          # Extract title from frontmatter (handles both quoted and unquoted)
-          TITLE=$(sed -n '/^---$/,/^---$/p' "$POST_FILE" | grep '^title:' | sed 's/^title: *//' | sed 's/^["'"'"']//;s/["'"'"']$//' | head -1)
+          frontmatter="$(sed -n '/^---$/,/^---$/p' "$post_file")"
+          title="$(printf '%s\n' "$frontmatter" | sed -n 's/^title:[[:space:]]*//p' | sed 's/^["'"'"']//;s/["'"'"']$//' | head -1)"
+          excerpt="$(printf '%s\n' "$frontmatter" | sed -n 's/^excerpt:[[:space:]]*//p' | sed 's/^["'"'"']//;s/["'"'"']$//' | head -1)"
 
-          # Extract excerpt from frontmatter
-          EXCERPT=$(sed -n '/^---$/,/^---$/p' "$POST_FILE" | grep '^excerpt:' | sed 's/^excerpt: *//' | sed 's/^["'"'"']//;s/["'"'"']$//' | head -1)
+          echo "title=$title" >> "$GITHUB_OUTPUT"
+          echo "excerpt=$excerpt" >> "$GITHUB_OUTPUT"
+          echo "slug=$POST_DIR" >> "$GITHUB_OUTPUT"
+          echo "skip=false" >> "$GITHUB_OUTPUT"
 
-          # Build the slug (use the exact directory name, e.g., "02-steganography")
-          SLUG="${{ steps.detect.outputs.post_dir }}"
-
-          echo "title=$TITLE" >> $GITHUB_OUTPUT
-          echo "excerpt=$EXCERPT" >> $GITHUB_OUTPUT
-          echo "slug=$SLUG" >> $GITHUB_OUTPUT
-
-          echo "Post: $TITLE"
-          echo "Excerpt: $EXCERPT"
-          echo "Slug: $SLUG"
-
-      - name: Send push notification via OneSignal
-        if: steps.detect.outputs.skip != 'true' && steps.meta.outputs.title != ''
+      - name: Send OneSignal notification
+        if: >-
+          steps.detect.outputs.skip != 'true' &&
+          steps.metadata.outputs.skip != 'true' &&
+          steps.metadata.outputs.title != ''
+        env:
+          ONESIGNAL_APP_ID: ${{ secrets.ONESIGNAL_APP_ID }}
+          ONESIGNAL_REST_API_KEY: ${{ secrets.ONESIGNAL_REST_API_KEY }}
+          POST_EXCERPT: ${{ steps.metadata.outputs.excerpt }}
+          POST_SLUG: ${{ steps.metadata.outputs.slug }}
+          POST_TITLE: ${{ steps.metadata.outputs.title }}
+        shell: bash
         run: |
-          curl -s -X POST \
-            --url 'https://api.onesignal.com/notifications' \
-            --header 'Content-Type: application/json; charset=utf-8' \
-            --header 'Authorization: Key ${{ secrets.ONESIGNAL_REST_API_KEY }}' \
-            --data '{
-              "app_id": "${{ secrets.ONESIGNAL_APP_ID }}",
-              "included_segments": ["Total Subscriptions"],
-              "name": "New Post: ${{ steps.meta.outputs.title }}",
-              "headings": { "en": "📝 New on Ade Says" },
-              "contents": { "en": "${{ steps.meta.outputs.title }} — ${{ steps.meta.outputs.excerpt }}" },
-              "url": "https://ade-says.vercel.app/post/${{ steps.meta.outputs.slug }}",
-              "chrome_web_image": "https://ade-says.vercel.app/fav.svg"
-            }'
+          set -euo pipefail
+          heading=$'\U0001F4DD New on Ade Says'
+          separator=$'\u2014'
+          payload="$(jq -n \
+            --arg app_id "$ONESIGNAL_APP_ID" \
+            --arg heading "$heading" \
+            --arg message "${POST_TITLE} ${separator} ${POST_EXCERPT}" \
+            --arg name "New Post: ${POST_TITLE}" \
+            --arg url "https://ade-says.vercel.app/post/${POST_SLUG}" \
+            '{
+              app_id: $app_id,
+              included_segments: ["Total Subscriptions"],
+              name: $name,
+              headings: { en: $heading },
+              contents: { en: $message },
+              url: $url,
+              chrome_web_image: "https://ade-says.vercel.app/favicon.svg"
+            }')"
 
-          echo ""
-          echo "✅ Push notification sent!"
+          curl --fail-with-body --silent --show-error --request POST \
+            --url "https://api.onesignal.com/notifications" \
+            --header "Authorization: Key ${ONESIGNAL_REST_API_KEY}" \
+            --header "Content-Type: application/json; charset=utf-8" \
+            --data "$payload"

@@ -1,0 +1,45 @@
+---
+interface Props {
+  articleCount: number;
+  indexUrl: string;
+}
+
+const { articleCount, indexUrl } = Astro.props;
+---
+
+<div data-blog-search data-index-url={indexUrl} data-article-count={articleCount}>
+  <label class="blog-search-label" for="blog-search">Search the archive</label>
+  <m3e-search-bar class="blog-search-bar">
+    <m3e-icon filled name="search" slot="leading" variant="rounded" />
+    <input
+      class="blog-search-input"
+      id="blog-search"
+      placeholder="Search by idea, subject, title, tag..."
+      slot="input"
+      type="search"
+    />
+  </m3e-search-bar>
+  <div aria-atomic="true" aria-live="polite" class="blog-results-count blog-search-status">
+    <span data-search-count>{articleCount} {articleCount === 1 ? 'article' : 'articles'}</span>
+    <span class="search-loading" data-search-loading hidden>
+      <m3e-loading-indicator aria-hidden="true" variant="contained" />
+      Searching articles
+    </span>
+    <span data-search-error hidden>Search is temporarily unavailable</span>
+  </div>
+</div>
+
+<script>
+  import '@m3e/web/loading-indicator';
+  import '@m3e/web/search';
+  import { installBlogSearch } from '../lib/blog-search';
+
+  const root = document.querySelector<HTMLElement>('[data-blog-search]');
+  if (root) installBlogSearch(root);
+</script>
+
+<style>
+  .search-loading[hidden] {
+    display: none;
+  }
+</style>

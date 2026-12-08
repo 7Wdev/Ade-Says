@@ -1,0 +1,273 @@
+.profile-socials {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.photography-sign {
+  position: relative;
+  display: grid;
+  grid-template-areas:
+    "kicker arrow"
+    "title arrow"
+    "copy arrow";
+  grid-template-columns: 1fr auto;
+  gap: 4px 14px;
+  width: 100%;
+  min-height: 150px;
+  padding: 22px 20px 20px;
+  overflow: hidden;
+  border: 2px solid rgba(17, 17, 17, 0.92);
+  border-radius: 8px;
+  background:
+    linear-gradient(
+      90deg,
+      transparent 0 72%,
+      rgba(66, 133, 244, 0.22) 72% 100%
+    ),
+    linear-gradient(
+      180deg,
+      rgba(255, 255, 255, 0.82),
+      rgba(255, 255, 255, 0.72)
+    ),
+    #ffeaf3;
+  color: #111;
+  text-decoration: none;
+  box-shadow:
+    8px 8px 0 var(--mag-accent-yellow),
+    0 20px 34px rgba(0, 0, 0, 0.28);
+  transform: rotate(-1deg);
+  transition:
+    transform 0.28s ease,
+    box-shadow 0.28s ease;
+}
+
+.photography-sign::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(
+      90deg,
+      #4285f4 0 28%,
+      transparent 28% 32%,
+      #34a853 32% 54%,
+      transparent 54% 58%,
+      #ea4335 58% 77%,
+      transparent 77%
+    ),
+    radial-gradient(circle at 82% 28%, #fbbc05 0 7px, transparent 8px),
+    radial-gradient(circle at 89% 66%, #4285f4 0 10px, transparent 11px);
+  background-size:
+    100% 8px,
+    100% 100%,
+    100% 100%;
+  background-position:
+    left top,
+    center,
+    center;
+  background-repeat: no-repeat;
+  opacity: 0.95;
+  z-index: 0;
+}
+
+.photography-sign::after {
+  content: "";
+  position: absolute;
+  right: 70px;
+  bottom: 18px;
+  width: 44px;
+  height: 44px;
+  border: 2px solid #111;
+  border-radius: 50%;
+  background:
+    linear-gradient(90deg, transparent 48%, #111 48% 52%, transparent 52%),
+    linear-gradient(0deg, transparent 48%, #111 48% 52%, transparent 52%),
+    #e84d8a;
+  transform: rotate(8deg);
+  z-index: 0;
+}
+
+.photo-sticker-deco {
+  position: absolute;
+  border: 2px solid #111;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.deco-blue {
+  top: 24px;
+  right: 18px;
+  width: 58px;
+  height: 42px;
+  border-radius: 0 0 18px 18px;
+  background:
+    radial-gradient(circle, rgba(255, 255, 255, 0.78) 0 6px, transparent 7px) 0
+      0 / 24px 20px,
+    #4285f4;
+}
+
+.deco-green {
+  left: 14px;
+  bottom: 16px;
+  width: 58px;
+  height: 38px;
+  border-radius: 999px;
+  background: #1abc9c;
+}
+
+.deco-pink {
+  top: 22px;
+  left: 54px;
+  width: 38px;
+  height: 38px;
+  border-radius: 50% 50% 50% 8px;
+  background: #e84d8a;
+  transform: rotate(45deg);
+}
+
+.deco-yellow {
+  right: 118px;
+  top: 16px;
+  width: 44px;
+  height: 30px;
+  background: #fbbc05;
+  transform: skewX(-12deg);
+}
+
+.photo-sticker-camera {
+  position: absolute;
+  right: 18px;
+  top: 78px;
+  z-index: 1;
+  width: 74px;
+  height: 48px;
+  border: 2px solid #111;
+  border-radius: 8px;
+  background: #34a853;
+  pointer-events: none;
+}
+
+.photo-sticker-camera::before {
+  content: "";
+  position: absolute;
+  left: 10px;
+  top: -10px;
+  width: 24px;
+  height: 12px;
+  border: 2px solid #111;
+  border-bottom: 0;
+  border-radius: 8px 8px 0 0;
+  background: #fbbc05;
+}
+
+.camera-lens {
+  position: absolute;
+  right: 12px;
+  top: 9px;
+  width: 28px;
+  height: 28px;
+  border: 2px solid #111;
+  border-radius: 50%;
+  background:
+    radial-gradient(
+      circle at 36% 34%,
+      rgba(255, 255, 255, 0.95) 0 4px,
+      transparent 5px
+    ),
+    #4285f4;
+}
+
+.camera-flash {
+  position: absolute;
+  left: 10px;
+  top: 11px;
+  width: 12px;
+  height: 8px;
+  border: 2px solid #111;
+  background: #fff;
+}
+
+.photography-sign-kicker {
+  grid-area: kicker;
+  position: relative;
+  z-index: 1;
+  width: fit-content;
+  margin-top: 30px;
+  padding: 4px 8px;
+  border: 2px solid #111;
+  background: #34a853;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 900;
+  letter-spacing: 1.6px;
+  line-height: 1;
+  text-transform: uppercase;
+}
+
+.photography-sign-title {
+  grid-area: title;
+  position: relative;
+  z-index: 1;
+  width: fit-content;
+  font-family: var(--md-sys-typescale-display-font);
+  font-size: 40px;
+  font-style: italic;
+  font-weight: 900;
+  line-height: 0.9;
+  letter-spacing: -1.3px;
+}
+
+.photography-sign-copy {
+  grid-area: copy;
+  position: relative;
+  z-index: 2;
+  width: fit-content;
+  max-width: 16ch;
+  margin-top: 4px;
+  padding: 12px 24px;
+  border: 2px solid #111;
+  border-radius: 999px;
+  background: #fff;
+  color: #111;
+  box-shadow: 4px 4px 0 #1abc9c;
+  font-size: 24px;
+  font-weight: 900;
+  line-height: 1.1;
+  text-transform: uppercase;
+}
+
+.photography-sign m3e-icon {
+  grid-area: arrow;
+  position: relative;
+  z-index: 1;
+  align-self: end;
+  justify-self: end;
+  display: inline-grid;
+  width: 42px;
+  height: 42px;
+  place-items: center;
+  border: 2px solid #111;
+  border-radius: 50%;
+  background: #4285f4;
+  color: #fff;
+  transition: transform var(--md-sys-motion-spring-fast-spatial);
+}
+
+.photography-sign:hover {
+  transform: translate(-3px, -5px) rotate(0deg);
+  box-shadow:
+    12px 12px 0 var(--mag-accent-yellow),
+    0 28px 48px rgba(0, 0, 0, 0.34);
+}
+
+.photography-sign:hover m3e-icon {
+  transform: translateX(4px);
+}
+
+@media (max-width: 620px) {
+  .profile-socials {
+    justify-content: center;
+  }
+}

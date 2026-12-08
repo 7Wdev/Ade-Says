@@ -1,0 +1,41 @@
+---
+import { fontData } from 'astro/assets/fonts/runtime.js';
+
+const FONT_FAMILY = 'Material Symbols Rounded';
+const FONT_VARIABLE = '--font-symbols';
+const fontVariants = fontData[FONT_VARIABLE] ?? [];
+
+if (fontVariants.length === 0) {
+  throw new Error(`Astro did not resolve the ${FONT_VARIABLE} font family.`);
+}
+
+const renderSource = ({ format, tech, url }: (typeof fontVariants)[number]['src'][number]) => {
+  const descriptors = [
+    format ? `format("${format}")` : '',
+    tech ? `tech(${tech})` : '',
+  ].filter(Boolean).join(' ');
+
+  return `url("${url}")${descriptors ? ` ${descriptors}` : ''}`;
+};
+const fontCss = [
+  ...fontVariants.map((variant) => [
+    '@font-face {',
+    `font-family: "${FONT_FAMILY}";`,
+    `src: ${variant.src.map(renderSource).join(', ')};`,
+    'font-display: block;',
+    `font-style: ${variant.style ?? 'normal'};`,
+    `font-weight: ${variant.weight ?? '400'};`,
+    '}',
+  ].join('')),
+  `:root { ${FONT_VARIABLE}: "${FONT_FAMILY}", sans-serif; }`,
+].join('');
+const preloadUrls = [...new Set(
+  fontVariants.flatMap((variant) => variant.src.map(({ url }) => url)),
+)];
+---
+
+<!-- M3E's icon component requires this exact family name inside its Shadow DOM. -->
+<style is:inline set:html={fontCss}></style>
+{preloadUrls.map((url) => (
+  <link rel="preload" href={url} as="font" type="font/woff2" crossorigin />
+))}

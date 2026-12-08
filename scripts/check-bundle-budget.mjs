@@ -1,0 +1,238 @@
+import { existsSync, readFileSync } from 'node:fs';
+import { dirname, join, normalize, relative, resolve } from 'node:path';
+import { gzipSync } from 'node:zlib';
+
+const PROJECT_ROOT = resolve(import.meta.dirname, '..');
+const DIST_DIRECTORY = join(PROJECT_ROOT, 'dist');
+
+const ROUTE_BUDGETS = [
+  {
+    htmlPath: 'index.html',
+    label: 'home',
+    legacyInitialJavaScriptGzipBytes: 254_202,
+    maxInitialJavaScriptGzipBytes: 100_000,
+    minimumLegacyReduction: 0.6,
+  },
+  {
+    htmlPath: join('blog', 'index.html'),
+    label: 'blog-before-search',
+    legacyInitialJavaScriptGzipBytes: 242_847,
+    maxInitialJavaScriptGzipBytes: 100_000,
+    minimumLegacyReduction: 0.6,
+  },
+  {
+    htmlPath: join('portfolio', 'index.html'),
+    label: 'portfolio',
+    legacyInitialJavaScriptGzipBytes: 180_252,
+    maxInitialJavaScriptGzipBytes: 120_000,
+    minimumLegacyReduction: 0.5,
+  },
+];
+
+const HOME_FORBIDDEN_SIGNATURES = [
+  'OneSignalSDK',
+  'giscus.app',
+  'search-index.json',
+  'katex',
+  'tikz',
+  'freiburg-strassburg-colmar-munich',
+  'Histiaeus',
+];
+
+const DETAIL_ROUTE_STYLES = ['.article-content', '.photo-lightbox', '.gallery-photo-shell', '.katex'];
+
+function gzipSize(content) {
+  return gzipSync(content, { level: 9 }).byteLength;
+}
+
+function readDistAsset(publicPath) {
+  const normalizedPublicPath = publicPath.split(/[?#]/, 1)[0].replace(/^\//, '');
+  const absolutePath = normalize(join(DIST_DIRECTORY, normalizedPublicPath));
+  const relativePath = relative(DIST_DIRECTORY, absolutePath);
+
+  if (relativePath.startsWith('..') || !existsSync(absolutePath)) {
+    throw new Error(`Build asset is missing or outside dist: ${publicPath}`);
+  }
+
+  return {
+    absolutePath,
+    content: readFileSync(absolutePath),
+    publicPath: `/${relativePath.replace(/\\/g, '/')}`,
+  };
+}
+
+function getAttribute(tag, attribute) {
+  return new RegExp(`\\b${attribute}=["']([^"']+)["']`, 'i').exec(tag)?.[1];
+}
+
+function collectHtmlModuleRoots(html) {
+  const roots = new Set();
+  const moduleScriptPattern = /<script\b[^>]*\btype=["']module["'][^>]*>/gi;
+
+  for (const match of html.matchAll(moduleScriptPattern)) {
+    const source = getAttribute(match[0], 'src');
+    if (source?.startsWith('/_astro/')) {
+      roots.add(source);
+    }
+  }
+
+  const islandPattern = /<astro-island\b[^>]*>/gi;
+  for (const match of html.matchAll(islandPattern)) {
+    if (getAttribute(match[0], 'client') !== 'load') {
+      continue;
+    }
+
+    for (const attribute of ['component-url', 'renderer-url']) {
+      const source = getAttribute(match[0], attribute);
+      if (source?.startsWith('/_astro/')) {
+        roots.add(source);
+      }
+    }
+  }
+
+  return roots;
+}
+
+function collectStaticModuleGraph(rootPaths) {
+  const modules = new Map();
+  const pendingPaths = [...rootPaths];
+  const staticImportPattern = /(?:\bimport\s*(?!\()(?:(?:[^"']*?\bfrom\s*)?)|\bexport\s+[^"']*?\bfrom\s*)["']([^"']+)["']/g;
+  const workerPathPattern = /\bnew Worker\(\s*new URL\(\s*(["'`])(\/_astro\/[^"'`]+)\1/g;
+
+  while (pendingPaths.length > 0) {
+    const publicPath = pendingPaths.pop();
+    if (!publicPath || modules.has(publicPath)) {
+      continue;
+    }
+
+    const asset = readDistAsset(publicPath);
+    modules.set(asset.publicPath, asset);
+    const source = asset.content.toString('utf8');
+
+    for (const match of source.matchAll(staticImportPattern)) {
+      const specifier = match[1];
+      if (!specifier.startsWith('.')) {
+        continue;
+      }
+
+      const dependencyPath = join(dirname(asset.publicPath), specifier).replace(/\\/g, '/');
+      pendingPaths.push(dependencyPath.startsWith('/') ? dependencyPath : `/${dependencyPath}`);
+    }
+
+    for (const [, , workerPath] of source.matchAll(workerPathPattern)) {
+      pendingPaths.push(workerPath);
+    }
+  }
+
+  return modules;
+}
+
+function collectStylesheets(html) {
+  const stylesheets = new Map();
+  const stylesheetPattern = /<link\b[^>]*\brel=["']stylesheet["'][^>]*>/gi;
+
+  for (const match of html.matchAll(stylesheetPattern)) {
+    const href = getAttribute(match[0], 'href');
+    if (href?.startsWith('/_astro/')) {
+      const asset = readDistAsset(href);
+      stylesheets.set(asset.publicPath, asset);
+    }
+  }
+
+  return stylesheets;
+}
+
+function analyzeRoute(route) {
+  const absoluteHtmlPath = join(DIST_DIRECTORY, route.htmlPath);
+  if (!existsSync(absoluteHtmlPath)) {
+    throw new Error(`Run the production build before bundle checks: ${route.htmlPath} is missing.`);
+  }
+
+  const htmlBuffer = readFileSync(absoluteHtmlPath);
+  const html = htmlBuffer.toString('utf8');
+  const modules = collectStaticModuleGraph(collectHtmlModuleRoots(html));
+  const stylesheets = collectStylesheets(html);
+  const javascriptGzipBytes = [...modules.values()]
+    .reduce((total, asset) => total + gzipSize(asset.content), 0);
+  const stylesheetGzipBytes = [...stylesheets.values()]
+    .reduce((total, asset) => total + gzipSize(asset.content), 0);
+
+  return {
+    ...route,
+    html,
+    htmlGzipBytes: gzipSize(htmlBuffer),
+    javascriptGzipBytes,
+    javascriptModules: [...modules.keys()].sort(),
+    stylesheetGzipBytes,
+    stylesheets: [...stylesheets.keys()].sort(),
+  };
+}
+
+function formatKilobytes(bytes) {
+  return `${(bytes / 1024).toFixed(1)} kB`;
+}
+
+const analyses = ROUTE_BUDGETS.map(analyzeRoute);
+const failures = [];
+
+for (const analysis of analyses) {
+  const legacyReduction = 1 - (
+    analysis.javascriptGzipBytes / analysis.legacyInitialJavaScriptGzipBytes
+  );
+
+  if (analysis.javascriptGzipBytes > analysis.maxInitialJavaScriptGzipBytes) {
+    failures.push(
+      `${analysis.label} initial JavaScript is ${formatKilobytes(analysis.javascriptGzipBytes)}; `
+      + `budget is ${formatKilobytes(analysis.maxInitialJavaScriptGzipBytes)}.`,
+    );
+  }
+
+  if (legacyReduction < analysis.minimumLegacyReduction) {
+    failures.push(
+      `${analysis.label} reduced initial JavaScript by ${(legacyReduction * 100).toFixed(1)}%; `
+      + `required reduction is ${(analysis.minimumLegacyReduction * 100).toFixed(0)}%.`,
+    );
+  }
+
+  if (/<astro-island\b[^>]*\bclient=["']load["']/i.test(analysis.html)) {
+    failures.push(`${analysis.label} unexpectedly hydrates an island on page load.`);
+  }
+
+  const routeStyles = [
+    ...Array.from(analysis.html.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/gi), ([, css]) => css),
+    ...analysis.stylesheets.map((publicPath) => readDistAsset(publicPath).content.toString('utf8')),
+  ].join('\n');
+  for (const selector of DETAIL_ROUTE_STYLES) {
+    if (routeStyles.includes(selector)) {
+      failures.push(`${analysis.label} includes detail-route styles for ${selector}.`);
+    }
+  }
+
+  process.stdout.write(
+    `${analysis.label.padEnd(18)} HTML ${formatKilobytes(analysis.htmlGzipBytes).padStart(9)} | `
+    + `initial JS ${formatKilobytes(analysis.javascriptGzipBytes).padStart(9)} | `
+    + `CSS ${formatKilobytes(analysis.stylesheetGzipBytes).padStart(9)} | `
+    + `${(legacyReduction * 100).toFixed(1)}% less JS\n`,
+  );
+}
+
+const homeAnalysis = analyses.find((analysis) => analysis.label === 'home');
+if (homeAnalysis) {
+  const homeInitialSource = [
+    homeAnalysis.html,
+    ...homeAnalysis.javascriptModules.map((publicPath) => readDistAsset(publicPath).content.toString('utf8')),
+  ].join('\n');
+
+  for (const signature of HOME_FORBIDDEN_SIGNATURES) {
+    if (homeInitialSource.toLowerCase().includes(signature.toLowerCase())) {
+      failures.push(`home initial route contains forbidden route-scoped signature: ${signature}`);
+    }
+  }
+}
+
+if (failures.length > 0) {
+  process.stderr.write(`\nBundle budget failed:\n- ${failures.join('\n- ')}\n`);
+  process.exitCode = 1;
+} else {
+  process.stdout.write('\nBundle budgets and home route-isolation checks passed.\n');
+}

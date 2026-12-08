@@ -1,0 +1,130 @@
+import type { Viewport } from './pixel-blast-playback';
+import type { PixelWorkerMessage } from './pixel-blast-worker';
+
+type Renderer = {
+  resize(viewport: Viewport): void;
+  setRunning(running: boolean): void;
+  pointer(x: number, y: number): void;
+  dispose(): void;
+};
+
+/** Transfers the canvas only when worker APIs are present, with recovery for driver failures. */
+async function startWorker(canvas: HTMLCanvasElement, viewport: Viewport, timeOffset: number): Promise<Renderer | undefined> {
+  if (typeof Worker === 'undefined' || typeof canvas.transferControlToOffscreen !== 'function') return;
+
+  let worker: Worker | undefined;
+  let transferred = false;
+  try {
+    const renderer = new Worker(new URL('./pixel-blast-worker.ts', import.meta.url), { type: 'module' });
+    worker = renderer;
+    const offscreen = canvas.transferControlToOffscreen();
+    transferred = true;
+    const send = (data: PixelWorkerMessage, transfer: Transferable[] = []) => renderer.postMessage(data, transfer);
+    const ready = await new Promise<boolean>((resolve) => {
+      const timeout = window.setTimeout(() => resolve(false), 4_000);
+      renderer.onmessage = ({ data }: MessageEvent) => {
+        window.clearTimeout(timeout);
+        resolve(data === 'ready');
+      };
+      renderer.onerror = () => {
+        window.clearTimeout(timeout);
+        resolve(false);
+      };
+      send({ type: 'start', canvas: offscreen, timeOffset, viewport }, [offscreen]);
+    });
+    if (ready) {
+      return {
+        resize: (nextViewport) => send({ type: 'resize', viewport: nextViewport }),
+        setRunning: (running) => send({ type: 'playback', running }),
+        pointer: (x, y) => send({ type: 'pointer', x, y }),
+        dispose: () => renderer.terminate(),
+      };
+    }
+  } catch {
+    // Some WebKit versions expose canvas transfer without worker WebGL support.
+  }
+  worker?.terminate();
+  if (transferred) throw new Error('The worker could not render on the transferred canvas.');
+}
+
+async function startLocal(canvas: HTMLCanvasElement, timeOffset: number) {
+  const [{ createPixelPlayback }, { createPixelScene, getPixelContext }] = await Promise.all([
+    import('./pixel-blast-playback'),
+    import('./pixel-blast-scene'),
+  ]);
+  const gl = getPixelContext(canvas);
+  const scene = gl ? await createPixelScene(canvas, gl) : undefined;
+  if (scene) return createPixelPlayback(scene, timeOffset);
+}
+
+/** Bridges DOM measurements, visibility, and pointer input to the pixel renderer. */
+export async function mountPixelBlast(canvas: HTMLCanvasElement) {
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const mobile = window.matchMedia('(max-width: 768px)');
+  const timeOffset = Math.random() * 1000;
+  let isIntersecting = true;
+  let viewport: Viewport;
+  let target = canvas;
+
+  const measure = () => {
+    const dpr = Math.min(window.devicePixelRatio || 1, mobile.matches ? 1 : 1.35);
+    return {
+      dpr,
+      width: Math.max(1, Math.round(target.clientWidth * dpr)),
+      height: Math.max(1, Math.round(target.clientHeight * dpr)),
+    };
+  };
+
+  let renderer: Renderer | undefined;
+  try {
+    renderer = await startWorker(target, measure(), timeOffset);
+  } catch {
+    target = canvas.cloneNode() as HTMLCanvasElement;
+    canvas.replaceWith(target);
+  }
+  const renderMode = renderer ? 'worker' : 'main';
+  renderer ??= await startLocal(target, timeOffset);
+  if (!renderer) return;
+  const activeRenderer = renderer;
+
+  const resize = () => {
+    viewport = measure();
+    activeRenderer.resize(viewport);
+  };
+  const syncPlayback = () => activeRenderer.setRunning(!reducedMotion.matches && !document.hidden && isIntersecting);
+  const pointer = (event: PointerEvent) => {
+    if (reducedMotion.matches) return;
+    const rect = target.getBoundingClientRect();
+    if (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom) return;
+
+    activeRenderer.pointer(
+      (event.clientX - rect.left) * viewport.width / Math.max(rect.width, 1),
+      (rect.bottom - event.clientY) * viewport.height / Math.max(rect.height, 1),
+    );
+  };
+
+  resize();
+  const sizeObserver = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(resize);
+  sizeObserver?.observe(target);
+  const intersectionObserver = typeof IntersectionObserver === 'undefined' ? null : new IntersectionObserver(([entry]) => {
+    isIntersecting = entry.isIntersecting;
+    syncPlayback();
+  });
+  intersectionObserver?.observe(target);
+  window.addEventListener('resize', resize);
+  window.addEventListener('pointerdown', pointer, { passive: true });
+  document.addEventListener('visibilitychange', syncPlayback);
+  reducedMotion.addEventListener('change', syncPlayback);
+  syncPlayback();
+  target.dataset.pixelRenderer = renderMode;
+
+  return () => {
+    sizeObserver?.disconnect();
+    intersectionObserver?.disconnect();
+    window.removeEventListener('resize', resize);
+    window.removeEventListener('pointerdown', pointer);
+    document.removeEventListener('visibilitychange', syncPlayback);
+    reducedMotion.removeEventListener('change', syncPlayback);
+    activeRenderer.dispose();
+  };
+}

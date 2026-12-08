@@ -1,0 +1,25 @@
+---
+import ArticlePage from '../../features/article/components/ArticlePage';
+import SiteLayout from '../../layouts/SiteLayout.astro';
+import { buildPostSeo } from '../../lib/seo/seo-metadata';
+import { allPosts } from '../../lib/content/post-repository';
+import type { PostRecord } from '../../types/content';
+
+export function getStaticPaths() {
+  return allPosts.map((post) => ({
+    params: { id: post.meta.id },
+    props: { post },
+  }));
+}
+
+interface Props {
+  post: PostRecord;
+}
+
+const { post } = Astro.props;
+const metadata = buildPostSeo(post, 'en');
+---
+
+<SiteLayout enableNotifications metadata={metadata} section="blog">
+  <ArticlePage post={post} client:load />
+</SiteLayout>

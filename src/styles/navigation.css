@@ -1,0 +1,8 @@
+.back-link {
+  --md-sys-color-secondary-container: var(--google-blue);
+  --md-sys-color-on-secondary-container: var(--google-on-color);
+  --m3e-tonal-button-hover-state-layer-color: #ffffff;
+  --m3e-tonal-button-focus-state-layer-color: #ffffff;
+  --m3e-tonal-button-pressed-state-layer-color: #ffffff;
+  margin-bottom: 32px;
+}

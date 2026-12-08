@@ -1,0 +1,273 @@
+---
+import { Font } from 'astro:assets';
+import MaterialSymbolsFont from '../components/icons/MaterialSymbolsFont.astro';
+import SeoMetadata from '../components/seo/SeoMetadata.astro';
+import type { SeoMetadata as SeoMetadataContract } from '../lib/seo/seo-metadata';
+import '../styles/tokens.css';
+import '../styles/base.css';
+import '../styles/motion.css';
+import '../styles/page-layout.css';
+import '../styles/navigation.css';
+import '../styles/shell.css';
+
+type NavigationSection = 'home' | 'blog' | 'photography' | 'portfolio';
+
+interface Props {
+  enableNotifications?: boolean;
+  gallery?: boolean;
+  metadata: SeoMetadataContract;
+  section: NavigationSection;
+}
+
+const {
+  enableNotifications = false,
+  gallery = false,
+  metadata,
+  section,
+} = Astro.props;
+const article = metadata.type === 'article';
+const navigationItems: Array<{
+  accent: string;
+  href: string;
+  label: string;
+  section: NavigationSection;
+}> = [
+  { accent: 'blue', href: '/', label: 'Home', section: 'home' },
+  { accent: 'red', href: '/blog', label: 'Blog', section: 'blog' },
+  { accent: 'yellow', href: '/photography', label: 'Photography', section: 'photography' },
+  { accent: 'green', href: '/portfolio', label: 'Portfolio', section: 'portfolio' },
+];
+---
+
+<!doctype html>
+<html
+  class:list={{ 'gallery-view-active': gallery }}
+  dir={metadata.dir}
+  lang={metadata.lang ?? 'en'}
+>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#7c3aed" />
+    <link rel="icon" type="image/webp" href="/assets/dev.webp" />
+    <link rel="apple-touch-icon" href="/assets/dev.webp" />
+    <link rel="manifest" href="/manifest.json" />
+    <Font
+      cssVariable="--font-body"
+      preload={[{ style: 'normal', subset: 'latin', weight: '300 1000' }]}
+    />
+    <Font
+      cssVariable="--font-display"
+      preload={[{ style: section === 'home' || section === 'portfolio' ? 'italic' : 'normal', subset: 'latin', weight: '400 900' }]}
+    />
+    <Font cssVariable="--font-arabic" />
+    <Font cssVariable="--font-hebrew" />
+    <MaterialSymbolsFont />
+    <SeoMetadata metadata={metadata} />
+  </head>
+  <body>
+    <div class="app-container">
+      <nav class:list={['navbar', { 'navbar-article': article }]} aria-label="Primary navigation">
+        <a href="/" class="navbar-brand">Ade Says</a>
+
+        <m3e-icon-button
+          aria-controls="mobile-navigation"
+          aria-expanded="false"
+          aria-label="Open navigation menu"
+          class="navbar-toggle"
+          data-mobile-menu-open
+          size="small"
+          type="button"
+          variant="tonal"
+        >
+          <m3e-icon filled name="menu" variant="rounded" />
+        </m3e-icon-button>
+
+        <m3e-button-group
+          aria-label="Primary navigation"
+          class="navbar-links desktop-only"
+          disable-role
+          size="small"
+          variant="standard"
+        >
+          {navigationItems.map((item) => (
+            <m3e-button
+              aria-current={section === item.section ? 'page' : undefined}
+              class={`nav-button nav-accent-${item.accent}`}
+              href={item.href}
+              role="link"
+              selected={section === item.section ? true : undefined}
+              shape="rounded"
+              size="small"
+              toggle
+              variant="tonal"
+            >
+              {item.label}
+            </m3e-button>
+          ))}
+        </m3e-button-group>
+      </nav>
+
+      <main>
+        <slot />
+      </main>
+    </div>
+
+    <div
+      aria-hidden="true"
+      aria-label="Mobile navigation"
+      aria-modal="true"
+      class:list={['mobile-menu-overlay', { 'is-article': article }]}
+      id="mobile-navigation"
+      role="dialog"
+      tabindex="-1"
+    >
+      <m3e-icon-button
+        aria-label="Close navigation menu"
+        class="mobile-close-btn"
+        data-mobile-menu-close
+        shape="rounded"
+        size="small"
+        type="button"
+        variant="outlined"
+      >
+        <m3e-icon filled name="close" variant="rounded" />
+      </m3e-icon-button>
+      <div class="mobile-links-container">
+        {navigationItems.map((item) => (
+          <m3e-button
+            aria-current={section === item.section ? 'page' : undefined}
+            class={`nav-button nav-accent-${item.accent}`}
+            href={item.href}
+            role="link"
+            selected={section === item.section ? true : undefined}
+            shape="rounded"
+            size="medium"
+            toggle
+            variant="tonal"
+          >
+            {item.label}
+          </m3e-button>
+        ))}
+      </div>
+    </div>
+
+    {enableNotifications && (
+      <script is:inline>
+        window.OneSignalDeferred = window.OneSignalDeferred || [];
+        window.OneSignalDeferred.push(async (OneSignal) => {
+          await OneSignal.init({
+            appId: '84aecbe4-2769-4b27-a901-224056a03cb9',
+            safari_web_id: 'web.onesignal.auto.00b75e31-4d41-4106-ab79-a5c68121f393',
+            notifyButton: { enable: false },
+          });
+        });
+
+        const loadOneSignal = () => {
+          if (document.querySelector('script[data-onesignal-sdk]')) return;
+          const script = document.createElement('script');
+          script.dataset.onesignalSdk = 'true';
+          script.defer = true;
+          script.src = 'https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js';
+          document.head.appendChild(script);
+        };
+
+        const loadOnNotificationAction = (event) => {
+          if (event.target instanceof Element && event.target.closest('.subscribe-btn, .is-subscribe')) {
+            loadOneSignal();
+          }
+        };
+        document.addEventListener('pointerdown', loadOnNotificationAction, { capture: true });
+        document.addEventListener('click', loadOnNotificationAction, { capture: true });
+
+        if ('requestIdleCallback' in window) {
+          window.requestIdleCallback(loadOneSignal, { timeout: 5000 });
+        } else {
+          window.setTimeout(loadOneSignal, 3000);
+        }
+      </script>
+    )}
+
+    <script>
+      import '@m3e/web/button';
+      import '@m3e/web/button-group';
+      import '@m3e/web/icon';
+      import '@m3e/web/icon-button';
+      import { installNavbarLinks } from '../components/navigation/navbar-links';
+      import { installTooltipSuppression } from '../lib/client/tooltip-suppression';
+
+      installTooltipSuppression();
+      installNavbarLinks();
+
+      const openButton = document.querySelector<HTMLElement>('[data-mobile-menu-open]');
+      const closeButton = document.querySelector<HTMLElement>('[data-mobile-menu-close]');
+      const overlay = document.querySelector<HTMLElement>('#mobile-navigation');
+      const appContainer = document.querySelector<HTMLElement>('.app-container');
+      let focusMenuFrame = 0;
+
+      const getFocusableElements = () => Array.from(
+        overlay?.querySelectorAll<HTMLElement>('a[href], button, m3e-button, m3e-icon-button') ?? [],
+      ).filter((element) => !element.hasAttribute('disabled'));
+
+      const closeMenu = () => {
+        if (!overlay?.classList.contains('is-open')) return;
+        overlay.classList.remove('is-open');
+        overlay.setAttribute('aria-hidden', 'true');
+        openButton?.setAttribute('aria-expanded', 'false');
+        openButton?.setAttribute('aria-label', 'Open navigation menu');
+        appContainer?.removeAttribute('inert');
+        document.body.classList.remove('mobile-menu-open');
+        window.cancelAnimationFrame(focusMenuFrame);
+        openButton?.focus({ preventScroll: true });
+      };
+
+      const openMenu = () => {
+        if (!overlay) return;
+        overlay.classList.add('is-open');
+        overlay.setAttribute('aria-hidden', 'false');
+        openButton?.setAttribute('aria-expanded', 'true');
+        openButton?.setAttribute('aria-label', 'Close navigation menu');
+        appContainer?.setAttribute('inert', '');
+        document.body.classList.add('mobile-menu-open');
+        focusMenuFrame = window.requestAnimationFrame(() => {
+          closeButton?.focus({ preventScroll: true });
+          if (!overlay.contains(document.activeElement)) overlay.focus({ preventScroll: true });
+        });
+      };
+
+      openButton?.addEventListener('click', () => {
+        if (overlay?.classList.contains('is-open')) closeMenu();
+        else openMenu();
+      });
+      closeButton?.addEventListener('click', closeMenu);
+
+      document.addEventListener('keydown', (event) => {
+        if (!overlay?.classList.contains('is-open')) return;
+        if (event.key === 'Escape') {
+          event.preventDefault();
+          closeMenu();
+          return;
+        }
+        if (event.key !== 'Tab') return;
+
+        const focusable = getFocusableElements();
+        const first = focusable[0];
+        const last = focusable.at(-1);
+        if (!first || !last) return;
+
+        if (document.activeElement === overlay || !overlay.contains(document.activeElement)) {
+          event.preventDefault();
+          (event.shiftKey ? last : first).focus();
+        } else if (event.shiftKey && document.activeElement === first) {
+          event.preventDefault();
+          last.focus();
+        } else if (!event.shiftKey && document.activeElement === last) {
+          event.preventDefault();
+          first.focus();
+        }
+      });
+
+      window.history.scrollRestoration = 'manual';
+    </script>
+  </body>
+</html>

@@ -1,0 +1,40 @@
+.animated-code-container {
+  position: relative;
+  display: block;
+}
+
+.animated-code-sizer {
+  visibility: hidden;
+  pointer-events: none;
+  user-select: none;
+}
+
+.animated-code-overlay {
+  position: absolute;
+  inset: 0;
+}
+
+.animated-code-cursor {
+  display: inline-block;
+  width: 1ch;
+  animation: animated-code-cursor-blink 1s step-end infinite;
+  transform: translateY(-1px);
+  vertical-align: baseline;
+}
+
+@keyframes animated-code-cursor-blink {
+  0%,
+  100% {
+    opacity: 1;
+  }
+
+  50% {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animated-code-cursor {
+    animation: none;
+  }
+}

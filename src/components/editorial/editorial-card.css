@@ -1,0 +1,245 @@
+.mag-color-dark {
+  background: #1a1a1a;
+  color: #fff;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  --mag-card-heading-color: #fff;
+  --mag-card-body-color: rgba(255, 255, 255, 0.7);
+  --mag-card-badge-background: rgba(255, 255, 255, 0.2);
+  --mag-card-badge-color: #fff;
+  --mag-card-pill-background: rgba(255, 255, 255, 0.18);
+  --mag-card-pill-color: #fff;
+}
+.mag-color-yellow {
+  background: var(--mag-accent-yellow);
+  color: #000;
+  --mag-card-heading-color: #000;
+  --mag-card-body-color: rgba(0, 0, 0, 0.8);
+  --mag-card-badge-background: #000;
+  --mag-card-badge-color: #fff;
+  --mag-card-pill-background: rgba(0, 0, 0, 0.12);
+  --mag-card-pill-color: #000;
+}
+.mag-color-green {
+  background: var(--mag-accent-green);
+  color: #fff;
+  --mag-card-heading-color: #fff;
+  --mag-card-body-color: rgba(255, 255, 255, 0.7);
+  --mag-card-badge-background: rgba(255, 255, 255, 0.2);
+  --mag-card-badge-color: #fff;
+  --mag-card-pill-background: rgba(255, 255, 255, 0.18);
+  --mag-card-pill-color: #fff;
+}
+.mag-color-brown {
+  background: var(--mag-accent-brown);
+  color: #fff;
+  --mag-card-heading-color: #fff;
+  --mag-card-body-color: rgba(255, 255, 255, 0.7);
+  --mag-card-badge-background: rgba(255, 255, 255, 0.2);
+  --mag-card-badge-color: #fff;
+  --mag-card-pill-background: rgba(255, 255, 255, 0.18);
+  --mag-card-pill-color: #fff;
+}
+.mag-color-blue {
+  background: var(--mag-accent-blue);
+  color: #fff;
+  --mag-card-heading-color: #fff;
+  --mag-card-body-color: rgba(255, 255, 255, 0.7);
+  --mag-card-badge-background: rgba(255, 255, 255, 0.2);
+  --mag-card-badge-color: #fff;
+  --mag-card-pill-background: rgba(255, 255, 255, 0.18);
+  --mag-card-pill-color: #fff;
+}
+.mag-color-pink {
+  background: var(--mag-accent-pink);
+  color: #000;
+  --mag-card-heading-color: #000;
+  --mag-card-body-color: rgba(0, 0, 0, 0.8);
+  --mag-card-badge-background: #000;
+  --mag-card-badge-color: #fff;
+  --mag-card-pill-background: rgba(0, 0, 0, 0.12);
+  --mag-card-pill-color: #000;
+}
+.mag-color-red {
+  background: var(--mag-accent-red);
+  color: #fff;
+  --mag-card-heading-color: #fff;
+  --mag-card-body-color: rgba(255, 255, 255, 0.72);
+  --mag-card-badge-background: rgba(255, 255, 255, 0.18);
+  --mag-card-badge-color: #fff;
+  --mag-card-pill-background: rgba(255, 255, 255, 0.18);
+  --mag-card-pill-color: #fff;
+}
+.mag-color-orange {
+  background: var(--mag-accent-orange);
+  color: #000;
+  --mag-card-heading-color: #000;
+  --mag-card-body-color: rgba(0, 0, 0, 0.82);
+  --mag-card-badge-background: #000;
+  --mag-card-badge-color: #fff;
+  --mag-card-pill-background: rgba(0, 0, 0, 0.14);
+  --mag-card-pill-color: #000;
+}
+.mag-color-teal {
+  background: var(--mag-accent-teal);
+  color: #fff;
+  --mag-card-heading-color: #fff;
+  --mag-card-body-color: rgba(255, 255, 255, 0.72);
+  --mag-card-badge-background: rgba(255, 255, 255, 0.2);
+  --mag-card-badge-color: #fff;
+  --mag-card-pill-background: rgba(255, 255, 255, 0.18);
+  --mag-card-pill-color: #fff;
+}
+.mag-color-lilac {
+  background: var(--mag-accent-lilac);
+  color: #000;
+  --mag-card-heading-color: #000;
+  --mag-card-body-color: rgba(0, 0, 0, 0.82);
+  --mag-card-badge-background: #000;
+  --mag-card-badge-color: #fff;
+  --mag-card-pill-background: rgba(0, 0, 0, 0.14);
+  --mag-card-pill-color: #000;
+}
+.mag-color-glass {
+  background: rgba(255, 255, 255, 0.03);
+  backdrop-filter: blur(30px);
+  -webkit-backdrop-filter: blur(30px);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  color: #fff;
+  --mag-card-heading-color: #fff;
+  --mag-card-body-color: rgba(255, 255, 255, 0.7);
+  --mag-card-badge-background: rgba(255, 255, 255, 0.2);
+  --mag-card-badge-color: #fff;
+  --mag-card-pill-background: rgba(255, 255, 255, 0.18);
+  --mag-card-pill-color: #fff;
+}
+
+.card-cat {
+  font-size: 13px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 2px;
+  margin-bottom: 24px;
+  display: inline-block;
+  padding: 6px 12px;
+  border-radius: 4px;
+  background: var(--mag-card-badge-background, rgba(255, 255, 255, 0.2));
+  color: var(--mag-card-badge-color, #fff);
+}
+
+.pinned-badge {
+  align-self: flex-start;
+  margin-bottom: 24px;
+}
+
+.article-card-meta {
+  margin-top: 20px;
+}
+
+.article-card-meta-pill {
+  --m3e-chip-container-shape: var(--md-sys-shape-corner-full);
+  --m3e-elevated-chip-container-color: var(
+    --mag-card-pill-background,
+    rgba(255, 255, 255, 0.18)
+  );
+  --m3e-chip-label-text-color: var(--mag-card-pill-color, currentColor);
+  --m3e-chip-icon-color: var(--mag-card-pill-color, currentColor);
+  text-transform: uppercase;
+}
+
+.card-footer {
+  margin-top: 40px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-weight: 600;
+  font-size: 15px;
+}
+
+.card-thumbnail {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  z-index: 0;
+  opacity: 0.72;
+  backface-visibility: hidden;
+  transform: translateZ(0);
+  transition:
+    opacity 0.4s ease,
+    transform 0.4s ease;
+  will-change: opacity, transform;
+}
+
+.post-card-content,
+.card-footer {
+  position: relative;
+  z-index: 2;
+}
+
+.editorial-card.has-thumbnail::before,
+.blog-result-card.has-thumbnail::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background:
+    linear-gradient(180deg, rgba(0, 0, 0, 0.18), rgba(0, 0, 0, 0.72)),
+    radial-gradient(
+      circle at 24% 18%,
+      rgba(255, 255, 255, 0.16),
+      transparent 34%
+    );
+}
+
+.editorial-card.has-thumbnail .article-card-meta-pill,
+.blog-result-card.has-thumbnail .article-card-meta-pill {
+  --m3e-elevated-chip-container-color: rgba(255, 255, 255, 0.22);
+  --m3e-chip-label-text-color: #fff;
+  --m3e-chip-icon-color: #fff;
+  text-shadow: 0 3px 10px rgba(0, 0, 0, 0.8);
+}
+
+.empty-state {
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.06);
+  padding: 34px;
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+.empty-state h2 {
+  color: #fff;
+  margin-bottom: 10px;
+  font-family: var(--md-sys-typescale-display-font);
+  font-size: 34px;
+}
+
+.empty-state code {
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.12);
+  color: #fff;
+  padding: 2px 6px;
+}
+
+@media (max-width: 620px) {
+
+  .empty-state {
+    padding: 26px;
+  }
+}
+
+@media (max-width: 430px) {
+
+  .empty-state {
+    padding: 22px;
+  }
+}
+
+@media (hover: none) {
+  .card-thumbnail {
+    will-change: auto;
+  }
+}

@@ -1,0 +1,62 @@
+---
+import {
+  buildAbsoluteUrl,
+  DEFAULT_ROBOTS,
+  SITE_NAME,
+  type SeoMetadata,
+} from '../../lib/seo/seo-metadata';
+
+interface Props {
+  metadata: SeoMetadata;
+}
+
+const { metadata } = Astro.props;
+const canonicalUrl = buildAbsoluteUrl(metadata.canonicalPath);
+const imageUrl = metadata.image ? buildAbsoluteUrl(metadata.image.url) : undefined;
+const keywordContent = metadata.keywords?.filter(Boolean).join(', ');
+const structuredData = metadata.structuredData
+  ? Array.isArray(metadata.structuredData)
+    ? metadata.structuredData
+    : [metadata.structuredData]
+  : [];
+const serializeStructuredData = (value: Record<string, unknown>) =>
+  JSON.stringify(value).replace(/</g, '\\u003c');
+---
+
+<title>{metadata.title}</title>
+<meta name="application-name" content={SITE_NAME} />
+{metadata.author && <meta name="author" content={metadata.author} />}
+<meta name="description" content={metadata.description} />
+{keywordContent && <meta name="keywords" content={keywordContent} />}
+<meta name="robots" content={metadata.robots ?? DEFAULT_ROBOTS} />
+<link rel="canonical" href={canonicalUrl} />
+
+<meta property="og:site_name" content={SITE_NAME} />
+<meta property="og:type" content={metadata.type ?? 'website'} />
+<meta property="og:title" content={metadata.title} />
+<meta property="og:description" content={metadata.description} />
+<meta property="og:url" content={canonicalUrl} />
+<meta property="og:locale" content={metadata.locale ?? 'en_US'} />
+{imageUrl && <meta property="og:image" content={imageUrl} />}
+{imageUrl && <meta property="og:image:secure_url" content={imageUrl} />}
+{metadata.image?.alt && <meta property="og:image:alt" content={metadata.image.alt} />}
+
+<meta name="twitter:card" content={imageUrl ? 'summary_large_image' : 'summary'} />
+<meta name="twitter:title" content={metadata.title} />
+<meta name="twitter:description" content={metadata.description} />
+{imageUrl && <meta name="twitter:image" content={imageUrl} />}
+{metadata.image?.alt && <meta name="twitter:image:alt" content={metadata.image.alt} />}
+
+{metadata.article?.publishedTime && (
+  <meta property="article:published_time" content={metadata.article.publishedTime} />
+)}
+{metadata.article?.modifiedTime && (
+  <meta property="article:modified_time" content={metadata.article.modifiedTime} />
+)}
+{metadata.article?.author && <meta property="article:author" content={metadata.article.author} />}
+{metadata.article?.section && <meta property="article:section" content={metadata.article.section} />}
+{metadata.article?.tags?.map((tag) => <meta property="article:tag" content={tag} />)}
+
+{structuredData.map((entry) => (
+  <script is:inline type="application/ld+json" set:html={serializeStructuredData(entry)} />
+))}

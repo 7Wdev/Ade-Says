@@ -1,0 +1,71 @@
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html {
+  color-scheme: dark;
+  scrollbar-gutter: stable;
+  scrollbar-color: rgba(230, 224, 233, 0.42) transparent;
+}
+
+html,
+body {
+  background-color: var(--md-sys-color-background);
+  color: var(--md-sys-color-on-background);
+  font-family: var(--md-sys-typescale-body-font);
+  font-size: 16px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+::-moz-selection {
+  background: #ffe135;
+  color: #100f13;
+}
+
+::selection {
+  background: #ffe135;
+  color: #100f13;
+}
+
+a,
+button,
+img,
+m3e-button,
+m3e-fab,
+m3e-icon-button,
+[role="button"] {
+  -webkit-tap-highlight-color: transparent;
+}
+
+[role="tooltip"],
+m3e-tooltip {
+  display: none !important;
+  visibility: hidden !important;
+}
+
+m3e-snackbar {
+  font-family: var(--md-sys-typescale-body-font);
+}
+
+.material-symbols-rounded {
+  font-family: var(--font-symbols) !important;
+  font-variation-settings:
+    "FILL" 1,
+    "wght" 400,
+    "GRAD" 0,
+    "opsz" 24;
+  font-style: normal;
+  font-weight: normal;
+  letter-spacing: normal;
+  text-transform: none;
+  vertical-align: middle;
+  white-space: nowrap;
+  word-wrap: normal;
+  direction: ltr;
+}
+

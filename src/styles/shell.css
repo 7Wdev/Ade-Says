@@ -1,0 +1,306 @@
+.app-container {
+  --app-container-inline-padding: 24px;
+  max-width: 1400px;
+  margin: 0 auto;
+  padding: 24px;
+  position: relative;
+  transform-origin: center top;
+  transition:
+    filter 0.34s cubic-bezier(0.2, 0, 0, 1),
+    transform 0.34s cubic-bezier(0.2, 0, 0, 1);
+}
+
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+  background: transparent;
+}
+
+::-webkit-scrollbar-track,
+::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  min-height: 44px;
+  border: 3px solid transparent;
+  border-radius: 999px;
+  background: rgba(230, 224, 233, 0.42);
+  background-clip: content-box;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background-color: rgba(230, 224, 233, 0.64);
+}
+
+::-webkit-scrollbar-button {
+  display: none;
+  width: 0;
+  height: 0;
+}
+.navbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 40px;
+  background: #ffffff;
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border-bottom: 2px solid rgba(0, 0, 0, 0.1);
+  border-radius: 60px;
+  margin-bottom: 40px;
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.22);
+  position: sticky;
+  top: 24px;
+  z-index: 100;
+  transform: translateZ(0);
+}
+
+.navbar-brand {
+  font-family: var(--md-sys-typescale-display-font);
+  font-size: 32px;
+  font-style: italic;
+  font-weight: 800;
+  color: #000000;
+  text-decoration: none;
+  letter-spacing: -1px;
+}
+
+.navbar-links {
+  display: flex;
+}
+
+.navbar-links {
+  /* Invert the selected pill against the white navbar. */
+  --md-sys-color-secondary: #000000;
+  --md-sys-color-on-secondary: #ffffff;
+  --md-sys-color-secondary-container: var(--app-nav-tonal-container);
+  --md-sys-color-on-secondary-container: var(--app-nav-on-tonal-container);
+}
+
+.mobile-links-container {
+  --md-sys-color-secondary: #ffffff;
+  --md-sys-color-on-secondary: #100f13;
+  --md-sys-color-secondary-container: var(--app-nav-tonal-container);
+  --md-sys-color-on-secondary-container: var(--app-nav-on-tonal-container);
+}
+
+.navbar-links .nav-button,
+.mobile-links-container .nav-button {
+  --m3e-tonal-button-hover-container-elevation: none;
+}
+
+.navbar.navbar-article {
+  background: rgba(16, 15, 19, 0.7);
+  border-bottom-color: rgba(255, 255, 255, 0.05);
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.4);
+}
+
+.navbar.navbar-article .navbar-brand {
+  color: #ffffff;
+}
+
+.navbar.navbar-article .navbar-links {
+  --md-sys-color-secondary: #ffffff;
+  --md-sys-color-on-secondary: #100f13;
+}
+
+.navbar.navbar-article .navbar-toggle {
+  --md-sys-color-secondary-container: var(--app-nav-tonal-container);
+  --md-sys-color-on-secondary-container: var(--app-nav-on-tonal-container);
+  --m3e-tonal-icon-button-hover-state-layer-color: var(--app-nav-on-tonal-container);
+  --m3e-tonal-icon-button-focus-state-layer-color: var(--app-nav-on-tonal-container);
+  --m3e-tonal-icon-button-pressed-state-layer-color: var(--app-nav-on-tonal-container);
+}
+html:not(.gallery-view-active) .navbar:not(.navbar-article) .nav-button.nav-accent-blue,
+html:not(.gallery-view-active) .mobile-menu-overlay:not(.is-article) .nav-button.nav-accent-blue {
+  --md-sys-color-secondary-container: var(--google-blue);
+  --md-sys-color-on-secondary-container: var(--google-on-color);
+}
+
+html:not(.gallery-view-active) .navbar:not(.navbar-article) .nav-button.nav-accent-red,
+html:not(.gallery-view-active) .mobile-menu-overlay:not(.is-article) .nav-button.nav-accent-red {
+  --md-sys-color-secondary-container: var(--google-red);
+  --md-sys-color-on-secondary-container: var(--google-on-color);
+}
+
+html:not(.gallery-view-active) .navbar:not(.navbar-article) .nav-button.nav-accent-yellow,
+html:not(.gallery-view-active) .mobile-menu-overlay:not(.is-article) .nav-button.nav-accent-yellow {
+  --md-sys-color-secondary-container: var(--google-yellow);
+  --md-sys-color-on-secondary-container: var(--google-on-color);
+}
+
+html:not(.gallery-view-active) .navbar:not(.navbar-article) .nav-button.nav-accent-green,
+html:not(.gallery-view-active) .mobile-menu-overlay:not(.is-article) .nav-button.nav-accent-green {
+  --md-sys-color-secondary-container: var(--google-green);
+  --md-sys-color-on-secondary-container: var(--google-on-color);
+}
+
+html:not(.gallery-view-active) .navbar:not(.navbar-article) .nav-button[class*="nav-accent-"],
+html:not(.gallery-view-active) .mobile-menu-overlay:not(.is-article) .nav-button[class*="nav-accent-"] {
+  --m3e-tonal-button-hover-unselected-state-layer-color: #ffffff;
+  --m3e-tonal-button-focus-unselected-state-layer-color: #ffffff;
+  --m3e-tonal-button-pressed-unselected-state-layer-color: #ffffff;
+}
+
+html:not(.gallery-view-active) .navbar:not(.navbar-article) .navbar-toggle {
+  --md-sys-color-secondary-container: var(--google-green);
+  --md-sys-color-on-secondary-container: var(--google-on-color);
+  --m3e-tonal-icon-button-hover-state-layer-color: #ffffff;
+  --m3e-tonal-icon-button-focus-state-layer-color: #ffffff;
+  --m3e-tonal-icon-button-pressed-state-layer-color: #ffffff;
+}
+
+.navbar-toggle {
+  display: none;
+  z-index: 201;
+}
+
+.mobile-menu-overlay {
+  display: none;
+}
+
+@media (max-width: 768px) {
+  .navbar {
+    padding: 12px 20px;
+    border-radius: 40px;
+    display: flex !important;
+    flex-direction: row !important;
+    flex-wrap: nowrap !important;
+    justify-content: space-between !important;
+    align-items: center !important;
+    width: 100%;
+  }
+
+  .desktop-only {
+    display: none !important;
+  }
+
+  .navbar-toggle {
+    display: inline-block;
+    flex-shrink: 0;
+  }
+
+  .mobile-menu-overlay {
+    display: flex;
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: 100dvh;
+    background: rgba(14, 13, 17, 0.98);
+    backdrop-filter: blur(40px);
+    -webkit-backdrop-filter: blur(40px);
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    opacity: 0;
+    visibility: hidden;
+    clip-path: circle(0% at top right);
+    transition: clip-path 0.6s cubic-bezier(0.8, 0, 0.2, 1), opacity 0.6s ease, visibility 0.6s;
+    z-index: 9999;
+  }
+
+  .mobile-menu-overlay.is-open {
+    opacity: 1;
+    visibility: visible;
+    clip-path: circle(150% at top right);
+    transition-property: clip-path, opacity;
+  }
+
+  .mobile-close-btn {
+    position: absolute;
+    top: 24px;
+    right: 24px;
+    display: inline-block;
+    z-index: 10000;
+  }
+
+  .mobile-links-container {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 48px;
+    width: 100%;
+    padding: 0;
+  }
+
+  .mobile-menu-overlay .nav-button {
+    opacity: 0;
+    transform: translateY(40px);
+    transition:
+      opacity var(--md-sys-motion-spring-default-effects),
+      transform var(--md-sys-motion-spring-default-spatial);
+    margin: 0;
+    pointer-events: auto;
+  }
+
+  .mobile-menu-overlay.is-open .nav-button {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  .mobile-menu-overlay.is-open .nav-button:nth-child(1) { transition-delay: 0.1s; }
+  .mobile-menu-overlay.is-open .nav-button:nth-child(2) { transition-delay: 0.2s; }
+  .mobile-menu-overlay.is-open .nav-button:nth-child(3) { transition-delay: 0.3s; }
+  .mobile-menu-overlay.is-open .nav-button:nth-child(4) { transition-delay: 0.4s; }
+}
+
+@media (max-width: 1180px) {
+  .app-container {
+    max-width: 100%;
+    overflow: hidden;
+  }
+}
+
+@media (max-width: 980px) {
+  .app-container {
+    --app-container-inline-padding: 18px;
+    padding: 18px;
+  }
+
+  .navbar {
+    align-items: center;
+    gap: 18px;
+    flex-direction: column;
+    border-radius: 8px;
+    padding: 18px;
+    text-align: center;
+  }
+
+  .navbar-links {
+    width: 100%;
+    justify-content: center;
+    flex-wrap: wrap;
+    overflow-x: visible;
+    padding-bottom: 0;
+    scrollbar-width: none;
+  }
+
+  .navbar-links::-webkit-scrollbar {
+    display: none;
+  }
+
+  .nav-button {
+    white-space: nowrap;
+  }
+}
+
+@media (max-width: 620px) {
+  .app-container {
+    --app-container-inline-padding: 12px;
+    padding: 12px;
+  }
+
+  .navbar {
+    top: 12px;
+    gap: 16px;
+    margin-bottom: 20px;
+    padding: 20px 16px;
+  }
+
+  .navbar-brand {
+    font-size: 28px;
+  }
+}

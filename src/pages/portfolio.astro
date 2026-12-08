@@ -1,0 +1,11 @@
+---
+import PortfolioPage from '../features/portfolio/components/PortfolioPage.astro';
+import SiteLayout from '../layouts/SiteLayout.astro';
+import { buildPortfolioSeo, SITE_LOGO_PATH } from '../lib/seo/seo-metadata';
+
+const metadata = buildPortfolioSeo(SITE_LOGO_PATH);
+---
+
+<SiteLayout metadata={metadata} section="portfolio">
+  <PortfolioPage />
+</SiteLayout>

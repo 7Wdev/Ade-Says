@@ -1,0 +1,105 @@
+---
+import type { ShapeName } from '@m3e/web/shape';
+import { EDITORIAL_PALETTE } from '../../../styles/editorial-palette';
+import '../styles/immersive-gallery.css';
+
+type GalleryCategory = {
+  color: string;
+  hoverShape: ShapeName;
+  src: string;
+  title: string;
+};
+
+const categories: GalleryCategory[] = [
+  {
+    title: "Photography",
+    src: "/uq/a.webp",
+    color: EDITORIAL_PALETTE[0].accent,
+    hoverShape: "12-sided-cookie",
+  },
+  {
+    title: "Computer Science",
+    src: "/uq/b.webp",
+    color: EDITORIAL_PALETTE[1].accent,
+    hoverShape: "arch",
+  },
+  {
+    title: "Physics / Mathematics",
+    src: "/uq/c.webp",
+    color: EDITORIAL_PALETTE[2].accent,
+    hoverShape: "flower",
+  },
+  {
+    title: "Art / Design",
+    src: "/uq/d.webp",
+    color: EDITORIAL_PALETTE[3].accent,
+    hoverShape: "pixel-circle",
+  },
+  {
+    title: "Society",
+    src: "/uq/e.webp",
+    color: EDITORIAL_PALETTE[4].accent,
+    hoverShape: "4-leaf-clover",
+  },
+  {
+    title: "Economics",
+    src: "/uq/f.webp",
+    color: EDITORIAL_PALETTE[5].accent,
+    hoverShape: "pixel-triangle",
+  },
+  {
+    title: "Philosophy / Life",
+    src: "/uq/g.webp",
+    color: EDITORIAL_PALETTE[6].accent,
+    hoverShape: "square",
+  },
+];
+---
+
+<section class="immersive-gallery-section home-enter home-enter-1">
+  <div class="immersive-gallery-header">
+    <div class="section-heading-row">
+      <div>
+        <span class="page-kicker">Explore</span>
+        <h2>Topics</h2>
+      </div>
+    </div>
+  </div>
+  <div class="immersive-gallery">
+    {categories.map((category, index) => (
+      <div class="gallery-panel" data-hover-shape={category.hoverShape} style={{ '--panel-color': category.color }}>
+        <m3e-shape class="gallery-panel-shape" name="square">
+          <img
+            alt={category.title}
+            class="gallery-img"
+            decoding="async"
+            fetchpriority={index === 0 ? 'high' : undefined}
+            loading={index === 0 ? 'eager' : 'lazy'}
+            src={category.src}
+          />
+          <span aria-hidden="true" class="gallery-image-scrim"></span>
+        </m3e-shape>
+        <div class="gallery-panel-overlay">
+          <span class="gallery-panel-title-vertical">{category.title}</span>
+          <div class="gallery-panel-title-wrapper">
+            <span class="gallery-panel-number">0{index + 1}</span>
+            <h3 class="gallery-panel-title">{category.title}</h3>
+          </div>
+        </div>
+      </div>
+    ))}
+  </div>
+</section>
+
+<script>
+  import '@m3e/web/shape';
+
+  for (const panel of document.querySelectorAll<HTMLElement>('.gallery-panel[data-hover-shape]')) {
+    const shape = panel.querySelector('m3e-shape');
+    const hoverShape = panel.dataset.hoverShape;
+    if (!shape || !hoverShape) continue;
+
+    panel.addEventListener('mouseenter', () => shape.setAttribute('name', hoverShape));
+    panel.addEventListener('mouseleave', () => shape.setAttribute('name', 'square'));
+  }
+</script>

@@ -1,0 +1,177 @@
+---
+import { AnalogueGridClock } from './AnalogueGridClock';
+import DeveloperBioImage from './DeveloperBioImage.astro';
+import ImmersiveGallery from './ImmersiveGallery.astro';
+import { allPostSummaries, pinnedPostSummaries } from '../../../lib/content/post-summaries';
+import GreetingRotator from './GreetingRotator.astro';
+import HomeBackground from './HomeBackground.astro';
+import HomeFooter from './HomeFooter.astro';
+import '../../../components/editorial/editorial-card.css';
+import '../styles/home.css';
+import '../styles/photography-sign.css';
+
+const EDITORIAL_COLORS = [
+  'mag-color-dark',
+  'mag-color-yellow',
+  'mag-color-green',
+  'mag-color-orange',
+  'mag-color-brown',
+  'mag-color-lilac',
+  'mag-color-red',
+  'mag-color-pink',
+  'mag-color-blue',
+  'mag-color-teal',
+  'mag-color-glass',
+] as const;
+const postIndexById = new Map(
+  allPostSummaries.map((post, index) => [post.meta.id, index]),
+);
+const pinnedCards = pinnedPostSummaries.map((post, index) => {
+  const featured = index === 0 || index === 3;
+  const originalIndex = postIndexById.get(post.meta.id) ?? index;
+
+  return {
+    colorClass: post.meta.thumbnail
+      ? 'has-thumbnail'
+      : EDITORIAL_COLORS[originalIndex % EDITORIAL_COLORS.length],
+    enterClass: `home-enter-${Math.min(index + 3, 7)}`,
+    featured,
+    layoutClass: featured ? 'card-featured' : 'card-half',
+    post,
+  };
+});
+---
+
+<div class="home-container">
+  <HomeBackground />
+
+  <section class="hero-section home-enter home-enter-0">
+    <div class="hero-text">
+      <GreetingRotator />
+      <p class="hero-subtitle">
+        Welcome to my notebook. No neat boxes or rigid categories here—just a
+        chaotic, beautiful mix of the things I love. From the elegance of a
+        clean block of code and the complexities of physics, to the abstract
+        beauty of math, all the way to economics, art, and life itself.
+      </p>
+    </div>
+  </section>
+
+  <ImmersiveGallery />
+
+  <section class="home-editorial-section">
+    <div class="editorial-grid">
+      <div class="profile-block glass-panel home-enter home-enter-1">
+        <div class="profile-image-container">
+          <div class="profile-image-viewport">
+            <DeveloperBioImage />
+          </div>
+        </div>
+        <div class="profile-info">
+          <h2>Ade Issawe</h2>
+          <p>
+            A passionate software engineer, computing polymath, creative designer,
+            and lifelong technology explorer. I&apos;ve been building systems,
+            apps, and websites since the age of 11, ranging from responsive UIs
+            and dynamic web applications to advanced desktop platforms and
+            real-time systems.
+          </p>
+          <p>
+            Over the years, I&apos;ve fused a deep love for low-level programming
+            with a creative mindset to develop digital solutions that are as
+            elegant as they are efficient. Currently pursuing my B.Sc. in Computer
+            Science at the Technion &ndash; Institute of Technology.
+          </p>
+          <m3e-button-group aria-label="Developer profiles" class="developer-links" size="small" variant="standard">
+            <m3e-icon-button aria-label="Instagram" class="developer-link developer-link-instagram" href="https://www.instagram.com/adeissawe/" rel="noopener noreferrer" role="link" size="small" target="_blank" variant="tonal">
+              <svg aria-hidden="true" fill="none" height="22" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24" width="22" xmlns="http://www.w3.org/2000/svg">
+                <rect height="20" rx="5" ry="5" width="20" x="2" y="2"></rect>
+                <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"></path>
+                <line x1="17.5" x2="17.51" y1="6.5" y2="6.5"></line>
+              </svg>
+            </m3e-icon-button>
+            <m3e-icon-button aria-label="GitHub" class="developer-link developer-link-github" href="https://github.com/7Wdev" rel="noopener noreferrer" role="link" size="small" target="_blank" variant="tonal">
+              <svg aria-hidden="true" fill="currentColor" height="22" viewBox="0 0 24 24" width="22" xmlns="http://www.w3.org/2000/svg">
+                <path d="M12 0c-6.626 0-12 5.373-12 12 0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23.957-.266 1.983-.399 3.003-.404 1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576 4.765-1.589 8.199-6.086 8.199-11.386 0-6.627-5.373-12-12-12z"></path>
+              </svg>
+            </m3e-icon-button>
+            <m3e-icon-button aria-label="YouTube" class="developer-link developer-link-youtube" href="https://www.youtube.com/@AdeTheCoder" rel="noopener noreferrer" role="link" size="small" target="_blank" variant="tonal">
+              <svg aria-hidden="true" fill="none" height="22" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24" width="22" xmlns="http://www.w3.org/2000/svg">
+                <path d="M22.54 6.42a2.78 2.78 0 0 0-1.94-2C18.88 4 12 4 12 4s-6.88 0-8.6.46a2.78 2.78 0 0 0-1.94 2A29 29 0 0 0 1 11.75a29 29 0 0 0 .46 5.33A2.78 2.78 0 0 0 3.4 19c1.72.46 8.6.46 8.6.46s6.88 0 8.6-.46a2.78 2.78 0 0 0 1.94-2 29 29 0 0 0 .46-5.25 29 29 0 0 0-.46-5.33z"></path>
+                <polygon points="9.75 15.02 15.5 11.75 9.75 8.48 9.75 15.02"></polygon>
+              </svg>
+            </m3e-icon-button>
+          </m3e-button-group>
+          <div class="profile-socials">
+            <a class="photography-sign" href="/photography">
+              <span class="photo-sticker-deco deco-blue" aria-hidden="true"></span>
+              <span class="photo-sticker-deco deco-green" aria-hidden="true"></span>
+              <span class="photo-sticker-deco deco-pink" aria-hidden="true"></span>
+              <span class="photo-sticker-deco deco-yellow" aria-hidden="true"></span>
+              <span class="photo-sticker-camera" aria-hidden="true">
+                <span class="camera-lens"></span>
+                <span class="camera-flash"></span>
+              </span>
+              <span class="photography-sign-kicker">Tiny side quest</span>
+              <span class="photography-sign-title">Did u know?</span>
+              <span class="photography-sign-copy">I like photography!</span>
+              <m3e-icon aria-hidden="true" filled name="arrow_forward" variant="rounded" />
+            </a>
+          </div>
+        </div>
+      </div>
+
+      <div class="articles-wrapper" id="hot">
+        <div class="section-heading-row home-enter home-enter-2">
+          <div>
+            <span class="page-kicker">Pinned</span>
+            <h2>Hot Articles</h2>
+          </div>
+          <m3e-button class="section-link" href="/blog" role="link" shape="square" size="extra-small" variant="outlined">All articles</m3e-button>
+        </div>
+
+        {pinnedCards.length > 0 ? (
+          <div class="bento-grid">
+            {pinnedCards.map(({ colorClass, enterClass, featured, layoutClass, post }) => (
+              <a class={`editorial-card ${layoutClass} ${colorClass} home-enter ${enterClass}`} href={`/post/${post.meta.id}`}>
+                {post.meta.thumbnail && <img alt="" class="card-thumbnail" decoding="async" loading="lazy" src={post.meta.thumbnail} />}
+                <div class="post-card-content">
+                  <m3e-badge class="pinned-badge" size="large">Pinned</m3e-badge>
+                  <h3>{post.meta.title}</h3>
+                  {featured && <p>{post.meta.excerpt}</p>}
+                  <m3e-chip-set aria-label="Article metadata" class="article-card-meta">
+                    <m3e-chip class="article-card-meta-pill" variant="elevated">
+                      <m3e-icon aria-hidden="true" filled name={post.isListenable ? 'headphones' : 'description'} slot="icon" variant="rounded" />
+                      {post.isListenable ? 'Listenable' : 'Read only'}
+                    </m3e-chip>
+                    <m3e-chip class="article-card-meta-pill" variant="elevated">
+                      <m3e-icon aria-hidden="true" filled name="layers" slot="icon" variant="rounded" />
+                      {post.pageCount} {post.pageCount === 1 ? 'page' : 'pages'}
+                    </m3e-chip>
+                  </m3e-chip-set>
+                </div>
+                <div class="card-footer">
+                  <span>{post.meta.date}</span>
+                  <m3e-icon aria-hidden="true" filled name="arrow_forward" variant="rounded" />
+                </div>
+              </a>
+            ))}
+          </div>
+        ) : (
+          <div class="empty-state">
+            <h2>No hot articles pinned yet</h2>
+            <p>Add <code>pinned: true</code> to a markdown post to feature it here.</p>
+          </div>
+        )}
+      </div>
+    </div>
+  </section>
+
+  <AnalogueGridClock client:visible />
+  <HomeFooter />
+</div>
+
+<script>
+  import '@m3e/web/badge';
+  import '@m3e/web/chips';
+</script>

@@ -1,0 +1,25 @@
+---
+import GalleryPage from '../../features/photography/components/GalleryPage';
+import { photoCatalogs } from '../../generated/photo-catalogs';
+import SiteLayout from '../../layouts/SiteLayout.astro';
+import { buildPhotographyCatalogSeo } from '../../lib/seo/seo-metadata';
+import type { PhotoCatalog } from '../../types/photography';
+
+export function getStaticPaths() {
+  return photoCatalogs.map((catalog) => ({
+    params: { catalogSlug: catalog.slug },
+    props: { catalog },
+  }));
+}
+
+interface Props {
+  catalog: PhotoCatalog;
+}
+
+const { catalog } = Astro.props;
+const metadata = buildPhotographyCatalogSeo(catalog);
+---
+
+<SiteLayout gallery metadata={metadata} section="photography">
+  <GalleryPage catalog={catalog} client:load />
+</SiteLayout>
