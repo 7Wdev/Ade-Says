@@ -78,12 +78,25 @@ export async function stabilizeVisualPage(page: Page): Promise<void> {
       }
 
       canvas,
-      .giscus {
+      .giscus,
+      .article-bookmark-toast {
         visibility: hidden !important;
       }
     `,
   });
   await expect(page.locator('main')).toBeVisible();
+
+  const cover = page.locator('.post-banner');
+  if (await cover.count()) {
+    await cover.evaluate(async (element) => {
+      const background = getComputedStyle(element).backgroundImage;
+      const src = background.match(/^url\("(.*)"\)$/)?.[1];
+      if (!src) throw new Error('Article cover is missing its background image');
+      const image = new Image();
+      image.src = src;
+      await image.decode();
+    });
+  }
 
   const gallery = page.locator('.gallery-page');
   if (await gallery.count()) await stabilizeGalleryPhotos(gallery);

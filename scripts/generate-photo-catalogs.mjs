@@ -1,6 +1,7 @@
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { basename, dirname, extname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import sharp from 'sharp';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const PUBLIC_DIR = resolve(ROOT, 'public');
@@ -28,6 +29,15 @@ const catalogs = [
     locationLabel: 'Spain',
     coverPhotoId: 'full-sagrada',
     altLabel: 'Barcelona',
+  },
+  {
+    directory: 'crete',
+    slug: 'crete',
+    name: 'Crete',
+    description: 'A moving travel gallery through Heraklion, Koules, and Malia.',
+    locationLabel: 'Greece',
+    coverPhotoId: 'heraklion-port-2',
+    altLabel: 'Crete',
   },
 ];
 
@@ -154,16 +164,6 @@ function buildCatalog(config) {
     throw new Error(`Cover photo ${config.coverPhotoId} was not found in ${relative(ROOT, catalogDir)}.`);
   }
 
-  const missingThumbs = photos
-    .map((photo) => photo.thumbSrc.slice(1))
-    .filter((thumbPath) => !existsSync(resolve(PUBLIC_DIR, thumbPath)));
-
-  if (missingThumbs.length > 0) {
-    console.warn(
-      `Missing ${missingThumbs.length} thumbnails for ${config.slug}. First missing: ${missingThumbs[0]}`,
-    );
-  }
-
   return {
     slug: config.slug,
     name: config.name,
@@ -172,6 +172,19 @@ function buildCatalog(config) {
     coverPhotoId: config.coverPhotoId,
     photos,
   };
+}
+
+async function generateMissingThumbnails(catalog) {
+  for (const { originalSrc, thumbSrc } of catalog.photos) {
+    const thumbnailPath = resolve(PUBLIC_DIR, thumbSrc.slice(1));
+    if (existsSync(thumbnailPath)) continue;
+
+    mkdirSync(dirname(thumbnailPath), { recursive: true });
+    await sharp(resolve(PUBLIC_DIR, originalSrc.slice(1)))
+      .resize(THUMB_MAX_EDGE, THUMB_MAX_EDGE, { fit: 'inside', withoutEnlargement: true })
+      .webp({ quality: 82 })
+      .toFile(thumbnailPath);
+  }
 }
 
 function writeTypeDefinitions(lines) {
@@ -209,6 +222,7 @@ function writeCatalog(lines, catalog) {
 }
 
 const generatedCatalogs = catalogs.map((catalog) => buildCatalog(catalog));
+for (const catalog of generatedCatalogs) await generateMissingThumbnails(catalog);
 const lines = [];
 
 writeTypeDefinitions(lines);

@@ -71,8 +71,11 @@ const ROUTE_VISUALS = [
   { label: 'blog', path: '/blog' },
   { label: 'photography-index', path: '/photography' },
   { label: 'portfolio', path: '/portfolio' },
+  { label: 'article-first', path: '/post/01-my-first-post' },
   { label: 'article', path: '/post/02-steganography' },
   { label: 'gallery', path: '/photography/barcelona' },
+  { label: 'gallery-europe', path: '/photography/freiburg-strassburg-colmar-munich' },
+  { label: 'gallery-crete', path: '/photography/crete' },
 ] as const;
 
 for (const route of ROUTE_VISUALS) {

@@ -100,9 +100,9 @@ Full-resolution photographs live in the catalog's public directory, and matching
 When adding or changing photographs:
 
 1. Preserve the original filename stem as the stable photo identifier.
-2. Add or regenerate the corresponding `<stem>.webp` thumbnail.
+2. Remove the matching thumbnail if the contents of an existing original changed.
 3. Verify that the configured cover photo identifier still exists.
-4. Run `npm run generate:photos`.
+4. Run `npm run generate:photos` to create missing thumbnails and refresh the catalog data.
 5. Exercise the catalog and lightbox with `npm run test:e2e`.
 
 The gallery grid loads thumbnails only. The lightbox is the sole consumer of original image paths.

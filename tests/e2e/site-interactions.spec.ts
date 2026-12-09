@@ -97,11 +97,15 @@ test('blog search fetches lazily and preserves pending, hit, and empty states', 
   await expect(page.getByRole('heading', { name: 'No matches yet' })).toBeVisible();
 });
 
-for (const catalog of ['barcelona', 'freiburg-strassburg-colmar-munich']) {
+for (const catalog of ['barcelona', 'freiburg-strassburg-colmar-munich', 'crete']) {
   test(`${catalog} lightbox locks scrolling and restores focus after Escape`, async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.goto(`/photography/${catalog}`);
     await expect(page.locator('.gallery-photo-shell').first()).toBeVisible();
+    const canonical = page.locator('link[rel="canonical"]');
+    await expect(canonical).toHaveCount(1);
+    await expect(canonical).toHaveAttribute('href', `https://ade-says.vercel.app/photography/${catalog}`);
+    await expect(page.locator('head script[type="application/ld+json"]')).toHaveCount(2);
     await page.locator('.photo-masonry-frame').evaluate((frame) => {
       const frameTop = frame.getBoundingClientRect().top + window.scrollY;
       window.scrollTo({ behavior: 'instant', top: frameTop });

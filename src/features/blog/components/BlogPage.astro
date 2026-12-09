@@ -50,7 +50,16 @@ const EDITORIAL_COLORS = [
           data-post-id={post.meta.id}
           href={`/post/${post.meta.id}`}
         >
-          {post.meta.thumbnail && <img alt="" class="card-thumbnail" decoding="async" loading="lazy" src={post.meta.thumbnail} />}
+          {post.meta.thumbnail && (
+            <img
+              alt=""
+              class="card-thumbnail"
+              decoding="async"
+              fetchpriority={index === 0 ? 'high' : undefined}
+              loading={index === 0 ? 'eager' : 'lazy'}
+              src={post.meta.thumbnail}
+            />
+          )}
           <div class="post-card-content">
             {post.meta.pinned
               ? <m3e-badge class="pinned-badge" size="large">Pinned</m3e-badge>

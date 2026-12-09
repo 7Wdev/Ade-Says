@@ -1,4 +1,4 @@
-import { memo, useEffect, useRef, useState } from 'react';
+import { memo, useLayoutEffect, useRef, useState } from 'react';
 import {
   connectNotifications,
   getNotificationIcon,
@@ -15,7 +15,7 @@ function NotificationButton({ lang }: NotificationButtonProps) {
   const [status, setStatus] = useState<NotificationStatus>('idle');
   const controller = useRef<ReturnType<typeof connectNotifications> | null>(null);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const connection = connectNotifications(setStatus);
     controller.current = connection;
     return () => {
@@ -35,10 +35,13 @@ function NotificationButton({ lang }: NotificationButtonProps) {
 
   return (
     <m3e-fab-menu-item
+      aria-busy={status === 'requesting'}
       aria-disabled={disabled}
       className={`article-share-menu-item is-subscribe${disabled ? ' is-disabled' : ''}`}
       disabled={disabled}
       onClick={() => void controller.current?.toggle(lang)}
+      onFocus={() => controller.current?.warm()}
+      onPointerEnter={() => controller.current?.warm()}
     >
       <m3e-icon aria-hidden="true" filled name={getNotificationIcon(status)} slot="icon" variant="rounded" />
       {label}

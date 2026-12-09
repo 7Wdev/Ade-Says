@@ -1,0 +1,21 @@
+---
+interface Props {
+  name: string;
+  description: string;
+}
+
+const { name, description } = Astro.props;
+---
+
+<m3e-button class="back-link" href="/photography" role="link" shape="rounded" size="extra-small" variant="tonal">
+  <m3e-icon filled name="arrow_back" slot="icon" variant="rounded" />
+  All Catalogs
+</m3e-button>
+
+<div class="gallery-hero">
+  <div class="page-heading photography-heading">
+    <span class="page-kicker">Gallery</span>
+    <h1>{name}</h1>
+    <p>{description}</p>
+  </div>
+</div>

@@ -1,5 +1,6 @@
 ---
-import { Font } from 'astro:assets';
+import { Font, getImage } from 'astro:assets';
+import portrait from '../assets/dev.webp';
 import MaterialSymbolsFont from '../components/icons/MaterialSymbolsFont.astro';
 import SeoMetadata from '../components/seo/SeoMetadata.astro';
 import type { SeoMetadata as SeoMetadataContract } from '../lib/seo/seo-metadata';
@@ -13,19 +14,21 @@ import '../styles/shell.css';
 type NavigationSection = 'home' | 'blog' | 'photography' | 'portfolio';
 
 interface Props {
-  enableNotifications?: boolean;
+  articleId?: string;
   gallery?: boolean;
   metadata: SeoMetadataContract;
   section: NavigationSection;
 }
 
 const {
-  enableNotifications = false,
+  articleId,
   gallery = false,
   metadata,
   section,
 } = Astro.props;
 const article = metadata.type === 'article';
+const favicon = await getImage({ src: portrait, width: 48, format: 'webp' });
+const touchIcon = await getImage({ src: portrait, width: 180, format: 'png' });
 const navigationItems: Array<{
   accent: string;
   href: string;
@@ -42,6 +45,7 @@ const navigationItems: Array<{
 <!doctype html>
 <html
   class:list={{ 'gallery-view-active': gallery }}
+  data-article-id={articleId}
   dir={metadata.dir}
   lang={metadata.lang ?? 'en'}
 >
@@ -49,19 +53,20 @@ const navigationItems: Array<{
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="theme-color" content="#7c3aed" />
-    <link rel="icon" type="image/webp" href="/assets/dev.webp" />
-    <link rel="apple-touch-icon" href="/assets/dev.webp" />
+    <link rel="icon" type="image/webp" href={favicon.src} />
+    <link rel="apple-touch-icon" href={touchIcon.src} />
     <link rel="manifest" href="/manifest.json" />
-    <Font
-      cssVariable="--font-body"
-      preload={[{ style: 'normal', subset: 'latin', weight: '300 1000' }]}
-    />
     <Font
       cssVariable="--font-display"
       preload={[{ style: section === 'home' || section === 'portfolio' ? 'italic' : 'normal', subset: 'latin', weight: '400 900' }]}
     />
-    <Font cssVariable="--font-arabic" />
-    <Font cssVariable="--font-hebrew" />
+    <Font
+      cssVariable="--font-body"
+      preload={[{ style: 'normal', subset: 'latin', weight: '300 1000' }]}
+    />
+    {article && <Font cssVariable="--font-arabic" />}
+    {section === 'home' && <Font cssVariable="--font-arabic-greeting" />}
+    {section === 'home' && <Font cssVariable="--font-hebrew" />}
     <MaterialSymbolsFont />
     <SeoMetadata metadata={metadata} />
   </head>
@@ -152,41 +157,7 @@ const navigationItems: Array<{
       </div>
     </div>
 
-    {enableNotifications && (
-      <script is:inline>
-        window.OneSignalDeferred = window.OneSignalDeferred || [];
-        window.OneSignalDeferred.push(async (OneSignal) => {
-          await OneSignal.init({
-            appId: '84aecbe4-2769-4b27-a901-224056a03cb9',
-            safari_web_id: 'web.onesignal.auto.00b75e31-4d41-4106-ab79-a5c68121f393',
-            notifyButton: { enable: false },
-          });
-        });
-
-        const loadOneSignal = () => {
-          if (document.querySelector('script[data-onesignal-sdk]')) return;
-          const script = document.createElement('script');
-          script.dataset.onesignalSdk = 'true';
-          script.defer = true;
-          script.src = 'https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js';
-          document.head.appendChild(script);
-        };
-
-        const loadOnNotificationAction = (event) => {
-          if (event.target instanceof Element && event.target.closest('.subscribe-btn, .is-subscribe')) {
-            loadOneSignal();
-          }
-        };
-        document.addEventListener('pointerdown', loadOnNotificationAction, { capture: true });
-        document.addEventListener('click', loadOnNotificationAction, { capture: true });
-
-        if ('requestIdleCallback' in window) {
-          window.requestIdleCallback(loadOneSignal, { timeout: 5000 });
-        } else {
-          window.setTimeout(loadOneSignal, 3000);
-        }
-      </script>
-    )}
+    <slot name="backdrop" />
 
     <script>
       import '@m3e/web/button';

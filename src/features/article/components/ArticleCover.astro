@@ -1,0 +1,27 @@
+---
+interface Props {
+  src: string;
+}
+
+const { src } = Astro.props;
+---
+
+<div aria-hidden="true" class="post-banner" style={{ backgroundImage: `url(${JSON.stringify(src)})` }} />
+
+<style>
+  .post-banner {
+    position: absolute;
+    inset: 0 0 auto;
+    width: 100%;
+    height: 50vh;
+    min-height: 400px;
+    background-size: cover;
+    background-position: center;
+    z-index: 1;
+    opacity: 0.45;
+    pointer-events: none;
+    -webkit-mask-image: linear-gradient(to bottom, #000, transparent);
+    mask-image: linear-gradient(to bottom, #000, transparent);
+    animation: fadeIn 1s cubic-bezier(0.2, 0, 0, 1) both;
+  }
+</style>

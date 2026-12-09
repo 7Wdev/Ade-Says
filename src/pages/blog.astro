@@ -7,6 +7,6 @@ import { buildBlogSeo, resolvePostSeoImage } from '../lib/seo/seo-metadata';
 const metadata = buildBlogSeo(resolvePostSeoImage(allPosts[0]?.meta));
 ---
 
-<SiteLayout enableNotifications metadata={metadata} section="blog">
+<SiteLayout metadata={metadata} section="blog">
   <BlogPage />
 </SiteLayout>

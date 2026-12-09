@@ -55,9 +55,11 @@ test('upgrades the blog search indicator while the index is loading', async ({ p
 
 test('shows an upgraded indicator while a full-resolution photo loads', async ({ page }) => {
   const originalRequestGate = createRequestGate();
+  const originalRequests: string[] = [];
 
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.route('**/barcelona/*.jpg', async (route) => {
+    originalRequests.push(route.request().url());
     await originalRequestGate.wait;
     await route.continue();
   });
@@ -101,4 +103,5 @@ test('shows an upgraded indicator while a full-resolution photo loads', async ({
   }
 
   await expect(loader).toHaveClass(/\bis-hidden\b/);
+  expect(originalRequests).toHaveLength(1);
 });

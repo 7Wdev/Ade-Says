@@ -79,7 +79,9 @@ An empty query returns the original article order. Ranking changes require regre
 
 `src/lib/seo/seo-metadata.ts` is the canonical source for titles, canonical URLs, social metadata, robots directives, and JSON-LD. Sitemap generation shares the same route data and includes the portfolio. Invalid routes render the styled `404.astro` document with `noindex,follow`.
 
-OneSignal remains enabled only where a subscription control exists. The worker path, application identifiers, and notification workflow remain compatible. Giscus continues to map discussions by pathname. Browser tests replace both services with deterministic local responses.
+The archive and article subscription controls share a OneSignal loader and controller. Returning visitors with push permission initialize the SDK immediately. Other visits warm it on interaction or idle. The controller uses a browser-local display hint before the SDK is ready and reconciles it against permission, opt-in state, and the push token when available. OneSignal's recovery runs for eligible subscriptions and skips explicit opt-outs. The worker path and application identifiers are shared with the notification workflow.
+
+Giscus maps discussions by pathname. Browser tests replace both services with deterministic local responses.
 
 ## Styling and fonts
 
@@ -87,15 +89,19 @@ OneSignal remains enabled only where a subscription control exists. The worker p
 
 Typography is self-hosted through Astro's Fonts API. Roboto Flex uses the original `opsz` range so the browser applies the same optical sizing and line wrapping as the legacy site. Playfair Display includes the Cyrillic face for the Russian greeting. Unicode ranges constrain when browsers request that file. `MaterialSymbolsFont.astro` adapts Astro's subset to the family name used inside M3E Shadow DOM. Preloads target the above-fold variants.
 
+The shared layout serves a small WebP favicon and a PNG Apple touch icon generated from the existing portrait. The homepage requests the glyphs used by the Arabic greeting through Astro's Google font provider. The greeting model supplies the text for both the component and the subset. Articles keep the full Arabic font for their prose. The Hebrew font is available on home for the greeting.
+
 M3E components are registered by the smallest route owner that needs them. In particular, the loading indicator ships with blog search, article rendering, and the gallery lightbox, while static home, photography-index, and portfolio documents do not load that component.
 
-The portrait uses the same silhouette for the photo's SVG clip and the silk canvas's CSS mask. Keeping the canvas outside the SVG avoids clipping inconsistencies when WebKit composites accelerated content. The silk renderer loads as the portrait enters the viewport and pauses offscreen, in hidden tabs, and under reduced motion.
+The portrait uses the same silhouette for the photo's SVG clip and the silk canvas's CSS mask. Keeping the canvas outside the SVG avoids clipping inconsistencies when WebKit composites accelerated content. The shader samples the original texture crop directly within the portrait-sized canvas. The silk renderer loads as the portrait enters the viewport and pauses offscreen, in hidden tabs, and under reduced motion.
 
 Photography catalog media has its own rounded clip and stacking context. It contains the center-cropped photo and its texture, so zooming or blending stays inside the frame while the card's focus ring remains outside it.
 
 Primary navbar links give M3E time to show the selected state and finish its feedback before normal document navigation. Reduced motion skips the wait, and a page restored by browser Back recovers the selection originally rendered for that URL.
 
 The homepage pixel effect calculates the noise and pointer ripples once per cell, then composites the squares at the canvas resolution. The browser transfers the canvas to a worker when it supports worker WebGL. A failed startup replaces the transferred canvas and starts the same renderer on the main thread. Both paths use the same animation clock, resize logic, and shaders.
+
+Astro renders the decorative cover in the initial article document. Its gradient mask, center crop, and entrance motion live with the cover component. The two migrated articles declare their original Material color tokens in `published-article-palettes.css`. The tokens apply to the reader and menu from the first paint and to the TOC when it opens. New articles use the cover-derived theme.
 
 The article island imports its primary renderer with the island entry so hydration preserves the server-rendered opening paragraphs. Markdown extensions such as math and interactive demos remain route-scoped async modules.
 

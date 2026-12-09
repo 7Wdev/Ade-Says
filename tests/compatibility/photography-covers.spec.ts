@@ -24,7 +24,7 @@ test('photography covers preserve their center crop and rounded corners at rest 
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.route('**/*', async (route) => {
     const url = new URL(route.request().url());
-    if (!url.pathname.endsWith('.webp') || !/(?:barcelona|freiburg)/i.test(url.pathname)) {
+    if (!url.pathname.endsWith('.webp') || !url.pathname.includes('/thumbs/')) {
       return route.fallback();
     }
 
@@ -36,7 +36,7 @@ test('photography covers preserve their center crop and rounded corners at rest 
   });
   await page.goto('/photography');
   const cards = page.locator('.photo-catalog-card');
-  await expect(cards).toHaveCount(2);
+  await expect(cards).toHaveCount(3);
 
   for (const card of await cards.all()) {
     await card.scrollIntoViewIfNeeded();

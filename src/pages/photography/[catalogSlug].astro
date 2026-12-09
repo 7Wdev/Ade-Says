@@ -1,9 +1,11 @@
 ---
-import GalleryPage from '../../features/photography/components/GalleryPage';
+import GalleryHeading from '../../features/photography/components/GalleryHeading.astro';
+import GalleryViewer from '../../features/photography/components/GalleryViewer';
 import { photoCatalogs } from '../../generated/photo-catalogs';
 import SiteLayout from '../../layouts/SiteLayout.astro';
 import { buildPhotographyCatalogSeo } from '../../lib/seo/seo-metadata';
 import type { PhotoCatalog } from '../../types/photography';
+import '../../features/photography/styles/photography.css';
 
 export function getStaticPaths() {
   return photoCatalogs.map((catalog) => ({
@@ -21,5 +23,8 @@ const metadata = buildPhotographyCatalogSeo(catalog);
 ---
 
 <SiteLayout gallery metadata={metadata} section="photography">
-  <GalleryPage catalog={catalog} client:load />
+  <section class="page-shell photography-page gallery-page">
+    <GalleryHeading name={catalog.name} description={catalog.description} />
+    <GalleryViewer photos={catalog.photos} client:load />
+  </section>
 </SiteLayout>

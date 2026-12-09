@@ -148,7 +148,7 @@
 .greeting-measure-word[lang="ar"],
 .greeting-word[lang="ar"] {
   direction: rtl;
-  font-family: var(--md-sys-typescale-arabic-font) !important;
+  font-family: var(--font-arabic-greeting) !important;
   font-style: italic;
   font-weight: 900;
   letter-spacing: 0;

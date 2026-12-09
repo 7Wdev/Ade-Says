@@ -1,4 +1,10 @@
 import type { OneSignalSdk } from '../../types/onesignal';
+import { loadOneSignal } from './onesignal-loader';
+import {
+  NOTIFICATION_STATUS_KEY,
+  readSubscriptionHint,
+  writeSubscriptionHint,
+} from './subscription-cache';
 
 const REQUEST_TIMEOUT_MS = 15_000;
 
@@ -30,10 +36,18 @@ export function getNotificationIcon(status: NotificationStatus) {
   return status === 'denied' ? 'notifications_off' : 'notifications';
 }
 
-function readStatus(subscription?: Subscription): NotificationStatus {
-  if (!('Notification' in window)) return 'idle';
-  if (Notification.permission === 'denied') return 'denied';
-  return subscription?.optedIn ? 'granted' : 'idle';
+function getPermission() {
+  return window.Notification?.permission ?? 'default';
+}
+
+function isSubscribed(subscription: Subscription) {
+  return getPermission() === 'granted' && subscription.optedIn && Boolean(subscription.token);
+}
+
+export function getInitialNotificationStatus(): NotificationStatus {
+  const permission = getPermission();
+  if (permission === 'denied') return 'denied';
+  return permission === 'granted' && readSubscriptionHint() === 'subscribed' ? 'granted' : 'idle';
 }
 
 async function withTimeout<T>(promise: Promise<T>): Promise<T> {
@@ -56,76 +70,136 @@ async function showMessage(message: string, failed = false) {
 
 /** Synchronizes the archive and article controls with the same OneSignal lifecycle. */
 export function connectNotifications(onStatus: (status: NotificationStatus) => void) {
-  let sdk = window.OneSignal;
-  let subscription: Subscription | undefined;
+  let sdk: OneSignalSdk | undefined;
   let disposed = false;
   let requesting = false;
+  let preferOtherTab = false;
 
-  const onChange = () => {
-    if (!disposed && !requesting) onStatus(readStatus(subscription));
-  };
-
-  const connect = (nextSdk: OneSignalSdk) => {
-    if (disposed) return;
-    const nextSubscription = nextSdk.User?.PushSubscription;
-    sdk = nextSdk;
-    if (nextSubscription !== subscription) {
-      subscription?.removeEventListener?.('change', onChange);
-      subscription = nextSubscription;
-      subscription?.addEventListener('change', onChange);
+  const synchronize = () => {
+    if (disposed || requesting) return;
+    const subscription = sdk?.User.PushSubscription;
+    if (preferOtherTab || !subscription || getPermission() !== 'granted') {
+      onStatus(getInitialNotificationStatus());
+      return;
     }
-    onChange();
+
+    const active = isSubscribed(subscription);
+    if (active) writeSubscriptionHint('subscribed');
+    else if (readSubscriptionHint() === 'subscribed') writeSubscriptionHint(null);
+    onStatus(active ? 'granted' : 'idle');
   };
 
-  if ('Notification' in window) {
-    if (sdk?.User) connect(sdk);
-    else window.OneSignalDeferred?.push(connect);
+  const onSubscriptionChange = () => {
+    preferOtherTab = false;
+    synchronize();
+  };
+
+  const onStorage = (event: StorageEvent) => {
+    if (event.key === NOTIFICATION_STATUS_KEY || event.key === null) {
+      // The other tab completed its action. This tab's SDK snapshot can lag behind it.
+      preferOtherTab = true;
+      synchronize();
+    }
+  };
+
+  const prepare = async () => {
+    if (disposed || !window.Notification || getPermission() === 'denied') return;
+    const loadedSdk = await loadOneSignal();
+    if (!loadedSdk.Notifications.isPushSupported()) return;
+    if (disposed || sdk) return;
+
+    sdk = loadedSdk;
+    sdk.User.PushSubscription.addEventListener('change', onSubscriptionChange);
+    sdk.Notifications.addEventListener('permissionChange', synchronize);
+    synchronize();
+  };
+
+  const warm = () => { void prepare().catch(() => undefined); };
+  const onVisibilityChange = () => {
+    if (!document.hidden) {
+      synchronize();
+      if (getPermission() === 'granted') warm();
+    }
+  };
+
+  synchronize();
+  window.addEventListener('storage', onStorage);
+  window.addEventListener('pageshow', onVisibilityChange);
+  window.addEventListener('focus', onVisibilityChange);
+  document.addEventListener('visibilitychange', onVisibilityChange);
+
+  // Returning visitors can be reconciled immediately. Other visits keep the SDK off the critical path.
+  let idleCallback: number | undefined;
+  let timer: number | undefined;
+  if (getPermission() === 'granted') warm();
+  else if (getPermission() === 'default' && window.Notification) {
+    if (typeof window.requestIdleCallback === 'function') {
+      idleCallback = window.requestIdleCallback(warm, { timeout: 2500 });
+    } else {
+      timer = window.setTimeout(warm, 1500);
+    }
   }
-  onChange();
 
   return {
+    warm,
     dispose() {
       disposed = true;
-      subscription?.removeEventListener?.('change', onChange);
+      if (idleCallback !== undefined) window.cancelIdleCallback(idleCallback);
+      window.clearTimeout(timer);
+      window.removeEventListener('storage', onStorage);
+      window.removeEventListener('pageshow', onVisibilityChange);
+      window.removeEventListener('focus', onVisibilityChange);
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+      sdk?.User.PushSubscription.removeEventListener('change', onSubscriptionChange);
+      sdk?.Notifications.removeEventListener('permissionChange', synchronize);
     },
     async toggle(lang: Language) {
       if (requesting || disposed) return;
-      if (!('Notification' in window)) {
+      if (!window.Notification) {
         await showMessage(MESSAGES.unsupported[lang], true);
         return;
       }
-      if (Notification.permission === 'denied') {
+      if (getPermission() === 'denied') {
         onStatus('denied');
         await showMessage(MESSAGES.blocked[lang], true);
         return;
       }
 
+      const wasSubscribed = sdk && !preferOtherTab
+        ? isSubscribed(sdk.User.PushSubscription)
+        : getInitialNotificationStatus() === 'granted';
       requesting = true;
       onStatus('requesting');
       try {
-        let acceptSdk = true;
-        const ready = new Promise<OneSignalSdk>((resolve) => {
-          if (sdk?.User) resolve(sdk);
-          else window.OneSignalDeferred?.push((nextSdk) => {
-            if (acceptSdk) resolve(nextSdk);
-          });
-        });
-        const activeSdk = await withTimeout(ready).finally(() => {
-          acceptSdk = false;
-        });
-        if (disposed) return;
-        connect(activeSdk);
-        const activeSubscription = activeSdk.User.PushSubscription;
-        const wasSubscribed = activeSubscription.optedIn;
-        await withTimeout(wasSubscribed ? activeSubscription.optOut() : activeSubscription.optIn());
-        if (!disposed && (wasSubscribed || Notification.permission === 'granted')) {
-          await showMessage((wasSubscribed ? MESSAGES.unsubscribed : MESSAGES.subscribed)[lang]);
+        if (!sdk && 'PushManager' in window && navigator.serviceWorker && getPermission() === 'default') {
+          // Begin the native prompt within the click, before a cold SDK download can lose activation.
+          if (await Notification.requestPermission() !== 'granted') return;
         }
+        if (!sdk) await withTimeout(prepare());
+        if (disposed) return;
+
+        if (!sdk) {
+          void showMessage(MESSAGES.unsupported[lang], true);
+          return;
+        }
+        const subscription = sdk.User.PushSubscription;
+        if (wasSubscribed) {
+          await withTimeout(subscription.optOut());
+          writeSubscriptionHint('unsubscribed');
+        } else {
+          await withTimeout(subscription.optIn());
+          if (getPermission() !== 'granted') return;
+          if (!subscription.token) await withTimeout(sdk.Notifications.requestPermission());
+          if (!isSubscribed(subscription)) throw new Error('OneSignal did not confirm the subscription');
+          writeSubscriptionHint('subscribed');
+        }
+        if (!disposed) void showMessage((wasSubscribed ? MESSAGES.unsubscribed : MESSAGES.subscribed)[lang]);
       } catch {
-        if (!disposed) await showMessage(MESSAGES.failed[lang], true);
+        if (!disposed) void showMessage(MESSAGES.failed[lang], true);
       } finally {
         requesting = false;
-        onChange();
+        preferOtherTab = false;
+        synchronize();
       }
     },
   };

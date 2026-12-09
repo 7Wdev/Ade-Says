@@ -1,16 +1,18 @@
 type OneSignalSubscriptionChangeEvent = {
   current: {
     optedIn: boolean;
+    token: string | null;
   };
 };
 
 type OneSignalPushSubscription = {
-  optedIn: boolean;
+  readonly optedIn: boolean;
+  readonly token?: string | null;
   addEventListener: (
     eventName: "change",
     listener: (event: OneSignalSubscriptionChangeEvent) => void,
   ) => void;
-  removeEventListener?: (
+  removeEventListener: (
     eventName: "change",
     listener: (event: OneSignalSubscriptionChangeEvent) => void,
   ) => void;
@@ -21,11 +23,18 @@ type OneSignalPushSubscription = {
 export type OneSignalSdk = {
   init: (options: {
     appId: string;
+    autoResubscribe: boolean;
     notifyButton: {
       enable: boolean;
     };
     safari_web_id: string;
   }) => Promise<void>;
+  Notifications: {
+    isPushSupported: () => boolean;
+    requestPermission: () => Promise<boolean>;
+    addEventListener: (name: 'permissionChange', listener: (granted: boolean) => void) => void;
+    removeEventListener: (name: 'permissionChange', listener: (granted: boolean) => void) => void;
+  };
   User: {
     PushSubscription: OneSignalPushSubscription;
   };
@@ -33,7 +42,6 @@ export type OneSignalSdk = {
 
 declare global {
   interface Window {
-    OneSignalDeferred: Array<(OneSignal: OneSignalSdk) => void | Promise<void>>;
-    OneSignal?: OneSignalSdk;
+    OneSignalDeferred?: Array<(sdk: OneSignalSdk) => void | Promise<void>>;
   }
 }

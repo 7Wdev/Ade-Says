@@ -14,7 +14,7 @@ async function openHome(page: Page) {
   return page.locator('[data-home-background]');
 }
 
-async function expectSparsePixels(page: Page) {
+async function measureColoredPixels(page: Page) {
   // Sample the area below the navigation and above the greeting, with the canvas visible.
   const width = await page.evaluate(() => window.innerWidth);
   const screenshot = await page.screenshot({
@@ -28,8 +28,16 @@ async function expectSparsePixels(page: Page) {
     const blue = pixels[index + 2];
     if (Math.max(red, green, blue) - Math.min(red, green, blue) >= 35) litPixels += 1;
   }
-  const coloredShare = litPixels / (pixels.length / 3);
-  expect(coloredShare).toBeGreaterThan(0.005);
+  return litPixels / (pixels.length / 3);
+}
+
+async function expectSparsePixels(page: Page) {
+  // The worker can report readiness before the browser composites its first frame.
+  let coloredShare = 0;
+  await expect.poll(async () => {
+    coloredShare = await measureColoredPixels(page);
+    return coloredShare;
+  }).toBeGreaterThan(0.005);
   expect(coloredShare).toBeLessThan(0.45);
 }
 

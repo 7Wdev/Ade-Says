@@ -1,9 +1,11 @@
 ---
+import ArticleCover from '../../features/article/components/ArticleCover.astro';
 import ArticlePage from '../../features/article/components/ArticlePage';
 import SiteLayout from '../../layouts/SiteLayout.astro';
 import { buildPostSeo } from '../../lib/seo/seo-metadata';
 import { allPosts } from '../../lib/content/post-repository';
 import type { PostRecord } from '../../types/content';
+import '../../features/article/styles/published-article-palettes.css';
 
 export function getStaticPaths() {
   return allPosts.map((post) => ({
@@ -20,6 +22,7 @@ const { post } = Astro.props;
 const metadata = buildPostSeo(post, 'en');
 ---
 
-<SiteLayout enableNotifications metadata={metadata} section="blog">
+<SiteLayout articleId={post.meta.id} metadata={metadata} section="blog">
+  {post.meta.thumbnail && <ArticleCover slot="backdrop" src={post.meta.thumbnail} />}
   <ArticlePage post={post} client:load />
 </SiteLayout>

@@ -1,5 +1,8 @@
 import react from '@astrojs/react';
 import { defineConfig, fontProviders } from 'astro/config';
+import { GREETINGS } from './src/features/home/model/greetings.ts';
+
+const arabicGreetingGlyphs = GREETINGS.filter(({ lang }) => lang === 'ar').flatMap(({ text }) => [...text]);
 
 const materialSymbolGlyphs = [
   'arrow_back',
@@ -66,6 +69,20 @@ export default defineConfig({
       provider: fontProviders.google(),
       styles: ['normal'],
       subsets: ['arabic', 'latin'],
+      weights: ['300 800'],
+    },
+    {
+      cssVariable: '--font-arabic-greeting',
+      fallbacks: ['sans-serif'],
+      name: 'Noto Sans Arabic',
+      options: {
+        experimental: {
+          glyphs: arabicGreetingGlyphs,
+        },
+      },
+      provider: fontProviders.google(),
+      styles: ['normal'],
+      subsets: ['arabic'],
       weights: ['300 800'],
     },
     {

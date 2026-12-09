@@ -16,6 +16,7 @@
       button.classList.toggle('is-denied', status === 'denied');
       button.classList.toggle('is-subscribed', status === 'granted');
       button.toggleAttribute('disabled', status === 'requesting');
+      button.setAttribute('aria-busy', String(status === 'requesting'));
       icon.setAttribute('name', getNotificationIcon(status));
       label.textContent = {
         denied: labels.blocked,
@@ -25,6 +26,8 @@
       }[status];
     });
 
+    button.addEventListener('pointerenter', connection.warm);
+    button.addEventListener('focus', connection.warm);
     button.addEventListener('click', () => void connection.toggle('en'));
   }
 </script>

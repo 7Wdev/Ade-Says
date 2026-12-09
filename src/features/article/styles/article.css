@@ -2,32 +2,6 @@
    Article / Post View - Material 3 Themed
    =================================================================== */
 
-.post-banner {
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  width: 100%;
-  height: 50vh;
-  min-height: 400px;
-  background-size: cover;
-  background-position: center;
-  z-index: 1;
-  opacity: 0.45;
-  pointer-events: none;
-  -webkit-mask-image: linear-gradient(
-    to bottom,
-    rgba(0, 0, 0, 1) 0%,
-    rgba(0, 0, 0, 0) 100%
-  );
-  mask-image: linear-gradient(
-    to bottom,
-    rgba(0, 0, 0, 1) 0%,
-    rgba(0, 0, 0, 0) 100%
-  );
-  animation: fadeIn 1s cubic-bezier(0.2, 0, 0, 1) both;
-}
-
 .article-dynamic-theme,
 .article-toc-theme-portal m3e-theme {
   color-scheme: dark;

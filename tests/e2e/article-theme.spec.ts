@@ -1,0 +1,34 @@
+import { expect, test } from '@playwright/test';
+import { mockThirdParties } from '../helpers/browser-fixtures';
+
+const palettes = [
+  { slug: '01-my-first-post', primary: '#58d4f7', secondary: '#344a52' },
+  { slug: '02-steganography', primary: '#e9be43', secondary: '#51462a' },
+];
+
+test('published articles preserve the original palette before and after hydration', async ({ baseURL, browser, page }) => {
+  await mockThirdParties(page);
+  const staticContext = await browser.newContext({ baseURL, javaScriptEnabled: false });
+  try {
+    const staticPage = await staticContext.newPage();
+    for (const { slug, primary, secondary } of palettes) {
+      const path = `/post/${slug}`;
+      for (const target of [staticPage, page]) {
+        await target.goto(path);
+        const cover = target.locator('.post-banner');
+        await expect(cover).toHaveCount(1);
+        await expect(cover).toHaveCSS('background-image', /url\(.*banner/);
+        await expect(cover).toHaveCSS('background-size', 'cover');
+        await expect(cover).toHaveCSS('mask-image', /linear-gradient/);
+        const theme = target.locator('.article-dynamic-theme');
+        if (target === page) await expect(target.locator('.article-content .narration-word').first()).toHaveAttribute('data-article-word-index', '0');
+        await expect(theme).toHaveCSS('--md-sys-color-primary-container', primary);
+        await expect(theme).toHaveCSS('--md-sys-color-secondary-container', secondary);
+        await expect(target.locator('.navbar-toggle')).toHaveCSS('--md-sys-color-secondary-container', primary);
+      }
+    }
+    await expect(page.locator('.article-toc-theme-portal m3e-theme')).toHaveCSS('--md-sys-color-secondary-container', '#51462a');
+  } finally {
+    await staticContext.close();
+  }
+});

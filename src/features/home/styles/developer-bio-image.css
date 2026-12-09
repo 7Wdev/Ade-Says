@@ -18,14 +18,10 @@
   mask: var(--portrait-mask) center / 100% 100% no-repeat;
 }
 
-/* These ratios preserve the original silk texture crop in the 282 × 281 view box. */
 .developer-silk-stage {
   display: block;
-  position: absolute;
-  left: calc(-339 / 282 * 100%);
-  top: calc(-338 / 281 * 100%);
-  width: calc(960 / 282 * 100%);
-  height: calc(955 / 281 * 100%);
+  width: 100%;
+  height: 100%;
 }
 
 .developer-bio-photo {

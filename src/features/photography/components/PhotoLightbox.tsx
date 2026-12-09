@@ -11,7 +11,6 @@ import {
   type SyntheticEvent,
 } from 'react';
 import { createPortal } from 'react-dom';
-import '@m3e/web/loading-indicator';
 import { usePortalTarget } from '../../../lib/client/usePortalTarget';
 import type { PhotoAsset } from '../../../types/photography';
 
@@ -34,6 +33,14 @@ function PhotoLightbox({ photo, onClose }: PhotoLightboxProps) {
   const previouslyFocusedRef = useRef<HTMLElement | null>(null);
   const currentPhoto = photo ?? displayedPhoto;
   const currentPhotoId = currentPhoto?.id ?? null;
+
+  useEffect(() => {
+    if (currentPhotoId !== null) {
+      void import('@m3e/web/loading-indicator').catch(() => {
+        // The preview and loading surface remain available if the indicator module fails.
+      });
+    }
+  }, [currentPhotoId]);
 
   if (photo && photo !== displayedPhoto) {
     setDisplayedPhoto(photo);

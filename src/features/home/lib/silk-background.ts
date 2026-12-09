@@ -8,13 +8,21 @@ type SilkBackgroundOptions = {
   speed?: number;
 };
 
+// Sample the visible region of the original texture without allocating its full canvas.
+const SILK_CROP = {
+  left: 339,
+  bottom: 336,
+  width: 282,
+  height: 281,
+  textureWidth: 960,
+  textureHeight: 955,
+};
+
 const vertexShader = `
 attribute vec2 aPosition;
 varying vec2 vUv;
-varying vec3 vPosition;
 
 void main() {
-  vPosition = vec3(aPosition, 0.0);
   vUv = aPosition * 0.5 + 0.5;
   gl_Position = vec4(aPosition, 0.0, 1.0);
 }
@@ -24,7 +32,6 @@ const fragmentShader = `
 precision mediump float;
 
 varying vec2 vUv;
-varying vec3 vPosition;
 
 uniform float uTime;
 uniform vec3  uColor;
@@ -32,6 +39,11 @@ uniform float uSpeed;
 uniform float uScale;
 uniform float uRotation;
 uniform float uNoiseIntensity;
+uniform vec2 uResolution;
+
+const vec2 cropSize = vec2(${SILK_CROP.width}.0, ${SILK_CROP.height}.0);
+const vec2 cropOffset = vec2(${SILK_CROP.left}.0, ${SILK_CROP.bottom}.0);
+const vec2 textureSize = vec2(${SILK_CROP.textureWidth}.0, ${SILK_CROP.textureHeight}.0);
 
 const float e = 2.71828182845904523536;
 
@@ -49,8 +61,10 @@ vec2 rotateUvs(vec2 uv, float angle) {
 }
 
 void main() {
-  float rnd     = noise(gl_FragCoord.xy);
-  vec2  uv      = rotateUvs(vUv * uScale, uRotation);
+  vec2 textureUv = (cropOffset + vUv * cropSize) / textureSize;
+  vec2 texturePixel = floor(gl_FragCoord.xy + uResolution * cropOffset / cropSize) + 0.5;
+  float rnd     = noise(texturePixel);
+  vec2  uv      = rotateUvs(textureUv * uScale, uRotation);
   vec2  tex     = uv * uScale;
   float tOffset = uSpeed * uTime;
 
@@ -172,6 +186,7 @@ export function mountSilkBackground(canvas: HTMLCanvasElement, {
   const uScale = gl.getUniformLocation(program, 'uScale');
   const uRotation = gl.getUniformLocation(program, 'uRotation');
   const uNoiseIntensity = gl.getUniformLocation(program, 'uNoiseIntensity');
+  const uResolution = gl.getUniformLocation(program, 'uResolution');
 
   gl.bindBuffer(gl.ARRAY_BUFFER, vertexBuffer);
   gl.bufferData(gl.ARRAY_BUFFER, quadVertices, gl.STATIC_DRAW);
@@ -194,6 +209,7 @@ export function mountSilkBackground(canvas: HTMLCanvasElement, {
       canvas.height = height;
       gl.viewport(0, 0, width, height);
     }
+    gl.uniform2f(uResolution, width, height);
   };
 
   let animationFrame = 0;

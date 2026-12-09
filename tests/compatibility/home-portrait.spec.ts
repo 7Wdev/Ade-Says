@@ -24,7 +24,17 @@ test('portrait clips the animated silk to its silhouette and keeps the photo vis
     document.createElement('canvas').getContext('webgl'),
   ));
   if (supportsWebGL) {
-    await expect(portrait.locator('[data-portrait-silk]')).toHaveAttribute('data-webgl-frame', 'drawn');
+    const canvas = portrait.locator('[data-portrait-silk]');
+    await expect(canvas).toHaveAttribute('data-webgl-frame', 'drawn');
+    const size = await canvas.evaluate((element: HTMLCanvasElement) => ({
+      width: element.width,
+      height: element.height,
+      deviceScale: Math.min(window.devicePixelRatio, 1.35),
+      maskWidth: element.parentElement?.clientWidth ?? 0,
+      maskHeight: element.parentElement?.clientHeight ?? 0,
+    }));
+    expect(size.width).toBeCloseTo(Math.round(size.maskWidth * size.deviceScale), 0);
+    expect(size.height).toBeCloseTo(Math.round(size.maskHeight * size.deviceScale), 0);
   }
 
   const { data, info } = await sharp(await portrait.screenshot()).removeAlpha().raw().toBuffer({

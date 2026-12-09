@@ -7,7 +7,6 @@ import {
   useMemo,
   useRef,
   useState,
-  type CSSProperties,
 } from 'react';
 import { createPortal } from 'react-dom';
 import '@m3e/web/chips';
@@ -144,10 +143,6 @@ function PostView({ post }: PostViewProps) {
       }
       : undefined,
   }), [arContent, enContent, post]);
-
-  const bannerStyle = useMemo<CSSProperties | undefined>(() => (
-    post?.meta.thumbnail ? { backgroundImage: `url(${post.meta.thumbnail})` } : undefined
-  ), [post]);
 
   const activeNarrationTrack = narrationTracks[lang];
   const narrationKey = `${post?.meta.id ?? 'missing'}:${activePage?.id ?? 'page'}:${lang}:${activeContent.length}`;
@@ -467,13 +462,6 @@ function PostView({ post }: PostViewProps) {
   return (
     <>
       <ClientSeoMetadata meta={seoMeta} />
-      {portalTarget && post.meta.thumbnail && createPortal(
-        <div
-          className="post-banner"
-          style={bannerStyle}
-        />,
-        portalTarget
-      )}
       {portalTarget && createPortal(
         <div className="article-floating-actions">
           <div
