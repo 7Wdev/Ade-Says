@@ -36,6 +36,7 @@ type NarratedElementProps = HTMLAttributes<HTMLElement> & {
 };
 
 type MarkdownImageProps = ImgHTMLAttributes<HTMLImageElement> & {
+  'data-webp-src'?: string;
   node?: unknown;
 };
 
@@ -187,10 +188,10 @@ function getLanguageFromClassName(className: unknown) {
   return match ? match[1] : '';
 }
 
-function MarkdownImage({ alt = '', node, ...props }: MarkdownImageProps) {
+function MarkdownImage({ alt = '', 'data-webp-src': webpSrc, node, ...props }: MarkdownImageProps) {
   void node;
 
-  return (
+  const image = (
     <img
       {...props}
       alt={alt}
@@ -198,6 +199,13 @@ function MarkdownImage({ alt = '', node, ...props }: MarkdownImageProps) {
       loading={props.loading ?? 'lazy'}
     />
   );
+
+  return webpSrc ? (
+    <picture>
+      <source srcSet={webpSrc} type="image/webp" />
+      {image}
+    </picture>
+  ) : image;
 }
 
 export const markdownComponents = {

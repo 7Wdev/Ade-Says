@@ -47,6 +47,8 @@ export const clockPlaceholderPattern: DigitPattern = [
   clockHands.idle,
 ];
 
+export const clockHandMotionDurationMs = 760;
+
 const FULL_TURN = 360;
 const HALF_TURN = FULL_TURN / 2;
 

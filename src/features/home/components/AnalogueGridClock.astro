@@ -1,0 +1,53 @@
+---
+import AnalogueClockDigit from './AnalogueClockDigit.astro';
+import { clockHandMotionDurationMs } from '../model/analogue-clock-model';
+import '../styles/analogue-grid-clock.css';
+---
+
+<section class="home-clock-section" aria-labelledby="home-clock-title">
+  <div class="analogue-grid-clock">
+    <div class="analogue-grid-clock-header">
+      <div>
+        <span class="analogue-grid-clock-kicker">Live / Local</span>
+        <h2 id="home-clock-title">There&rsquo;s still time to explore one more article.</h2>
+      </div>
+    </div>
+
+    <time class="analogue-grid-clock-time" style={{ '--clock-hand-duration': `${clockHandMotionDurationMs}ms` }}>
+      <span class="clock-accessible-time">Loading your local time</span>
+      <span class="analogue-grid-clock-display" aria-hidden="true">
+        <span class="analogue-clock-pair">
+          <AnalogueClockDigit accent="var(--google-blue)" handColor="#174EA6" />
+          <AnalogueClockDigit accent="var(--google-red)" handColor="#A50E0E" />
+        </span>
+        <span class="analogue-clock-separator"><span></span><span></span></span>
+        <span class="analogue-clock-pair">
+          <AnalogueClockDigit accent="var(--google-yellow)" handColor="#7A5600" />
+          <AnalogueClockDigit accent="var(--google-green)" handColor="#0D652D" />
+        </span>
+      </span>
+    </time>
+  </div>
+</section>
+
+<script>
+  const section = document.querySelector('.home-clock-section');
+  const clock = section?.querySelector('time');
+  if (section && clock) {
+    const start = async () => {
+      const { connectAnalogueClock } = await import('../lib/analogue-clock');
+      connectAnalogueClock(clock);
+    };
+
+    if (typeof IntersectionObserver === 'undefined') {
+      void start();
+    } else {
+      const observer = new IntersectionObserver((entries) => {
+        if (!entries.some((entry) => entry.isIntersecting)) return;
+        observer.disconnect();
+        void start();
+      });
+      observer.observe(section);
+    }
+  }
+</script>

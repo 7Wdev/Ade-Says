@@ -215,6 +215,21 @@ test('gallery layout preserves responsive columns and virtual repeats', () => {
   const visibleItems = getVirtualColumnItems(column, -1000, 2000, 0, duration);
   assert.ok(visibleItems.length > 0);
   assert.ok(visibleItems.every((item) => item.item.columnIndex === column.index));
+
+  const referenceColumn = layout.columns[1];
+  const referenceDuration = getColumnDurationMs(referenceColumn.height);
+  const item = referenceColumn.items[0];
+  const phase = referenceDuration * 2 - 13000 % referenceDuration;
+  const expectedKeys = [
+    `${item.photo.id}--1`,
+    `${item.photo.id}-0`,
+    `${item.photo.id}-1`,
+  ];
+  assert.deepEqual(
+    getVirtualColumnItems(referenceColumn, -referenceColumn.height, referenceColumn.height + 1, phase, referenceDuration)
+      .map(({ key }) => key),
+    expectedKeys,
+  );
 });
 
 test('search ranking is title-first, fuzzy, stable, and cache-safe', () => {

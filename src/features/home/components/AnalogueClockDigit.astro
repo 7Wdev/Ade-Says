@@ -1,0 +1,20 @@
+---
+import { clockPlaceholderPattern } from '../model/analogue-clock-model';
+
+interface Props {
+  accent: string;
+  handColor: string;
+}
+
+const { accent, handColor } = Astro.props;
+---
+
+<span class="analogue-clock-digit" style={{ '--clock-accent': accent, '--clock-hand-color': handColor }}>
+  {clockPlaceholderPattern.map(([first, second]) => (
+    <span class="analogue-clock-face is-idle">
+      <span class="analogue-clock-hand analogue-clock-hand-a" style={{ transform: `translateX(-50%) rotate(${first}deg)` }}></span>
+      <span class="analogue-clock-hand analogue-clock-hand-b" style={{ transform: `translateX(-50%) rotate(${second}deg)` }}></span>
+      <span class="analogue-clock-pin"></span>
+    </span>
+  ))}
+</span>

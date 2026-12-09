@@ -2102,6 +2102,13 @@
   transform: translateY(0) scale(1);
 }
 
+@starting-style {
+  .floating-audio-player.is-expanded {
+    opacity: 0;
+    transform: translateY(14px) scale(0.96);
+  }
+}
+
 .floating-audio-player.is-collapsed {
   opacity: 0;
   pointer-events: none;
@@ -2245,37 +2252,6 @@
   color: #ffb4ab;
   font-size: 12px;
   font-weight: 700;
-}
-
-.audio-fab {
-  --md-sys-color-primary: #ffffff;
-  --md-sys-color-on-primary: #100f13;
-  position: fixed;
-  right: 24px;
-  bottom: 24px;
-  z-index: 181;
-  display: inline-block;
-  transform-origin: right bottom;
-  transition:
-    opacity 0.22s ease,
-    transform 0.24s cubic-bezier(0.2, 0, 0, 1);
-}
-
-.audio-fab.is-playing {
-  --md-sys-color-primary: var(--mag-accent-yellow);
-  --md-sys-color-on-primary: #100f13;
-}
-
-.audio-fab.is-hidden {
-  opacity: 0;
-  pointer-events: none;
-  transform: translateY(14px) scale(0.82);
-}
-
-.audio-fab.is-visible {
-  opacity: 1;
-  pointer-events: auto;
-  transform: translateY(0) scale(1);
 }
 
 .article-skeleton-line {
@@ -2572,12 +2548,6 @@
 
   .floating-audio-main {
     grid-template-columns: 40px minmax(0, 1fr) 34px;
-  }
-
-  .audio-fab {
-    right: 12px;
-    bottom: 12px;
-    transform-origin: right bottom;
   }
 }
 

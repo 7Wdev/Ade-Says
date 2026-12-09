@@ -113,25 +113,37 @@ export function getVirtualColumnItems(
   const signedOffset = column.direction === 'up' ? -offset : offset;
   const virtualItems: VirtualMasonryItem[] = [];
 
-  for (const item of column.items) {
-    const currentBaseTop = item.top + signedOffset;
-    const firstRepeat = Math.floor((visibleTop - currentBaseTop - item.height) / cycleHeight);
-    const lastRepeat = Math.ceil((visibleBottom - currentBaseTop) / cycleHeight);
+  if (!column.items.length) return virtualItems;
 
-    for (let repeat = firstRepeat; repeat <= lastRepeat; repeat += 1) {
-      const currentTop = currentBaseTop + repeat * cycleHeight;
+  // Include the neighboring cycles at fractional boundaries. The tile checks below decide visibility.
+  const firstRepeat = Math.floor((visibleTop - signedOffset) / cycleHeight) - 1;
+  const lastRepeat = Math.ceil((visibleBottom - signedOffset) / cycleHeight);
 
-      if (currentTop + item.height >= visibleTop && currentTop <= visibleBottom) {
-        virtualItems.push({
-          item,
-          key: `${item.photo.id}-${repeat}`,
-          top: item.top + repeat * cycleHeight,
-        });
-      }
+  for (let repeat = firstRepeat; repeat <= lastRepeat; repeat += 1) {
+    const cycleOffset = repeat * cycleHeight;
+    let low = 0;
+    let high = column.items.length;
+
+    // Tile bottoms are ordered inside each column, so skip directly to the first visible tile.
+    while (low < high) {
+      const middle = Math.floor((low + high) / 2);
+      const item = column.items[middle];
+      const currentTop = item.top + signedOffset + cycleOffset;
+      if (currentTop + item.height < visibleTop) low = middle + 1;
+      else high = middle;
+    }
+
+    for (let index = low; index < column.items.length; index += 1) {
+      const item = column.items[index];
+      if (item.top + signedOffset + cycleOffset > visibleBottom) break;
+      virtualItems.push({
+        item,
+        key: `${item.photo.id}-${repeat}`,
+        top: item.top + cycleOffset,
+      });
     }
   }
 
-  virtualItems.sort((first, second) => first.top - second.top);
   return virtualItems;
 }
 

@@ -32,6 +32,9 @@ export interface PostRecord {
   pages: PostPage[];
 }
 
+/** The reader uses each page independently. The concatenated body serves full-text search. */
+export type PostReaderRecord = Pick<PostRecord, 'meta' | 'pages'>;
+
 export type PostSummaryMeta = Omit<PostMeta, 'tags'> & {
   readonly tags?: readonly string[];
 };

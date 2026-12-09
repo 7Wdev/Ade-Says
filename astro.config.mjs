@@ -109,6 +109,9 @@ export default defineConfig({
       weights: ['100 700'],
     },
   ],
+  image: {
+    service: { entrypoint: './src/lib/assets/image-service.ts', config: {} },
+  },
   integrations: [react()],
   markdown: {
     syntaxHighlight: { type: 'shiki', excludeLangs: ['html-live', 'tikz'] },

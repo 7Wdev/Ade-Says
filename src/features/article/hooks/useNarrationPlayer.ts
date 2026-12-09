@@ -32,17 +32,17 @@ const KEYBOARD_SEEK_STEP_SECONDS = 1;
 const END_SEEK_MARGIN_SECONDS = 0.05;
 
 interface NarrationPlayerOptions {
-  expanded?: boolean;
+  expanded: boolean;
   lang: NarrationLang;
   onActiveWordChange: (wordIndex: number | null) => void;
-  onExpandedChange?: (expanded: boolean) => void;
+  onExpandedChange: (expanded: boolean) => void;
   onPlayingChange?: (playing: boolean) => void;
   tracks: NarrationTrackMap;
 }
 
 /** Owns narration loading, playback, transcript alignment, and seeking state. */
 export function useNarrationPlayer({
-  expanded,
+  expanded: isExpanded,
   lang,
   onActiveWordChange,
   onExpandedChange,
@@ -63,7 +63,7 @@ export function useNarrationPlayer({
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(0);
   const [isPlaying, setIsPlaying] = useState(false);
-  const [internalIsExpanded, setInternalIsExpanded] = useState(false);
+  const [hasOpenedPlayer, setHasOpenedPlayer] = useState(false);
   const [isScrubbing, setIsScrubbing] = useState(false);
   const [transcriptData, setTranscriptData] = useState<{
     src: string;
@@ -72,7 +72,11 @@ export function useNarrationPlayer({
   const [error, setError] = useState('');
   const activeTrack = tracks[lang];
   const activeSrc = activeTrack?.src ?? '';
-  const activeTranscriptSrc = activeTrack?.transcriptSrc ?? '';
+  if (isExpanded && !hasOpenedPlayer) setHasOpenedPlayer(true);
+
+  // Leave the source attached after collapsing so playback and position are retained.
+  const mediaSrc = hasOpenedPlayer ? activeSrc : '';
+  const activeTranscriptSrc = mediaSrc ? activeTrack?.transcriptSrc ?? '' : '';
   const activeContent = activeTrack?.content ?? '';
   const activeTranscript = transcriptData?.src === activeTranscriptSrc
     ? transcriptData.transcript
@@ -106,16 +110,7 @@ export function useNarrationPlayer({
   );
   const progress = effectiveDuration > 0 ? Math.min((currentTime / effectiveDuration) * 100, 100) : 0;
   const progressStyle = { '--audio-progress': `${progress}%` } as CSSProperties;
-  const isExpanded = expanded ?? internalIsExpanded;
-  const setExpanded = useCallback((nextExpanded: boolean) => {
-    if (expanded === undefined) {
-      setInternalIsExpanded(nextExpanded);
-    }
-
-    onExpandedChange?.(nextExpanded);
-  }, [expanded, onExpandedChange]);
-  const expandPlayer = useCallback(() => setExpanded(true), [setExpanded]);
-  const collapsePlayer = useCallback(() => setExpanded(false), [setExpanded]);
+  const collapsePlayer = useCallback(() => onExpandedChange(false), [onExpandedChange]);
 
   const readAudioDuration = useCallback(() => {
     const audio = audioRef.current;
@@ -134,12 +129,12 @@ export function useNarrationPlayer({
       return undefined;
     }
 
-    let isCancelled = false;
+    const controller = new AbortController();
 
-    void fetch(activeTranscriptSrc)
+    void fetch(activeTranscriptSrc, { signal: controller.signal })
       .then((response) => (response.ok ? response.json() : null))
       .then((transcriptJson: unknown) => {
-        if (isCancelled || !transcriptJson) {
+        if (controller.signal.aborted || !transcriptJson) {
           return;
         }
 
@@ -151,19 +146,13 @@ export function useNarrationPlayer({
         });
       })
       .catch(() => {
-        if (!isCancelled) {
+        if (!controller.signal.aborted) {
           setTranscriptData(null);
         }
       });
 
-    return () => {
-      isCancelled = true;
-    };
+    return () => controller.abort();
   }, [activeTranscriptSrc]);
-
-  useEffect(() => {
-    audioRef.current?.load();
-  }, [activeSrc]);
 
   useEffect(() => {
     onPlayingChange?.(isPlaying);
@@ -174,16 +163,17 @@ export function useNarrationPlayer({
   }, [onPlayingChange]);
 
   useEffect(() => {
-    if (!activeSrc) {
+    // Browsers report MP3 and other supported formats through the media element.
+    if (!/\.wav(?:[?#]|$)|^data:audio\/(?:x-)?wav[;,]/i.test(mediaSrc)) {
       return undefined;
     }
 
-    let isCancelled = false;
+    const controller = new AbortController();
 
-    void fetch(activeSrc)
+    void fetch(mediaSrc, { signal: controller.signal })
       .then((response) => (response.ok ? response.arrayBuffer() : null))
       .then((buffer) => {
-        if (isCancelled || !buffer) {
+        if (controller.signal.aborted || !buffer) {
           return;
         }
 
@@ -197,10 +187,8 @@ export function useNarrationPlayer({
       })
       .catch(() => undefined);
 
-    return () => {
-      isCancelled = true;
-    };
-  }, [activeSrc]);
+    return () => controller.abort();
+  }, [mediaSrc]);
 
   useEffect(() => () => {
     if (seekResumeTimerRef.current !== null) {
@@ -544,7 +532,6 @@ export function useNarrationPlayer({
     currentTime,
     effectiveDuration,
     error,
-    expandPlayer,
     handleEnded,
     handlePause,
     handlePlay,
@@ -555,9 +542,9 @@ export function useNarrationPlayer({
     handleSeekStart,
     handleSeeked,
     handleTimeUpdate,
-    isExpanded,
     isPlaying,
     isScrubbing,
+    mediaSrc,
     progressControlRef,
     progressStyle,
     readAudioDuration,

@@ -3,6 +3,7 @@ import ArticleCover from '../../features/article/components/ArticleCover.astro';
 import ArticlePage from '../../features/article/components/ArticlePage';
 import SiteLayout from '../../layouts/SiteLayout.astro';
 import { buildPostSeo } from '../../lib/seo/seo-metadata';
+import { buildPostReader } from '../../lib/content/post-reader';
 import { allPosts } from '../../lib/content/post-repository';
 import type { PostRecord } from '../../types/content';
 import '../../features/article/styles/published-article-palettes.css';
@@ -20,9 +21,10 @@ interface Props {
 
 const { post } = Astro.props;
 const metadata = buildPostSeo(post, 'en');
+const reader = await buildPostReader(post);
 ---
 
 <SiteLayout articleId={post.meta.id} metadata={metadata} section="blog">
   {post.meta.thumbnail && <ArticleCover slot="backdrop" src={post.meta.thumbnail} />}
-  <ArticlePage post={post} client:load />
+  <ArticlePage post={reader} client:load />
 </SiteLayout>

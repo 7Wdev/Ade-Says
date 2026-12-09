@@ -15,15 +15,15 @@ function createRequestGate() {
   return { release, wait };
 }
 
-test('registers the M3E indicator only on routes with asynchronous UI', async ({ page }) => {
-  for (const route of ['/blog', '/photography/barcelona', '/post/02-steganography']) {
+test('registers the M3E indicator at startup on blog and article routes', async ({ page }) => {
+  for (const route of ['/blog', '/post/02-steganography']) {
     await page.goto(route);
     await expect.poll(() => page.evaluate(() => (
       Boolean(customElements.get('m3e-loading-indicator'))
     ))).toBe(true);
   }
 
-  for (const route of ['/', '/photography', '/portfolio']) {
+  for (const route of ['/', '/photography', '/photography/barcelona', '/portfolio']) {
     await page.goto(route);
     expect(await page.evaluate(() => (
       Boolean(customElements.get('m3e-loading-indicator'))
@@ -64,6 +64,9 @@ test('shows an upgraded indicator while a full-resolution photo loads', async ({
     await route.continue();
   });
   await page.goto('/photography/barcelona');
+  await expect(page.locator('.gallery-photo-shell').first()).toBeVisible();
+  expect(originalRequests).toHaveLength(0);
+  expect(await page.evaluate(() => Boolean(customElements.get('m3e-loading-indicator')))).toBe(false);
 
   const loader = page.locator('.photo-lightbox-loader');
   const indicator = loader.locator('m3e-loading-indicator');

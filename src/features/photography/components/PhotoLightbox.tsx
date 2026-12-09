@@ -21,16 +21,16 @@ type LightboxStageStyle = CSSProperties & Record<`--${string}`, string | number>
 interface PhotoLightboxProps {
   readonly photo: PhotoAsset | null;
   readonly onClose: () => void;
+  readonly onRestoreFocus: () => void;
 }
 
 /** Displays a full-resolution photo in an SSR-safe, focus-trapped portal. */
-function PhotoLightbox({ photo, onClose }: PhotoLightboxProps) {
+function PhotoLightbox({ photo, onClose, onRestoreFocus }: PhotoLightboxProps) {
   const portalTarget = usePortalTarget();
   const [closing, setClosing] = useState(false);
   const [displayedPhoto, setDisplayedPhoto] = useState(photo);
   const [loadedPhotoId, setLoadedPhotoId] = useState<string | null>(null);
   const panelRef = useRef<HTMLDivElement | null>(null);
-  const previouslyFocusedRef = useRef<HTMLElement | null>(null);
   const currentPhoto = photo ?? displayedPhoto;
   const currentPhotoId = currentPhoto?.id ?? null;
 
@@ -132,9 +132,6 @@ function PhotoLightbox({ photo, onClose }: PhotoLightboxProps) {
       return undefined;
     }
 
-    previouslyFocusedRef.current = document.activeElement instanceof HTMLElement
-      ? document.activeElement
-      : null;
     const focusFrame = window.requestAnimationFrame(() => {
       const panel = panelRef.current;
       const focusTarget = panel
@@ -181,9 +178,9 @@ function PhotoLightbox({ photo, onClose }: PhotoLightboxProps) {
     return () => {
       window.cancelAnimationFrame(focusFrame);
       document.removeEventListener('keydown', handleKeyDown);
-      previouslyFocusedRef.current?.focus({ preventScroll: true });
+      onRestoreFocus();
     };
-  }, [currentPhoto, onClose]);
+  }, [currentPhoto, onClose, onRestoreFocus]);
 
   const handleMouseDown = useCallback((event: ReactMouseEvent) => {
     if (event.target === event.currentTarget) {

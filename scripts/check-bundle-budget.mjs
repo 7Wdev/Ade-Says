@@ -194,8 +194,8 @@ for (const analysis of analyses) {
     );
   }
 
-  if (/<astro-island\b[^>]*\bclient=["']load["']/i.test(analysis.html)) {
-    failures.push(`${analysis.label} unexpectedly hydrates an island on page load.`);
+  if (/<astro-island\b/i.test(analysis.html)) {
+    failures.push(`${analysis.label} unexpectedly hydrates a framework island.`);
   }
 
   const routeStyles = [

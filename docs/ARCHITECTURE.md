@@ -38,11 +38,11 @@ Feature folders contain their own `components`, `hooks`, `lib`, `model`, and `st
 
 | Route | Static responsibility | Client responsibility |
 | --- | --- | --- |
-| `/` | Shell, prose, topic cards, portrait, post cards, and footer | Small browser modules run the greeting, shaders, and topic hover effects. The clock hydrates when visible. |
+| `/` | Shell, prose, topic cards, portrait, post cards, clock, and footer | Browser modules run the greeting, shaders, and topic hover effects. A small clock controller starts when the clock section is visible. |
 | `/blog` | Archive heading, search field, notification control, and all post cards | Browser modules handle search and subscriptions. Ranking code and the index load on focus or input. OneSignal loads on interaction or idle. |
 | `/portfolio` | Entire page | Shared navigation controller only; the route has no Astro island. |
 | `/photography` | Catalog cards and optimized covers | Shared navigation controller only. |
-| `/photography/:catalogSlug` | Selected catalog data and island fallback HTML | One gallery island owns virtualization, motion, lightbox state, portals, and scroll restoration. |
+| `/photography/:catalogSlug` | Heading, metadata, selected photos, and gallery fallback HTML | One gallery island owns virtualization, motion, lightbox state, portals, and scroll restoration. |
 | `/post/:id` | Selected post data, canonical metadata, and island fallback HTML | One article island owns languages, pages, TOC, bookmarks, narration, audio, Markdown extensions, sharing, TikZ, math, and Giscus. |
 
 Every React island receives only the selected route record. Full post bodies, gallery catalogs, search data, Giscus, KaTeX, TikZ, and OneSignal are excluded from the home module graph.
@@ -50,6 +50,8 @@ Every React island receives only the selected route record. Full post bodies, ga
 ## Content and asset pipeline
 
 `src/content.config.ts` defines and validates the built-in Astro posts collection. `src/lib/content/post-repository.ts` uses its entries to resolve the original Markdown and post-relative assets at build time. Dedicated parsing and path modules preserve the authoring and narration contracts. The repository and summary module supply ordered `PostRecord`, `PostPage`, and `PostSummary` objects to routes and features.
+
+`src/lib/content/post-reader.ts` sends the article island only the post metadata and its individual pages. The search index uses the concatenated body from the repository. The reader also requests native-resolution lossless WebP variants from Astro for the two opaque steganography specimens. The Markdown image component keeps the original PNG as the fallback, and the translucent cover uses PNG in every browser.
 
 Build-generated data has an explicit owner:
 
@@ -62,6 +64,8 @@ Build-generated data has an explicit owner:
 Generated modules may contain an ownership header and must not be edited manually. Ordinary builds consume them but do not rewrite tracked source files.
 
 Astro's image pipeline handles imported source images. Photography thumbnails remain pre-generated WebP files, while full-resolution originals stay in `public/` and are requested only by the lightbox.
+
+The gallery mounts a buffer of virtual tiles around the viewport. One intersection observer starts thumbnail downloads within 360 CSS pixels of the viewport and gives visible thumbnails priority. Browsers without the observer use native lazy loading. The lightbox records the tile that opened it so focus returns to that tile even when pointer activation leaves focus elsewhere. If resizing removes the tile, focus returns to the gallery frame.
 
 ## Search architecture
 
@@ -91,7 +95,7 @@ Typography is self-hosted through Astro's Fonts API. Roboto Flex uses the origin
 
 The shared layout serves a small WebP favicon and a PNG Apple touch icon generated from the existing portrait. The homepage requests the glyphs used by the Arabic greeting through Astro's Google font provider. The greeting model supplies the text for both the component and the subset. Articles keep the full Arabic font for their prose. The Hebrew font is available on home for the greeting.
 
-M3E components are registered by the smallest route owner that needs them. In particular, the loading indicator ships with blog search, article rendering, and the gallery lightbox, while static home, photography-index, and portfolio documents do not load that component.
+M3E components are registered by the smallest route owner that needs them. Blog search and the article reader load the indicator for their pending states. Gallery details load the indicator when a photo opens.
 
 The portrait uses the same silhouette for the photo's SVG clip and the silk canvas's CSS mask. Keeping the canvas outside the SVG avoids clipping inconsistencies when WebKit composites accelerated content. The shader samples the original texture crop directly within the portrait-sized canvas. The silk renderer loads as the portrait enters the viewport and pauses offscreen, in hidden tabs, and under reduced motion.
 
@@ -101,9 +105,15 @@ Primary navbar links give M3E time to show the selected state and finish its fee
 
 The homepage pixel effect calculates the noise and pointer ripples once per cell, then composites the squares at the canvas resolution. The browser transfers the canvas to a worker when it supports worker WebGL. A failed startup replaces the transferred canvas and starts the same renderer on the main thread. Both paths use the same animation clock, resize logic, and shaders.
 
+Astro renders the clock's 24 faces with their placeholder hands. The browser controller updates those same elements and the accessible local time. It shares the digit and shortest-path model with the unit tests, updates on second boundaries, and resynchronizes after visibility, focus, or page restoration changes.
+
 Astro renders the decorative cover in the initial article document. Its gradient mask, center crop, and entrance motion live with the cover component. The two migrated articles declare their original Material color tokens in `published-article-palettes.css`. The tokens apply to the reader and menu from the first paint and to the TOC when it opens. New articles use the cover-derived theme.
 
-The article island imports its primary renderer with the island entry so hydration preserves the server-rendered opening paragraphs. Markdown extensions such as math and interactive demos remain route-scoped async modules.
+The article island imports its primary renderer with the island entry so hydration preserves the server-rendered opening paragraphs. Markdown extensions such as math and interactive demos remain route-scoped async modules. Astro renders the English metadata, and the reader updates those same head elements when the language changes.
+
+Opening narration downloads the player module. The reader owns the floating panel and displays an M3E loading indicator until the controls are ready. Collapsing the panel during the download leaves the media source unattached. Once playback is available, keeping the source attached when the panel collapses preserves playback and position. The browser supplies duration and seeking for MP3 tracks, and WAV retains the file-header fallback.
+
+The compact table of contents separates pointer taps from drawer drags. Keyboard activation opens the drawer directly, and selecting an entry transfers focus to the article heading. After a jump, the controller briefly corrects heading placement if progressive content shifts the layout. Pointer, wheel, and keyboard scroll input end that correction.
 
 ## Compatibility contracts
 

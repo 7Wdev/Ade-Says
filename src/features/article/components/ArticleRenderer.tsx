@@ -80,12 +80,18 @@ function ArticleRenderer({ bookmark, content, lang, narration }: ArticleRenderer
     ? Math.max(idleRenderState.count, initialRenderCount)
     : initialRenderCount;
   const wordRenderingEnabled = Boolean(narration?.enabled || bookmark);
-  const wordCounts = useMemo(() => chunks.map((chunk) => countNarrationWords(chunk.content)), [chunks]);
-  const wordOffsets = useMemo(() => {
-    return wordCounts.map((_, index) => (
-      wordCounts.slice(0, index).reduce((total, wordCount) => total + wordCount, 0)
-    ));
-  }, [wordCounts]);
+  const { wordCounts, wordOffsets } = useMemo(() => {
+    let offset = 0;
+    const wordCounts: number[] = [];
+    const wordOffsets: number[] = [];
+    for (const { content } of chunks) {
+      const count = countNarrationWords(content);
+      wordCounts.push(count);
+      wordOffsets.push(offset);
+      offset += count;
+    }
+    return { wordCounts, wordOffsets };
+  }, [chunks]);
   const bookmarkedWordIndex = bookmark?.activeWordIndex ?? null;
   const scrollTargetChunkIndex = bookmark?.scrollRequest
     ? getChunkIndexForWord(bookmarkedWordIndex, wordOffsets, wordCounts)

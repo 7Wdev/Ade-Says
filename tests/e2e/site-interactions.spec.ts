@@ -93,6 +93,12 @@ test('blog search fetches lazily and preserves pending, hit, and empty states', 
   await expect(page.locator('[data-post-id="02-steganography"]')).toBeVisible();
   await expect(page.locator('[data-post-id="01-my-first-post"]')).toBeHidden();
 
+  await searchInput.clear();
+  await expect(page.locator('[data-post-id="01-my-first-post"]')).toBeVisible();
+  await searchInput.fill('yellow delivery truck');
+  await expect(page.locator('[data-post-id="02-steganography"]')).toBeVisible();
+  await expect(page.locator('[data-post-id="01-my-first-post"]')).toBeHidden();
+
   await searchInput.fill('zzqxjvplmokn');
   await expect(page.getByRole('heading', { name: 'No matches yet' })).toBeVisible();
 });
@@ -130,7 +136,8 @@ for (const catalog of ['barcelona', 'freiburg-strassburg-colmar-munich', 'crete'
       }) as HTMLButtonElement | undefined;
 
       if (!photo) throw new Error('No gallery photo intersects the viewport.');
-      photo.focus({ preventScroll: true });
+      // Activate without moving focus, as Safari can do on a button click.
+      if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
       photo.click();
       return photo.getAttribute('aria-label') ?? '';
     });
@@ -160,7 +167,7 @@ for (const catalog of ['barcelona', 'freiburg-strassburg-colmar-munich', 'crete'
 test('article keeps language, bookmark, narration, and discussion contracts', async ({ page }) => {
   await page.goto('/post/01-my-first-post');
   await expect(page.getByRole('heading', { level: 1, name: 'My first post!' })).toBeVisible();
-  await expect(page.locator('audio')).toHaveAttribute('src', /full\..+\.mp3$/);
+  await expect(page.locator('audio')).toHaveCount(0);
   await expect(page.locator('.giscus[data-post-id="01-my-first-post"]')).toBeAttached();
 
   const firstWord = page.locator('.narration-word').first();
@@ -173,7 +180,18 @@ test('article keeps language, bookmark, narration, and discussion contracts', as
   await page.locator('.lang-switcher m3e-button-segment').filter({ hasText: 'عر' }).click();
   await expect(page.locator('.article-header')).toHaveAttribute('dir', 'rtl');
   await expect(page.locator('.article-content')).toHaveAttribute('dir', 'rtl');
-  await expect(page.getByRole('heading', { level: 1 })).not.toHaveText('My first post!');
+  const heading = page.getByRole('heading', { level: 1 });
+  await expect(heading).not.toHaveText('My first post!');
+  await expect(page.locator('html')).toHaveAttribute('lang', 'ar');
+  await expect(page.locator('link[rel="canonical"]')).toHaveCount(1);
+  const socialTitle = page.locator('meta[property="og:title"]');
+  await expect(socialTitle).toHaveCount(1);
+  await expect(socialTitle).toHaveAttribute('content', new RegExp(await heading.innerText()));
+  await expect(page.locator('head script[type="application/ld+json"]')).toHaveCount(2);
+
+  await page.locator('.lang-switcher m3e-button-segment').filter({ hasText: 'EN' }).click();
+  await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+  await expect(socialTitle).toHaveAttribute('content', /My first post!/);
 });
 
 test('invalid routes render the styled noindex document', async ({ page }) => {
@@ -205,7 +223,8 @@ test('critical routes remain usable without WebGL or observer APIs', async ({ pa
   await page.goto('/');
   await expect(page.locator('.greeting-title')).toBeVisible();
   await page.goto('/photography/barcelona');
-  await expect(page.locator('.gallery-photo-shell').first()).toBeVisible();
+  await expect(page.locator('.gallery-photo-image').first()).toHaveAttribute('loading', 'lazy');
+  await expect(page.locator('.gallery-photo-image').first()).toHaveAttribute('src', /\/thumbs\/.+\.webp$/);
   await page.goto('/post/02-steganography');
   await expect(page.getByRole('heading', { level: 1 })).toContainText('Steganography');
 });

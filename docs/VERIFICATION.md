@@ -32,18 +32,23 @@ Playwright interaction tests cover:
 - Server-rendered landmarks, canonicals, and a zero-island portfolio.
 - Mobile navigation focus trapping, Escape handling, body locking, and focus restoration.
 - Navbar selection and ripple feedback before navigation, keyboard activation, Back, reduced motion, and desktop modifier-clicks.
-- Lazy search loading plus upgraded M3E pending, result, typo, and empty states.
+- Lazy search loading plus upgraded M3E pending, title, full-text, typo, and empty states.
 - OneSignal startup, cached returning status, token verification, dismissed and denied prompts, download retry, and unsubscribe across reloads and tabs.
-- Gallery visibility, full-resolution loading feedback, lightbox lifecycle, focus restoration, and scroll locking.
+- Gallery thumbnail loading before and after a scroll, full-resolution loading feedback, lightbox scroll locking, and focus restoration after activation without focus.
+- One canonical link and one set of structured data per gallery or article, including after switching an article's language.
 - Article TOC readiness before interaction, language switching, audio, Giscus mapping, word bookmarks, and persisted indices.
+- Compact TOC opening by touch and keyboard, Escape focus restoration, and jumps to sections in both reading directions.
+- Narration code and media deferred until the player opens, collapse during loading, Arabic track selection, keyboard seeking, highlighting during playback, and playback retained when the player collapses.
 - Original palettes, navigation colors, and decorative cover masking in both published articles, with JavaScript enabled and disabled.
 - Server-rendered article text surviving mobile hydration and keyboard bookmark creation, restoration, and removal.
+- Pixel-for-pixel canvas comparison of the steganography carrier and secret image with their original PNG fallbacks.
 - Shared Tiny Side Quest and back-button computed styles across desktop, mobile, and route boundaries.
 - Cyrillic glyph coverage through the self-hosted italic Playfair variable face.
 - Arabic greeting shaping through a 7 KB subset of the original 166 KB variable font. Comparison with the original font covered Chromium, Firefox, and WebKit. The subset keeps the original weight range to preserve glyph positioning in WebKit.
 - Square, centered photography cover crops with pixel checks at rounded corners, including the zoomed focus state in desktop and iPhone WebKit.
 - Styled invalid routes.
 - Graceful behavior without WebGL, `IntersectionObserver`, or `ResizeObserver`.
+- Local clock startup on visibility, exact hand targets through midnight, and no React requests on the home route.
 
 Third-party OneSignal and Giscus requests are mocked. The browser clock is frozen for visual tests, WebGL canvases are hidden without covering page content, animations are disabled without advancing virtual layouts, and the self-hosted icon font is loaded before capture.
 
@@ -69,11 +74,13 @@ The migration baseline was reconstructed from the committed Vite SPA and measure
 
 | Route | Legacy initial JS | Astro initial JS | Reduction | Required reduction |
 | --- | ---: | ---: | ---: | ---: |
-| Home | 248.2 KiB gzip | 94.5 KiB gzip | 61.9% | 60% |
-| Blog before search | 237.2 KiB gzip | 91.7 KiB gzip | 61.3% | 60% |
+| Home | 248.2 KiB gzip | 94.8 KiB gzip | 61.8% | 60% |
+| Blog before search | 237.2 KiB gzip | 92.2 KiB gzip | 61.1% | 60% |
 | Portfolio | 176.0 KiB gzip | 49.2 KiB gzip | 72.0% | 50% |
 
 `npm run check:bundle` rejects home dependencies on OneSignal, Giscus, the search endpoint, KaTeX, TikZ, article bodies, and photography catalog data. It also checks the home, blog, and portfolio HTML and stylesheets for article and gallery detail selectors.
+
+Rendering the clock in Astro removed its React island and reduced the compressed home document from 10.3 to 8.0 KiB. When the clock becomes visible, the route requests a 1.5 KiB gzip controller instead of the React renderer, which alone was about 63 KiB gzip. The small visibility script is included in the initial JavaScript budget.
 
 ## Static output inspection
 
@@ -113,6 +120,16 @@ The previous homepage renderer measured 3.91 s median LCP and 1,036 ms median TB
 The portfolio's static badge and smaller document icons brought its median LCP from 2.86 s to 2.41 s while keeping the original entrance animation. The favicon is 738 bytes and the Apple touch icon is 22,371 bytes. Both are generated from the original 83,304-byte portrait.
 
 Drawing the portrait silk directly at the mask size reduced the mobile test framebuffer from 1,465,298 to 126,380 pixels per frame. Comparisons in Chromium, Firefox, and WebKit at 1440 px and 390 px showed a mean pixel difference below 1.1 out of 255 in every capture.
+
+Gallery details defer the 5.6 KiB gzip loading-indicator module until a photo opens. The gallery now uses a binary search to select visible tiles within each repeated column. A direct comparison returned the same ordered tiles for 24,039 samples, including 8,460 samples at tile boundaries. On this Windows machine, the best of three timed runs of the same workload fell from 182 ms to 83 ms.
+
+With reduced motion and a fresh browser context, Crete's first fold went from 9 thumbnail requests (486,262 bytes) to 3 (219,708 bytes) in Android Chrome emulation. Windows Chrome and Edge went from 4 thumbnails (142,052 bytes) to 2 (66,040 bytes). Scrolling still loads the new viewport's images using the original WebP thumbnails.
+
+Chromium previously transferred the first article's 197,900-byte English narration three times during startup. The revised preview transferred zero narration bytes before opening the player and made one 197,900-byte media request on opening.
+
+Deferring the narration controls reduced the article's statically imported JavaScript from 323,159 to 312,658 bytes gzip, measured by summing the compressed sizes of the initial modules.
+
+Removing the duplicate Markdown from the steganography reader payload reduced its initial HTML from 65,311 to 37,673 bytes gzip. The carrier and secret image together dropped from 683,530 to 343,954 bytes with lossless WebP. The translucent cover keeps PNG because Chromium's decoding paths round some partially transparent pixels differently.
 
 ## Deployment boundary
 

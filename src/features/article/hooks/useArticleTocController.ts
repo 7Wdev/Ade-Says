@@ -6,10 +6,13 @@ import {
   useLayoutEffect,
   useRef,
   useState,
+  type MouseEvent as ReactMouseEvent,
   type PointerEvent as ReactPointerEvent,
 } from 'react';
 
 const ARTICLE_TOC_DRAWER_MEDIA_QUERY = '(max-width: 1359px)';
+const TOC_SCROLL_QUIET_MS = 220;
+const TOC_LAYOUT_STABILITY_MS = 1500;
 
 type M3eTocItemWithNode = HTMLElement & {
   node?: {
@@ -76,6 +79,7 @@ export function useArticleTocController({
     let indicatorMotionTimer = 0;
     let indicatorMotionEnabled = false;
     let scrollSettleTimer = 0;
+    let correctionDeadline = 0;
 
     setCustomState(toc, '--no-animate', true);
 
@@ -242,17 +246,36 @@ export function useArticleTocController({
     };
 
     const releaseClickedHeading = () => {
-      scrollSettleTimer = 0;
       lockedHeading = null;
+      window.clearTimeout(scrollSettleTimer);
+      scrollSettleTimer = 0;
       scheduleTocSync();
     };
 
-    const scheduleClickedHeadingRelease = (delay: number) => {
-      if (scrollSettleTimer) {
-        window.clearTimeout(scrollSettleTimer);
+    const settleClickedHeading = () => {
+      scrollSettleTimer = 0;
+      const heading = lockedHeading;
+      if (!heading?.isConnected || performance.now() >= correctionDeadline) {
+        releaseClickedHeading();
+        return;
       }
 
-      scrollSettleTimer = window.setTimeout(releaseClickedHeading, delay);
+      // Heading offsets can change when a placeholder above the jump resolves.
+      const margin = Number.parseFloat(window.getComputedStyle(heading).scrollMarginTop) || 0;
+      const scrollingElement = document.scrollingElement;
+      const maxScroll = scrollingElement
+        ? Math.max(0, scrollingElement.scrollHeight - scrollingElement.clientHeight)
+        : Number.POSITIVE_INFINITY;
+      const headingScroll = Math.min(maxScroll, Math.max(0, window.scrollY + heading.getBoundingClientRect().top - margin));
+      if (Math.abs(headingScroll - window.scrollY) > 2) {
+        heading.scrollIntoView({ behavior: 'instant', block: 'start' });
+      }
+      scrollSettleTimer = window.setTimeout(releaseClickedHeading, correctionDeadline - performance.now());
+    };
+
+    const scheduleHeadingCorrection = () => {
+      window.clearTimeout(scrollSettleTimer);
+      scrollSettleTimer = window.setTimeout(settleClickedHeading, TOC_SCROLL_QUIET_MS);
     };
 
     const handleTocItemClick = (event: Event) => {
@@ -275,18 +298,29 @@ export function useArticleTocController({
       event.preventDefault();
       event.stopImmediatePropagation();
       lockedHeading = clickedHeading;
+      correctionDeadline = performance.now() + TOC_LAYOUT_STABILITY_MS;
       lastActiveHeading = null;
       applyActiveSection(mappedContent.items, mappedContent.headings, clickedHeading);
-      clickedHeading.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      clickedHeading.scrollIntoView({
+        behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
+        block: 'start',
+      });
+      if (event instanceof MouseEvent && event.detail === 0) {
+        if (!clickedHeading.hasAttribute('tabindex')) {
+          clickedHeading.tabIndex = -1;
+          clickedHeading.addEventListener('blur', () => clickedHeading.removeAttribute('tabindex'), { once: true });
+        }
+        clickedHeading.focus({ preventScroll: true });
+      }
       close();
-      scheduleClickedHeadingRelease(1800);
+      scheduleHeadingCorrection();
     };
 
     const handleWindowScroll = () => {
       scheduleTocSync();
 
       if (lockedHeading) {
-        scheduleClickedHeadingRelease(220);
+        scheduleHeadingCorrection();
       }
     };
 
@@ -295,13 +329,7 @@ export function useArticleTocController({
         return;
       }
 
-      if (scrollSettleTimer) {
-        window.clearTimeout(scrollSettleTimer);
-        scrollSettleTimer = 0;
-      }
-
-      lockedHeading = null;
-      scheduleTocSync();
+      releaseClickedHeading();
     };
 
     const handleNavigationKey = (event: KeyboardEvent) => {
@@ -337,9 +365,13 @@ export function useArticleTocController({
       });
     articleObserver?.observe(articleRoot, { childList: true, subtree: true });
 
+    const handleArticleResize = () => {
+      scheduleTocSync();
+      if (lockedHeading) scheduleHeadingCorrection();
+    };
     const resizeObserver = typeof ResizeObserver === 'undefined'
       ? null
-      : new ResizeObserver(scheduleTocSync);
+      : new ResizeObserver(handleArticleResize);
     resizeObserver?.observe(articleRoot);
 
     const tocList = tocRoot.querySelector<HTMLElement>('.list');
@@ -350,7 +382,7 @@ export function useArticleTocController({
     tocRoot.addEventListener('click', handleTocItemClick, true);
     window.addEventListener('scroll', handleWindowScroll, { passive: true });
     window.addEventListener('wheel', handleUserScrollIntent, { passive: true });
-    window.addEventListener('touchstart', handleUserScrollIntent, { passive: true });
+    window.addEventListener('pointerdown', handleUserScrollIntent, { passive: true });
     window.addEventListener('keydown', handleNavigationKey);
     window.addEventListener('resize', scheduleTocSync);
     window.visualViewport?.addEventListener('resize', scheduleTocSync);
@@ -371,7 +403,7 @@ export function useArticleTocController({
       tocRoot.removeEventListener('click', handleTocItemClick, true);
       window.removeEventListener('scroll', handleWindowScroll);
       window.removeEventListener('wheel', handleUserScrollIntent);
-      window.removeEventListener('touchstart', handleUserScrollIntent);
+      window.removeEventListener('pointerdown', handleUserScrollIntent);
       window.removeEventListener('keydown', handleNavigationKey);
       window.removeEventListener('resize', scheduleTocSync);
       window.visualViewport?.removeEventListener('resize', scheduleTocSync);
@@ -387,7 +419,7 @@ export function useArticleTocController({
     };
   }, [close, narrationKey, tocElement]);
 
-  const handleToggle = useCallback(() => {
+  const handleToggle = useCallback((event: ReactMouseEvent<HTMLElement>) => {
     if (toggleSuppressedRef.current) {
       return;
     }
@@ -397,7 +429,8 @@ export function useArticleTocController({
       return;
     }
 
-    if (!isHandleArmed) {
+    // Preserve the two-stage pointer preview and allow direct keyboard activation.
+    if (!isHandleArmed && event.detail !== 0) {
       setIsHandleArmed(true);
       return;
     }
@@ -405,6 +438,28 @@ export function useArticleTocController({
     setIsHandleArmed(false);
     setIsOpen(true);
   }, [close, isHandleArmed, isOpen]);
+
+  useLayoutEffect(() => {
+    if (!tocElement) return;
+    const drawer = tocElement.closest<HTMLElement>('.article-toc-rail');
+    if (!drawer) return;
+
+    const compact = window.matchMedia(ARTICLE_TOC_DRAWER_MEDIA_QUERY);
+    const updateFocusability = () => tocElement.toggleAttribute('inert', compact.matches && !isOpen);
+    const escapeDrawer = (event: KeyboardEvent) => {
+      if (!isOpen || !compact.matches || event.key !== 'Escape' || event.defaultPrevented) return;
+      event.preventDefault();
+      close();
+      drawer.querySelector<HTMLElement>('.article-toc-toggle')?.focus({ preventScroll: true });
+    };
+    updateFocusability();
+    compact.addEventListener('change', updateFocusability);
+    drawer.addEventListener('keydown', escapeDrawer);
+    return () => {
+      compact.removeEventListener('change', updateFocusability);
+      drawer.removeEventListener('keydown', escapeDrawer);
+    };
+  }, [close, isOpen, tocElement]);
 
   const handlePointerDown = useCallback((event: ReactPointerEvent<HTMLElement>) => {
     if (
@@ -497,11 +552,16 @@ export function useArticleTocController({
     }
 
     const drawer = event.currentTarget;
+    dragRef.current = null;
+
+    // A tap is handled by the button's click. Only a drag owns the armed state.
+    if (!drag.moved) return;
+
     const deltaX = event.clientX - drag.startX;
     const elapsed = performance.now() - drag.startTime;
     let nextOpen = drag.startOpen;
 
-    if (!cancelled && drag.moved) {
+    if (!cancelled) {
       nextOpen = 1 - Math.abs(drag.currentTranslate) / drag.width >= 0.5;
 
       if (elapsed < 360 && Math.abs(deltaX) > 28) {
@@ -513,8 +573,6 @@ export function useArticleTocController({
       drawer.releasePointerCapture(event.pointerId);
     }
 
-    dragRef.current = null;
-
     if (!window.matchMedia(ARTICLE_TOC_DRAWER_MEDIA_QUERY).matches) {
       toggleSuppressedRef.current = false;
       drawer.classList.remove('is-dragging');
@@ -522,7 +580,7 @@ export function useArticleTocController({
       return;
     }
 
-    toggleSuppressedRef.current = drag.moved;
+    toggleSuppressedRef.current = true;
     setIsHandleArmed(false);
     setIsOpen(nextOpen);
     drawer.classList.remove('is-dragging');

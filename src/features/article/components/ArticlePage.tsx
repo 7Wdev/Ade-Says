@@ -18,11 +18,12 @@ import type { M3eThemeElement } from '@m3e/web/theme';
 import '@m3e/web/toc';
 import { M3eSnackbar } from '@m3e/web/snackbar';
 
-import FloatingAudioPlayer from './FloatingAudioPlayer';
+import type FloatingAudioPlayer from './FloatingAudioPlayer';
 import ArticleRenderer from './ArticleRenderer';
+import { NarrationLoading } from './NarrationLoading';
 import NavigationButton from '../../../components/navigation/NavigationButton';
 import PostDiscussion from './PostDiscussion';
-import type { PostRecord } from '../../../types/content';
+import type { PostReaderRecord } from '../../../types/content';
 import type { NarrationTrackMap } from '../../../types/narration';
 import ClientSeoMetadata from '../../../components/seo/ClientSeoMetadata';
 import { buildNotFoundSeo, buildPostSeo } from '../../../lib/seo/seo-metadata';
@@ -41,17 +42,19 @@ import { parseBilingualContent } from '../lib/bilingual-content';
 import { copyTextToClipboard } from '../lib/clipboard';
 import '../styles/article.css';
 
-type PostViewProps = {
-  readonly post?: PostRecord;
+type ArticlePageProps = {
+  readonly post?: PostReaderRecord;
 };
 
-function PostView({ post }: PostViewProps) {
+function ArticlePage({ post }: ArticlePageProps) {
   const articleThemeColor = useArticleThemeColor(
     post?.meta.thumbnail,
     post?.meta.thumbnailThemeColor,
   );
   const [lang, setLang] = useState<'en' | 'ar'>('en');
+  const [hasChangedLanguage, setHasChangedLanguage] = useState(false);
   const [isAudioExpanded, setIsAudioExpanded] = useState(false);
+  const [AudioPlayer, setAudioPlayer] = useState<typeof FloatingAudioPlayer | null>(null);
   const [isAudioPlaying, setIsAudioPlaying] = useState(false);
   const [isFabMenuOpen, setIsFabMenuOpen] = useState(false);
   const [shareStatus, setShareStatus] = useState<'idle' | 'copied' | 'error'>('idle');
@@ -234,6 +237,7 @@ function PostView({ post }: PostViewProps) {
   const shareUrl = typeof window === 'undefined' ? '' : window.location.href;
 
   const handleLanguageChange = useCallback((nextLang: 'en' | 'ar') => {
+    if (nextLang === 'ar') setHasChangedLanguage(true);
     setLang(nextLang);
     setIsFabMenuOpen(false);
     closeToc();
@@ -335,10 +339,6 @@ function PostView({ post }: PostViewProps) {
       );
     }
   }, [lang, post, shareUrl]);
-  const handleOpenAudio = useCallback(() => {
-    setIsFabMenuOpen(false);
-    setIsAudioExpanded(true);
-  }, []);
   const handleAudioExpandedChange = useCallback((nextExpanded: boolean) => {
     setIsAudioExpanded(nextExpanded);
 
@@ -346,6 +346,23 @@ function PostView({ post }: PostViewProps) {
       setIsFabMenuOpen(false);
     }
   }, []);
+  const handleOpenAudio = useCallback(async () => {
+    handleAudioExpandedChange(true);
+    if (AudioPlayer) return;
+
+    try {
+      const { default: Player } = await import('./FloatingAudioPlayer');
+      setAudioPlayer(() => Player);
+    } catch {
+      handleAudioExpandedChange(false);
+      M3eSnackbar.open(
+        lang === 'ar' ? 'تعذر تحميل مشغّل الصوت' : 'Could not load the narration player',
+        true,
+        { duration: 3600 },
+      );
+    }
+  }, [AudioPlayer, handleAudioExpandedChange, lang]);
+  const handleCloseAudio = useCallback(() => handleAudioExpandedChange(false), [handleAudioExpandedChange]);
   const handleAudioPlayingChange = useCallback((playing: boolean) => {
     setIsAudioPlaying(playing);
 
@@ -461,7 +478,7 @@ function PostView({ post }: PostViewProps) {
 
   return (
     <>
-      <ClientSeoMetadata meta={seoMeta} />
+      {hasChangedLanguage && <ClientSeoMetadata meta={seoMeta} />}
       {portalTarget && createPortal(
         <div className="article-floating-actions">
           <div
@@ -752,19 +769,29 @@ function PostView({ post }: PostViewProps) {
         />
         </article>
       </m3e-theme>
-      <FloatingAudioPlayer
-        expanded={isAudioExpandedVisible}
-        key={narrationKey}
-        lang={lang}
-        onActiveWordChange={handleActiveNarrationWord}
-        onExpandedChange={handleAudioExpandedChange}
-        onPlayingChange={handleAudioPlayingChange}
-        showLauncher={false}
-        tracks={narrationTracks}
-      />
+      {hasNarration && (AudioPlayer || isAudioExpandedVisible) && (
+        <section
+          aria-hidden={!isAudioExpandedVisible}
+          aria-label="Article narration"
+          className={`floating-audio-player ${isAudioExpandedVisible ? 'is-expanded' : 'is-collapsed'}`}
+          inert={!isAudioExpandedVisible}
+        >
+          {AudioPlayer ? (
+            <AudioPlayer
+              expanded={isAudioExpandedVisible}
+              key={narrationKey}
+              lang={lang}
+              onActiveWordChange={handleActiveNarrationWord}
+              onExpandedChange={handleAudioExpandedChange}
+              onPlayingChange={handleAudioPlayingChange}
+              tracks={narrationTracks}
+            />
+          ) : <NarrationLoading lang={lang} onClose={handleCloseAudio} />}
+        </section>
+      )}
     </>
   );
 }
 
-export default memo(PostView);
+export default memo(ArticlePage);
 

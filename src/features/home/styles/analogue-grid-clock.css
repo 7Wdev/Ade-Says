@@ -113,7 +113,7 @@
   opacity: 0.22;
 }
 
-.analogue-clock-face.is-rebasing .analogue-clock-hand {
+.analogue-grid-clock-time.is-rebasing .analogue-clock-hand {
   transition: none !important;
 }
 

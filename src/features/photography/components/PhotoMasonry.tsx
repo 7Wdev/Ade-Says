@@ -1,7 +1,9 @@
 import {
   memo,
   useCallback,
+  useEffect,
   useMemo,
+  useRef,
   useState,
   type CSSProperties,
 } from 'react';
@@ -15,6 +17,7 @@ import {
   type MasonryItem,
   type VirtualMasonryItem,
 } from '../lib/gallery-layout';
+import { observeGalleryThumbnail } from '../lib/gallery-thumbnail-loading';
 import {
   useColumnMotionFreeze,
   useElementMetrics,
@@ -28,6 +31,7 @@ const VIRTUAL_OVERSCAN_VIEWPORT_MULTIPLIER = 1.35;
 
 type GalleryTileStyle = CSSProperties & Record<`--${string}`, string | number>;
 type GalleryColumnStyle = CSSProperties & Record<`--${string}`, string | number>;
+type OpenPhoto = (photo: PhotoAsset, tile: HTMLButtonElement) => void;
 
 const GallerySkeleton = memo(function GallerySkeleton() {
   return (
@@ -45,7 +49,7 @@ const GallerySkeleton = memo(function GallerySkeleton() {
 
 interface PhotoTileProps {
   readonly item: MasonryItem;
-  readonly onOpenPhoto: (photo: PhotoAsset) => void;
+  readonly onOpenPhoto: OpenPhoto;
   readonly top: number;
 }
 
@@ -55,8 +59,17 @@ const PhotoTile = memo(function PhotoTile({
   top,
 }: PhotoTileProps) {
   const [loaded, setLoaded] = useState(false);
-  const handleOpen = useCallback(() => onOpenPhoto(item.photo), [item.photo, onOpenPhoto]);
+  const [requestPriority, setRequestPriority] = useState<'high' | 'low' | null>(null);
+  // Tiles mount after the client measures the frame. Older browsers use native lazy loading.
+  const nativeLoading = typeof IntersectionObserver === 'undefined';
+  const imageRef = useRef<HTMLImageElement>(null);
   const handleTileLoaded = useCallback(() => setLoaded(true), []);
+  useEffect(() => {
+    const image = imageRef.current;
+    if (!image || nativeLoading) return;
+
+    return observeGalleryThumbnail(image, (visible) => setRequestPriority(visible ? 'high' : 'low'));
+  }, [nativeLoading]);
   const style = useMemo<GalleryTileStyle>(() => ({
     top,
     left: 0,
@@ -69,7 +82,7 @@ const PhotoTile = memo(function PhotoTile({
     <button
       aria-label={`Open ${item.photo.alt}`}
       className="gallery-photo-shell"
-      onClick={handleOpen}
+      onClick={(event) => onOpenPhoto(item.photo, event.currentTarget)}
       style={style}
       type="button"
     >
@@ -79,12 +92,13 @@ const PhotoTile = memo(function PhotoTile({
           alt={item.photo.alt}
           className="gallery-photo-image"
           decoding="async"
-          fetchPriority={item.index < 8 ? 'high' : 'low'}
+          fetchPriority={requestPriority ?? undefined}
           height={item.photo.thumbHeight}
-          loading="lazy"
+          loading={nativeLoading ? 'lazy' : 'eager'}
           onError={handleTileLoaded}
           onLoad={handleTileLoaded}
-          src={item.photo.thumbSrc}
+          ref={imageRef}
+          src={nativeLoading || requestPriority ? item.photo.thumbSrc : undefined}
           width={item.photo.thumbWidth}
         />
       </span>
@@ -96,7 +110,7 @@ interface PhotoColumnProps {
   readonly column: MasonryColumn;
   readonly durationMs: number;
   readonly motionTime: number;
-  readonly onOpenPhoto: (photo: PhotoAsset) => void;
+  readonly onOpenPhoto: OpenPhoto;
   readonly virtualItems: readonly VirtualMasonryItem[];
 }
 
@@ -138,7 +152,7 @@ const PhotoColumn = memo(function PhotoColumn({
 
 interface PhotoMasonryProps {
   readonly photos: readonly PhotoAsset[];
-  readonly onOpenPhoto: (photo: PhotoAsset) => void;
+  readonly onOpenPhoto: OpenPhoto;
 }
 
 /** Renders the continuously moving, viewport-virtualized photo grid. */
@@ -178,7 +192,7 @@ function PhotoMasonry({ photos, onOpenPhoto }: PhotoMasonryProps) {
   const canvasStyle = useMemo<CSSProperties>(() => ({ height: layout.height }), [layout.height]);
 
   return (
-    <div className="photo-masonry-frame" ref={containerRef}>
+    <div className="photo-masonry-frame" ref={containerRef} tabIndex={-1}>
       {containerMetrics.width > 0 ? (
         <div
           className={`photo-masonry-canvas${scrollMotionFrozen ? ' is-scroll-freeze' : ''}`}

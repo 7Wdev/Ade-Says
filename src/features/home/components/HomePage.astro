@@ -1,5 +1,5 @@
 ---
-import { AnalogueGridClock } from './AnalogueGridClock';
+import AnalogueGridClock from './AnalogueGridClock.astro';
 import DeveloperBioImage from './DeveloperBioImage.astro';
 import ImmersiveGallery from './ImmersiveGallery.astro';
 import { allPostSummaries, pinnedPostSummaries } from '../../../lib/content/post-summaries';
@@ -167,7 +167,7 @@ const pinnedCards = pinnedPostSummaries.map((post, index) => {
     </div>
   </section>
 
-  <AnalogueGridClock client:visible />
+  <AnalogueGridClock />
   <HomeFooter />
 </div>
 

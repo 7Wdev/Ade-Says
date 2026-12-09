@@ -187,7 +187,7 @@ function createImageGalleryStructuredData(catalog: PhotoCatalog) {
 }
 
 function createPostStructuredData(
-  post: PostRecord,
+  post: Pick<PostRecord, "meta">,
   lang: "ar" | "en",
   title: string,
   description: string,
@@ -416,7 +416,7 @@ export function buildPortfolioSeo(defaultImagePath?: string): SeoMetadata {
   };
 }
 
-export function buildPostSeo(post: PostRecord, lang: "ar" | "en"): SeoMetadata {
+export function buildPostSeo(post: Pick<PostRecord, "meta">, lang: "ar" | "en"): SeoMetadata {
   const title =
     lang === "ar" && post.meta.titleAr ? post.meta.titleAr : post.meta.title;
   const description =

@@ -106,38 +106,22 @@ export function applyBookmarkStyles(
 ) {
   normalizeArticleWordIndexes(root);
 
-  const words = root.querySelectorAll<HTMLElement>('[data-article-word-index]');
-
-  for (const word of words) {
-    const wordIndex = getArticleWordIndex(word);
-    const currentState = word.getAttribute('data-bookmark-state');
-
-    if (wordIndex === null) {
-      word.removeAttribute('data-bookmark-state');
-      continue;
-    }
-
-    if (wordIndex === activeIndex) {
-      if (currentState === 'active' || currentState === 'entering') {
-        continue;
-      }
-
-      const nextState = shouldAnimateEntry(wordIndex) ? 'entering' : 'active';
-      setBookmarkWordState(word, nextState, scheduleCleanup);
-
-      if (nextState === 'entering') {
-        scheduleEntryCompletion(word);
-      }
-    } else if (currentState === 'active' || currentState === 'entering' || currentState === 'removing') {
-      if (activeIndex === null) {
-        setBookmarkWordState(word, 'removing', scheduleCleanup);
-      } else {
-        word.removeAttribute('data-bookmark-state');
-      }
+  const activeWord = activeIndex === null ? null : getArticleWord(root, activeIndex);
+  for (const word of root.querySelectorAll<HTMLElement>('.narration-word[data-bookmark-state]')) {
+    if (word === activeWord) continue;
+    if (activeIndex === null) {
+      setBookmarkWordState(word, 'removing', scheduleCleanup);
     } else {
       word.removeAttribute('data-bookmark-state');
     }
   }
+
+  if (!activeWord || activeIndex === null) return;
+  const currentState = activeWord.getAttribute('data-bookmark-state');
+  if (currentState === 'active' || currentState === 'entering') return;
+  const nextState = shouldAnimateEntry(activeIndex) ? 'entering' : 'active';
+  setBookmarkWordState(activeWord, nextState, scheduleCleanup);
+  if (nextState === 'entering') scheduleEntryCompletion(activeWord);
 }
 
 function setNarrationWordClass(word: Element | null, className: string) {
@@ -151,6 +135,13 @@ function getNarrationWord(root: HTMLElement, index: number) {
 }
 
 export function applyNarrationStyles(root: HTMLElement, activeIndex: number | null) {
+  if (activeIndex === null) {
+    for (const word of root.querySelectorAll('.narration-word-active, .narration-word-played')) {
+      setNarrationWordClass(word, 'narration-word');
+    }
+    return;
+  }
+
   const words = root.querySelectorAll('.narration-word');
 
   for (let index = 0; index < words.length; index += 1) {
@@ -162,11 +153,11 @@ export function applyNarrationStyles(root: HTMLElement, activeIndex: number | nu
     }
 
     if (wordIndex === activeIndex) {
-      word.className = 'narration-word narration-word-active';
-    } else if (activeIndex !== null && wordIndex < activeIndex) {
-      word.className = 'narration-word narration-word-played';
+      setNarrationWordClass(word, 'narration-word narration-word-active');
+    } else if (wordIndex < activeIndex) {
+      setNarrationWordClass(word, 'narration-word narration-word-played');
     } else {
-      word.className = 'narration-word';
+      setNarrationWordClass(word, 'narration-word');
     }
   }
 }
