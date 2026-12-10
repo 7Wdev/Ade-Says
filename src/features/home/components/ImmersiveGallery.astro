@@ -86,6 +86,7 @@ const categories: GalleryCategory[] = [
             <h3 class="gallery-panel-title">{category.title}</h3>
           </div>
         </div>
+        <button aria-expanded="false" aria-label={category.title} class="gallery-panel-trigger" type="button"></button>
       </div>
     ))}
   </div>
@@ -93,13 +94,8 @@ const categories: GalleryCategory[] = [
 
 <script>
   import '@m3e/web/shape';
+  import { installTopicGallery } from '../lib/topic-gallery';
 
-  for (const panel of document.querySelectorAll<HTMLElement>('.gallery-panel[data-hover-shape]')) {
-    const shape = panel.querySelector('m3e-shape');
-    const hoverShape = panel.dataset.hoverShape;
-    if (!shape || !hoverShape) continue;
-
-    panel.addEventListener('mouseenter', () => shape.setAttribute('name', hoverShape));
-    panel.addEventListener('mouseleave', () => shape.setAttribute('name', 'square'));
-  }
+  const gallery = document.querySelector<HTMLElement>('.immersive-gallery');
+  if (gallery) installTopicGallery(gallery);
 </script>

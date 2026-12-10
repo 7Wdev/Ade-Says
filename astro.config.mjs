@@ -1,8 +1,21 @@
 import react from '@astrojs/react';
 import { defineConfig, fontProviders } from 'astro/config';
+import { ARTICLE_LANGUAGE_LABELS } from './src/features/article/model/article-languages.ts';
 import { GREETINGS } from './src/features/home/model/greetings.ts';
 
 const arabicGreetingGlyphs = GREETINGS.filter(({ lang }) => lang === 'ar').flatMap(({ text }) => [...text]);
+const robotoFlex = {
+  name: 'Roboto Flex',
+  options: {
+    experimental: {
+      variableAxis: { opsz: [['8', '144']] },
+    },
+  },
+  provider: fontProviders.google(),
+  styles: ['normal'],
+  subsets: ['latin', 'latin-ext'],
+  weights: ['300 1000'],
+};
 
 const materialSymbolGlyphs = [
   'arrow_back',
@@ -40,18 +53,15 @@ export default defineConfig({
   compressHTML: true,
   fonts: [
     {
+      ...robotoFlex,
       cssVariable: '--font-body',
       fallbacks: ['sans-serif'],
-      name: 'Roboto Flex',
-      options: {
-        experimental: {
-          variableAxis: { opsz: [['8', '144']] },
-        },
-      },
-      provider: fontProviders.google(),
-      styles: ['normal'],
-      subsets: ['latin', 'latin-ext'],
-      weights: ['300 1000'],
+    },
+    {
+      ...robotoFlex,
+      cssVariable: '--font-article-body',
+      fallbacks: ['Article Body Fallback', 'sans-serif'],
+      optimizedFallbacks: false,
     },
     {
       cssVariable: '--font-display',
@@ -69,6 +79,20 @@ export default defineConfig({
       provider: fontProviders.google(),
       styles: ['normal'],
       subsets: ['arabic', 'latin'],
+      weights: ['300 800'],
+    },
+    {
+      cssVariable: '--font-arabic-language-label',
+      fallbacks: [],
+      name: 'Noto Sans Arabic',
+      options: {
+        experimental: {
+          glyphs: [...ARTICLE_LANGUAGE_LABELS.ar],
+        },
+      },
+      provider: fontProviders.google(),
+      styles: ['normal'],
+      subsets: ['arabic'],
       weights: ['300 800'],
     },
     {

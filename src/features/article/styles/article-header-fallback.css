@@ -1,0 +1,101 @@
+/* Match the article controls' intrinsic dimensions before M3E upgrades the markup. */
+@media (max-width: 768px) {
+  .navbar-article .navbar-toggle:not(:defined) {
+    display: inline-grid;
+    place-items: center;
+    inline-size: var(--m3e-icon-button-small-container-width, 40px);
+    block-size: var(--m3e-icon-button-small-container-height, 40px);
+    border-radius: var(--md-sys-shape-corner-full);
+    background: var(--app-nav-tonal-container);
+    color: var(--app-nav-on-tonal-container);
+  }
+}
+
+.post-back-link:not(:defined) {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--m3e-button-extra-small-icon-label-space, 0.5rem);
+  block-size: var(--m3e-button-extra-small-container-height, 32px);
+  padding-inline: var(--m3e-button-extra-small-leading-space, 0.75rem)
+    var(--m3e-button-extra-small-trailing-space, 0.75rem);
+  border-radius: var(--md-sys-shape-corner-full);
+  background: var(--md-sys-color-primary);
+  color: var(--md-sys-color-on-primary);
+  font-size: var(--md-sys-typescale-label-large-font-size);
+  font-weight: var(--md-sys-typescale-label-large-font-weight);
+  letter-spacing: var(--md-sys-typescale-label-large-tracking);
+}
+
+.post-back-link:not(:defined) m3e-icon {
+  display: inline-block;
+  inline-size: var(--m3e-button-extra-small-icon-size, 20px);
+}
+
+.lang-switcher:not(:defined) {
+  display: inline-flex;
+  align-items: stretch;
+}
+
+.lang-switcher m3e-button-segment:not(:defined) {
+  display: inline-flex;
+  align-items: center;
+  block-size: var(--m3e-segmented-button-height, 40px);
+  padding-inline: var(--m3e-segmented-button-padding-start, 1rem)
+    var(--m3e-segmented-button-padding-end, 1rem);
+  border: 1px solid var(--m3e-segmented-button-outline-color);
+  color: var(--m3e-segmented-button-unselected-label-text-color);
+  font-size: var(--md-sys-typescale-label-large-font-size);
+  font-weight: var(--md-sys-typescale-label-large-font-weight);
+  letter-spacing: var(--md-sys-typescale-label-large-tracking);
+}
+
+.lang-switcher m3e-button-segment:not(:defined):first-child {
+  border-start-start-radius: var(--md-sys-shape-corner-full);
+  border-end-start-radius: var(--md-sys-shape-corner-full);
+}
+
+.lang-switcher m3e-button-segment:not(:defined):last-child {
+  border-inline-start: 0;
+  border-start-end-radius: var(--md-sys-shape-corner-full);
+  border-end-end-radius: var(--md-sys-shape-corner-full);
+}
+
+.lang-switcher m3e-button-segment:not(:defined)[checked] {
+  padding-inline-start: var(--m3e-segmented-button-with-icon-padding-start, 0.75rem);
+  background: var(--m3e-segmented-button-selected-container-color);
+  color: var(--m3e-segmented-button-selected-label-text-color);
+}
+
+.lang-switcher m3e-button-segment:not(:defined)[checked]::before {
+  content: 'check';
+  inline-size: var(--m3e-segmented-button-icon-size, 18px);
+  margin-inline-end: var(--m3e-segmented-button-spacing, 0.5rem);
+  font: var(--m3e-segmented-button-icon-size, 18px) / 1 var(--font-symbols);
+}
+
+.article-tags:not(:defined) {
+  display: inline-flex;
+  flex-wrap: wrap;
+  vertical-align: middle;
+  gap: var(--m3e-chip-set-spacing, 0.5rem);
+}
+
+.article-tags m3e-chip:not(:defined) {
+  display: inline-flex;
+  align-items: center;
+  block-size: var(--m3e-chip-container-height, 32px);
+  padding-inline: var(--m3e-chip-padding-start, 1rem) var(--m3e-chip-padding-end, 1rem);
+  border-radius: var(--m3e-chip-container-shape, 0.5rem);
+  outline: 1px solid var(--md-sys-color-outline);
+  outline-offset: -1px;
+  color: var(--m3e-chip-label-text-color);
+  font-size: var(--m3e-chip-label-text-font-size);
+  font-weight: var(--m3e-chip-label-text-font-weight);
+  letter-spacing: var(--md-sys-typescale-label-large-tracking);
+  white-space: nowrap;
+}
+
+.article-header-divider:not(:defined) {
+  block-size: var(--m3e-divider-thickness, 1px);
+  background-color: var(--md-sys-color-outline-variant);
+}

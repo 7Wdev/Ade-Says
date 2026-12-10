@@ -105,6 +105,8 @@ Primary navbar links give M3E time to show the selected state and finish its fee
 
 The homepage pixel effect calculates the noise and pointer ripples once per cell, then composites the squares at the canvas resolution. The browser transfers the canvas to a worker when it supports worker WebGL. A failed startup replaces the transferred canvas and starts the same renderer on the main thread. Both paths use the same animation clock, resize logic, and shaders.
 
+The Topics gallery uses the same artwork and M3E shapes for all input methods. Mouse hover keeps the original expansion and shape transitions. Touch activation applies the final size, shape, and image filter immediately and retains the title fade. Buttons expose the expanded state to keyboard and assistive-technology users.
+
 Astro renders the clock's 24 faces with their placeholder hands. The browser controller updates those same elements and the accessible local time. It shares the digit and shortest-path model with the unit tests, updates on second boundaries, and resynchronizes after visibility, focus, or page restoration changes.
 
 Astro renders the decorative cover in the initial article document. Its gradient mask, center crop, and entrance motion live with the cover component. The two migrated articles declare their original Material color tokens in `published-article-palettes.css`. The tokens apply to the reader and menu from the first paint and to the TOC when it opens. New articles use the cover-derived theme.

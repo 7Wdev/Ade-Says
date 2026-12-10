@@ -58,17 +58,19 @@ const navigationItems: Array<{
     <link rel="manifest" href="/manifest.json" />
     <Font
       cssVariable="--font-display"
-      preload={[{ style: section === 'home' || section === 'portfolio' ? 'italic' : 'normal', subset: 'latin', weight: '400 900' }]}
+      preload={[{ style: article || section === 'home' || section === 'portfolio' ? 'italic' : 'normal', subset: 'latin', weight: '400 900' }]}
     />
     <Font
-      cssVariable="--font-body"
+      cssVariable={article ? '--font-article-body' : '--font-body'}
       preload={[{ style: 'normal', subset: 'latin', weight: '300 1000' }]}
     />
     {article && <Font cssVariable="--font-arabic" />}
+    {article && <Font cssVariable="--font-arabic-language-label" />}
     {section === 'home' && <Font cssVariable="--font-arabic-greeting" />}
     {section === 'home' && <Font cssVariable="--font-hebrew" />}
     <MaterialSymbolsFont />
     <SeoMetadata metadata={metadata} />
+    <slot name="preload" />
   </head>
   <body>
     <div class="app-container">

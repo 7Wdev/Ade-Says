@@ -40,7 +40,9 @@ import {
 import { extractArticleTocHeadings } from '../lib/article-toc';
 import { parseBilingualContent } from '../lib/bilingual-content';
 import { copyTextToClipboard } from '../lib/clipboard';
+import { ARTICLE_LANGUAGE_LABELS } from '../model/article-languages';
 import '../styles/article.css';
+import '../styles/article-header-fallback.css';
 
 type ArticlePageProps = {
   readonly post?: PostReaderRecord;
@@ -702,8 +704,8 @@ function ArticlePage({ post }: ArticlePageProps) {
           </NavigationButton>
           <div className="article-toolbar-actions">
             <m3e-segmented-button aria-label="Article language" className="lang-switcher">
-              <m3e-button-segment checked={lang === 'en'} onClick={showEnglish} value="en">EN</m3e-button-segment>
-              <m3e-button-segment checked={lang === 'ar'} className="arabic-text" onClick={showArabic} value="ar">{'\u0639\u0631'}</m3e-button-segment>
+              <m3e-button-segment checked={lang === 'en'} onClick={showEnglish} value="en">{ARTICLE_LANGUAGE_LABELS.en}</m3e-button-segment>
+              <m3e-button-segment checked={lang === 'ar'} className="arabic-text" lang="ar" onClick={showArabic} value="ar">{ARTICLE_LANGUAGE_LABELS.ar}</m3e-button-segment>
             </m3e-segmented-button>
           </div>
         </div>

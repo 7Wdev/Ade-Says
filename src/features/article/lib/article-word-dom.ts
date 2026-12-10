@@ -9,7 +9,30 @@ export type ArticleBookmarkLineMarkerState = {
 
 type ArticleBookmarkWordState = 'active' | 'entering' | 'removing';
 
+type ArticleWordIndexState = {
+  dirty: boolean;
+  observer: MutationObserver;
+};
+
+const wordIndexesByReader = new WeakMap<HTMLElement, ArticleWordIndexState>();
+
+function getWordIndexState(root: HTMLElement) {
+  const existing = wordIndexesByReader.get(root);
+  if (existing) return existing;
+
+  const observer = new MutationObserver(() => { state.dirty = true; });
+  const state = { dirty: true, observer };
+  observer.observe(root, { attributeFilter: ['data-article-word-index'], childList: true, subtree: true });
+  wordIndexesByReader.set(root, state);
+  return state;
+}
+
+/** Assigns bookmark indexes in document order after the rendered words change. */
 export function normalizeArticleWordIndexes(root: HTMLElement) {
+  const state = typeof MutationObserver === 'undefined' ? undefined : getWordIndexState(root);
+  // React can commit a block immediately before a key or pointer handler runs.
+  if (state && state.observer.takeRecords().length === 0 && !state.dirty) return;
+
   const words = root.querySelectorAll<HTMLElement>('.narration-word');
 
   words.forEach((word, index) => {
@@ -19,6 +42,11 @@ export function normalizeArticleWordIndexes(root: HTMLElement) {
       word.setAttribute('data-article-word-index', wordIndex);
     }
   });
+
+  if (state) {
+    state.observer.takeRecords();
+    state.dirty = false;
+  }
 }
 
 export function getArticleWord(root: HTMLElement, wordIndex: number) {

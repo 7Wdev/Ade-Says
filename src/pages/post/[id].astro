@@ -25,6 +25,9 @@ const reader = await buildPostReader(post);
 ---
 
 <SiteLayout articleId={post.meta.id} metadata={metadata} section="blog">
+  {post.meta.thumbnail && (
+    <link as="image" fetchpriority="low" href={post.meta.thumbnail} rel="preload" slot="preload" />
+  )}
   {post.meta.thumbnail && <ArticleCover slot="backdrop" src={post.meta.thumbnail} />}
   <ArticlePage post={reader} client:load />
 </SiteLayout>

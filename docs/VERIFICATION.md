@@ -40,7 +40,9 @@ Playwright interaction tests cover:
 - Compact TOC opening by touch and keyboard, Escape focus restoration, and jumps to sections in both reading directions.
 - Narration code and media deferred until the player opens, collapse during loading, Arabic track selection, keyboard seeking, highlighting during playback, and playback retained when the player collapses.
 - Original palettes, navigation colors, and decorative cover masking in both published articles, with JavaScript enabled and disabled.
+- Each article preloads the same cover URL used by its CSS and transfers it once.
 - Server-rendered article text surviving mobile hydration and keyboard bookmark creation, restoration, and removal.
+- Keyboard word navigation reuses the bookmark indexes and rebuilds them when the rendered article changes.
 - Pixel-for-pixel canvas comparison of the steganography carrier and secret image with their original PNG fallbacks.
 - Shared Tiny Side Quest and back-button computed styles across desktop, mobile, and route boundaries.
 - Cyrillic glyph coverage through the self-hosted italic Playfair variable face.
@@ -49,6 +51,7 @@ Playwright interaction tests cover:
 - Styled invalid routes.
 - Graceful behavior without WebGL, `IntersectionObserver`, or `ResizeObserver`.
 - Local clock startup on visibility, exact hand targets through midnight, and no React requests on the home route.
+- Topics selection, shape changes, and dismissal by touch, mouse, and keyboard.
 
 Third-party OneSignal and Giscus requests are mocked. The browser clock is frozen for visual tests, WebGL canvases are hidden without covering page content, animations are disabled without advancing virtual layouts, and the self-hosted icon font is loaded before capture.
 
@@ -74,7 +77,7 @@ The migration baseline was reconstructed from the committed Vite SPA and measure
 
 | Route | Legacy initial JS | Astro initial JS | Reduction | Required reduction |
 | --- | ---: | ---: | ---: | ---: |
-| Home | 248.2 KiB gzip | 94.8 KiB gzip | 61.8% | 60% |
+| Home | 248.2 KiB gzip | 95.1 KiB gzip | 61.7% | 60% |
 | Blog before search | 237.2 KiB gzip | 92.2 KiB gzip | 61.1% | 60% |
 | Portfolio | 176.0 KiB gzip | 49.2 KiB gzip | 72.0% | 50% |
 
@@ -104,7 +107,7 @@ Bundle gates are deterministic and checked in. Runtime Web Vitals and Lighthouse
 - TBT at or below 200 milliseconds.
 - Lighthouse performance, accessibility, and SEO scores of at least 95 on static routes.
 
-If a performance change alters approved visuals or behavior, parity remains the hard gate. Record the measured tradeoff and retain the parity-safe implementation.
+Compare a performance change with the current production build under the same cold-cache conditions, viewport, and throttling. Measure first paint and readiness for the affected interaction. For work deferred to a click or scroll, time the response from that action as well. Keep the current implementation when a change regresses loading, responsiveness, or visual parity.
 
 The following are medians of three runs per route on the Windows production preview using Lighthouse 13.7.0's simulated mobile profile.
 
@@ -130,6 +133,14 @@ Chromium previously transferred the first article's 197,900-byte English narrati
 Deferring the narration controls reduced the article's statically imported JavaScript from 323,159 to 312,658 bytes gzip, measured by summing the compressed sizes of the initial modules.
 
 Removing the duplicate Markdown from the steganography reader payload reduced its initial HTML from 65,311 to 37,673 bytes gzip. The carrier and secret image together dropped from 683,530 to 343,954 bytes with lossless WebP. The translucent cover keeps PNG because Chromium's decoding paths round some partially transparent pixels differently.
+
+A build-time Markdown experiment was rolled back. On a cold Pixel 7 emulation profile with 4× CPU slowdown, 150 ms network latency, and 1.6 Mbps downstream, median steganography reader readiness improved from 4.87 s to 3.99 s. Switching to Arabic took 617 ms, up from 523 ms. The reader keeps its existing Markdown path to preserve the faster switch.
+
+On that profile, five cold-cache runs per build showed median first paint at 1.20 s before and 1.18 s after reusing the bookmark indexes. Reader readiness was about 4.98 s in both builds. Median largest paint varied from 3.38 s to 3.42 s across the two builds. After the article loaded, a burst of 48 arrow-key events took 129 ms before and 39 ms after. The number of full word scans during that burst fell from 48 to zero.
+
+An early, low-priority request for the existing article cover improved median largest paint from 4.25 s to 3.30 s on the first post and from 3.40 s to 1.98 s on steganography. Five cold runs per variant used the same Pixel 7 emulation and throttling. Reader readiness improved by 14 ms and 73 ms, respectively. First paint moved by −8 ms and +40 ms, with overlapping run times, and median layout shift held at 0.133 and 0.086. The cover retained its original format, crop, mask, and single request.
+
+At 4× CPU slowdown in Pixel 7 emulation, tapping Economics, Art / Design, or Photography previously produced 27–30 intermediate card sizes. Each tap now reaches the final size in one step. The settled Economics captures had the same dimensions, with 0.14% of pixels differing by more than eight levels per channel. iPhone WebKit emulation now expands on tap and reaches the same final height and shape as Android emulation.
 
 ## Deployment boundary
 

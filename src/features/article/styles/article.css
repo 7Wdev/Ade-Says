@@ -2,6 +2,30 @@
    Article / Post View - Material 3 Themed
    =================================================================== */
 
+/* Match the average advance width of Roboto Flex at article reading sizes. */
+@font-face {
+  font-family: "Article Body Fallback";
+  src: local("Arial");
+  size-adjust: 98.5%;
+  ascent-override: 94.19%;
+  descent-override: 24.78%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: "Article Body Fallback";
+  src: local("Arial Bold");
+  font-weight: 600 1000;
+  size-adjust: 98.5%;
+  ascent-override: 94.19%;
+  descent-override: 24.78%;
+  line-gap-override: 0%;
+}
+
+:root[data-article-id] {
+  --md-sys-typescale-body-font: var(--font-article-body);
+}
+
 .article-dynamic-theme,
 .article-toc-theme-portal m3e-theme {
   color-scheme: dark;
@@ -301,6 +325,10 @@
 .lang-switcher m3e-button-segment,
 .arabic-text {
   font-style: normal !important;
+}
+
+.lang-switcher m3e-button-segment[lang="ar"] {
+  font-family: var(--font-arabic-language-label), var(--md-sys-typescale-arabic-font) !important;
 }
 
 /* Article content typography system */

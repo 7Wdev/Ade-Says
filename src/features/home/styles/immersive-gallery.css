@@ -91,12 +91,31 @@
   transition: inset var(--md-sys-motion-spring-default-spatial);
 }
 
-.gallery-panel:hover {
+.gallery-panel-trigger {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: inherit;
+  background: transparent;
+  cursor: inherit;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.gallery-panel-trigger:focus-visible {
+  outline: 2px solid var(--panel-color);
+  outline-offset: -3px;
+}
+
+.gallery-panel[data-expanded] {
   flex: 6;
   box-shadow: none;
 }
 
-.gallery-panel:hover .gallery-panel-shape {
+.gallery-panel[data-expanded] .gallery-panel-shape {
   inset: -1px;
 }
 
@@ -109,7 +128,7 @@
   display: block;
 }
 
-.gallery-panel:hover .gallery-img {
+.gallery-panel[data-expanded] .gallery-img {
   transform: scale(1.05);
   filter: saturate(1.2) brightness(0.95) contrast(1.05);
 }
@@ -151,7 +170,7 @@
   white-space: nowrap;
 }
 
-.gallery-panel:hover .gallery-panel-title-vertical {
+.gallery-panel[data-expanded] .gallery-panel-title-vertical {
   opacity: 0;
   transform: translateX(-50%) rotate(180deg) translateY(-20px);
 }
@@ -169,7 +188,7 @@
   transition: opacity 0.5s ease, transform 0.5s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
-.gallery-panel:hover .gallery-panel-title-wrapper {
+.gallery-panel[data-expanded] .gallery-panel-title-wrapper {
   opacity: 1;
   transform: translateX(0);
   transition-delay: 0.1s;
@@ -219,7 +238,7 @@
     rotate: 0deg;
     letter-spacing: 4px;
   }
-  .gallery-panel:hover .gallery-panel-title-vertical {
+  .gallery-panel[data-expanded] .gallery-panel-title-vertical {
     transform: translateY(50%) translateX(-20px);
   }
   .gallery-panel-title-wrapper {
@@ -229,7 +248,7 @@
     transform: translateY(50%) translateX(-30px);
     align-items: flex-start;
   }
-  .gallery-panel:hover .gallery-panel-title-wrapper {
+  .gallery-panel[data-expanded] .gallery-panel-title-wrapper {
     transform: translateY(50%) translateX(0);
   }
   .gallery-panel-title {
@@ -240,8 +259,18 @@
   }
 }
 
+/* Keep the full paint and layout effects out of touch transitions. */
+.immersive-gallery[data-touch] :is(.gallery-panel, .gallery-panel-shape, .gallery-img) {
+  transition: none;
+}
+
+.immersive-gallery[data-touch] .gallery-panel-shape {
+  --m3e-shape-transition: none;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .gallery-panel-shape {
+    --m3e-shape-transition: none;
     transition: none;
   }
 }
