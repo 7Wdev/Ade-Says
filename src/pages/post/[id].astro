@@ -31,3 +31,14 @@ const reader = await buildPostReader(post);
   {post.meta.thumbnail && <ArticleCover slot="backdrop" src={post.meta.thumbnail} />}
   <ArticlePage post={reader} client:load />
 </SiteLayout>
+
+<script>
+  import { prefetch } from 'astro:prefetch';
+  import { installArticleReturn } from '../../components/navigation/article-return';
+
+  installArticleReturn();
+  const backLink = document.querySelector('.post-back-link');
+  const prefetchArchive = () => prefetch(new URL('/blog', location.href).href);
+  backLink?.addEventListener('pointerenter', prefetchArchive, { passive: true, once: true });
+  backLink?.addEventListener('focusin', prefetchArchive, { once: true });
+</script>

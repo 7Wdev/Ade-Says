@@ -9,7 +9,7 @@ The codebase follows four constraints, in priority order:
 3. Keep route-specific code and styles isolated from unrelated pages.
 4. Make ownership, naming, and generated boundaries obvious to future maintainers.
 
-Astro owns routing, document composition, metadata, and build-time content work. React owns only stateful interfaces that benefit from component lifecycle or coordinated browser APIs. There is no client router and no view-transition layer.
+Astro owns routing, document composition, metadata, and build-time content work. React owns only stateful interfaces that benefit from component lifecycle or coordinated browser APIs. Pages use native document navigation with an optional browser-rendered crossfade.
 
 ## Source layout
 
@@ -91,9 +91,9 @@ Giscus maps discussions by pathname. Browser tests replace both services with de
 
 `src/styles/` contains the design tokens, base styles, navigation shell, shared page layout, and motion preferences. The home and archive load the shared editorial card styles alongside their own stylesheets. The article loading styles live with the component that renders that state. Existing selectors and breakpoint values preserve the reviewed appearance.
 
-Typography is self-hosted through Astro's Fonts API. Roboto Flex uses the original `opsz` range so the browser applies the same optical sizing and line wrapping as the legacy site. Playfair Display includes the Cyrillic face for the Russian greeting. Unicode ranges constrain when browsers request that file. `MaterialSymbolsFont.astro` adapts Astro's subset to the family name used inside M3E Shadow DOM. Preloads target the above-fold variants.
+Typography is self-hosted through Astro's Fonts API. Roboto Flex uses the original `opsz` range so the browser applies the same optical sizing and line wrapping as the legacy site. The article fallback matches average text advances more closely while Roboto Flex loads. Playfair Display includes the Cyrillic face for the Russian greeting. `MaterialSymbolsFont.astro` adapts Astro's subset to the family name used inside M3E Shadow DOM.
 
-The shared layout serves a small WebP favicon and a PNG Apple touch icon generated from the existing portrait. The homepage requests the glyphs used by the Arabic greeting through Astro's Google font provider. The greeting model supplies the text for both the component and the subset. Articles keep the full Arabic font for their prose. The Hebrew font is available on home for the greeting.
+The shared layout serves a small WebP favicon and a PNG Apple touch icon generated from the existing portrait. Home preloads its opening typefaces and renders the hidden greeting measurements in the initial HTML, which starts loading the other language faces before they rotate onscreen. The greeting model supplies the text for both the component and the Arabic subset. The article language switch uses a separate two-letter subset and the full Arabic font loads when needed for prose.
 
 M3E components are registered by the smallest route owner that needs them. Blog search and the article reader load the indicator for their pending states. Gallery details load the indicator when a photo opens.
 
@@ -101,13 +101,13 @@ The portrait uses the same silhouette for the photo's SVG clip and the silk canv
 
 Photography catalog media has its own rounded clip and stacking context. It contains the center-cropped photo and its texture, so zooming or blending stays inside the frame while the card's focus ring remains outside it.
 
-Primary navbar links give M3E time to show the selected state and finish its feedback before normal document navigation. Reduced motion skips the wait, and a page restored by browser Back recovers the selection originally rendered for that URL.
+Primary navbar links prefetch on intent and give M3E time to finish selection feedback. Visible article cards warm their destination documents. Browser Back restores the previous position, and the reader's Back to Blog action reuses the archive entry when available. The archive stores a scroll offset for browsers that need to rebuild the previous document. Reduced motion uses immediate native navigation.
 
 The homepage pixel effect calculates the noise and pointer ripples once per cell, then composites the squares at the canvas resolution. The browser transfers the canvas to a worker when it supports worker WebGL. A failed startup replaces the transferred canvas and starts the same renderer on the main thread. Both paths use the same animation clock, resize logic, and shaders.
 
-The Topics gallery uses the same artwork and M3E shapes for all input methods. Mouse hover keeps the original expansion and shape transitions. Touch activation applies the final size, shape, and image filter immediately and retains the title fade. Buttons expose the expanded state to keyboard and assistive-technology users.
+The Topics gallery uses the same artwork and M3E shapes for all input methods. Touch keeps the size, silhouette, crop, and label motion. It blends two fixed image grades using opacity, avoiding animated filter values. Buttons expose the expanded state to keyboard and assistive-technology users.
 
-Astro renders the clock's 24 faces with their placeholder hands. The browser controller updates those same elements and the accessible local time. It shares the digit and shortest-path model with the unit tests, updates on second boundaries, and resynchronizes after visibility, focus, or page restoration changes.
+Astro renders the clock's 24 faces with their placeholder hands. Home warms below-the-fold images and the clock and portrait modules after load. The clock and portrait effects start when visible. The clock controller updates the same elements and the accessible local time. It shares the digit and shortest-path model with the unit tests, updates on second boundaries, and resynchronizes after visibility, focus, or page restoration changes.
 
 Astro renders the decorative cover in the initial article document. Its gradient mask, center crop, and entrance motion live with the cover component. The two migrated articles declare their original Material color tokens in `published-article-palettes.css`. The tokens apply to the reader and menu from the first paint and to the TOC when it opens. New articles use the cover-derived theme.
 

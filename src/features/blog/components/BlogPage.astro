@@ -1,5 +1,6 @@
 ---
 import ArchiveNotificationButton from '../../../components/notifications/ArchiveNotificationButton.astro';
+import EditorialArticleMetadata from '../../../components/editorial/EditorialArticleMetadata.astro';
 import { allPostSummaries } from '../../../lib/content/post-summaries';
 import BlogSearch from './BlogSearch.astro';
 import '../../../components/editorial/editorial-card.css';
@@ -47,6 +48,7 @@ const EDITORIAL_COLORS = [
       return (
         <a
           class={`blog-result-card ${colorClass}`}
+          data-astro-prefetch="viewport"
           data-post-id={post.meta.id}
           href={`/post/${post.meta.id}`}
         >
@@ -62,20 +64,11 @@ const EDITORIAL_COLORS = [
           )}
           <div class="post-card-content">
             {post.meta.pinned
-              ? <m3e-badge class="pinned-badge" size="large">Pinned</m3e-badge>
+              ? <span class="pinned-badge">Pinned</span>
               : <span class="card-cat">Blog</span>}
             <h2>{post.meta.title}</h2>
             <p>{post.meta.excerpt}</p>
-            <m3e-chip-set aria-label="Article metadata" class="article-card-meta">
-              <m3e-chip class="article-card-meta-pill" variant="elevated">
-                <m3e-icon aria-hidden="true" filled name={post.isListenable ? 'headphones' : 'description'} slot="icon" variant="rounded" />
-                {post.isListenable ? 'Listenable' : 'Read only'}
-              </m3e-chip>
-              <m3e-chip class="article-card-meta-pill" variant="elevated">
-                <m3e-icon aria-hidden="true" filled name="layers" slot="icon" variant="rounded" />
-                {post.pageCount} {post.pageCount === 1 ? 'page' : 'pages'}
-              </m3e-chip>
-            </m3e-chip-set>
+            <EditorialArticleMetadata isListenable={post.isListenable} pageCount={post.pageCount} />
           </div>
           <div class="card-footer">
             <span>{post.meta.date}</span>
@@ -93,9 +86,11 @@ const EDITORIAL_COLORS = [
 </section>
 
 <script>
-  import '@m3e/web/badge';
-  import '@m3e/web/chips';
   import '@m3e/web/toolbar';
+  import { installArchiveHistory } from '../lib/archive-history';
+
+  const archive = document.querySelector<HTMLElement>('.blog-page');
+  if (archive) installArchiveHistory(archive);
 </script>
 
 <style>

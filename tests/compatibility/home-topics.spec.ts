@@ -11,13 +11,15 @@ test('Topics preserves shape and selection for touch, mouse, and keyboard', asyn
   await expect(economics).toHaveAttribute('aria-expanded', 'false');
 
   if (testInfo.project.use.hasTouch) {
+    const initialHeight = await panel.evaluate((element) => element.clientHeight);
     await economics.tap();
-    await expect(gallery).toHaveAttribute('data-touch');
-    await expect(panel).toHaveCSS('transition-property', 'none');
-    await expect(shape).toHaveCSS('--m3e-shape-transition', 'none');
-    await expect(panel.locator('.gallery-img')).toHaveCSS('transition-property', 'none');
+    await expect(panel).toHaveCSS('transition-property', /flex/);
+    await expect(shape).toHaveCSS('transition-property', /inset/);
+    await expect(panel.locator('.gallery-img')).toHaveCSS('transition-property', 'transform');
+    await expect(panel.locator('.gallery-image-color')).toHaveCSS('transition-property', /opacity/);
     await expect(economics).toHaveAttribute('aria-expanded', 'true');
     await expect(shape).toHaveAttribute('name', 'pixel-triangle');
+    await expect.poll(() => panel.evaluate((element) => element.clientHeight)).toBeGreaterThan(initialHeight);
     await expect(panel).toHaveCSS('flex-grow', '6');
     await design.tap();
     await expect(design).toHaveAttribute('aria-expanded', 'true');

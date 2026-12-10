@@ -17,7 +17,7 @@ test('the local clock updates its accessible time and hand positions across midn
 
   const clock = page.locator('.analogue-grid-clock-time');
   await expect(clock.locator('.clock-accessible-time')).toHaveText('Loading your local time');
-  expect(clockRequests).toEqual([]);
+  await expect.poll(() => clockRequests).toEqual([expect.stringMatching(/\/_astro\/analogue-clock\..+\.js$/)]);
   await clock.scrollIntoViewIfNeeded();
   await expect(clock.locator('.clock-accessible-time')).toContainText('23:59');
   expect(clockRequests).toEqual([expect.stringMatching(/\/_astro\/analogue-clock\..+\.js$/)]);

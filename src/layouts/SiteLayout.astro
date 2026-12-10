@@ -7,6 +7,7 @@ import type { SeoMetadata as SeoMetadataContract } from '../lib/seo/seo-metadata
 import '../styles/tokens.css';
 import '../styles/base.css';
 import '../styles/motion.css';
+import '../styles/page-transitions.css';
 import '../styles/page-layout.css';
 import '../styles/navigation.css';
 import '../styles/shell.css';
@@ -27,6 +28,7 @@ const {
   section,
 } = Astro.props;
 const article = metadata.type === 'article';
+const home = section === 'home';
 const favicon = await getImage({ src: portrait, width: 48, format: 'webp' });
 const touchIcon = await getImage({ src: portrait, width: 180, format: 'png' });
 const navigationItems: Array<{
@@ -58,7 +60,7 @@ const navigationItems: Array<{
     <link rel="manifest" href="/manifest.json" />
     <Font
       cssVariable="--font-display"
-      preload={[{ style: article || section === 'home' || section === 'portfolio' ? 'italic' : 'normal', subset: 'latin', weight: '400 900' }]}
+      preload={[{ style: article || home || section === 'portfolio' ? 'italic' : 'normal', subset: 'latin', weight: '400 900' }]}
     />
     <Font
       cssVariable={article ? '--font-article-body' : '--font-body'}
@@ -66,8 +68,8 @@ const navigationItems: Array<{
     />
     {article && <Font cssVariable="--font-arabic" />}
     {article && <Font cssVariable="--font-arabic-language-label" />}
-    {section === 'home' && <Font cssVariable="--font-arabic-greeting" />}
-    {section === 'home' && <Font cssVariable="--font-hebrew" />}
+    {home && <Font cssVariable="--font-arabic-greeting" />}
+    {home && <Font cssVariable="--font-hebrew" />}
     <MaterialSymbolsFont />
     <SeoMetadata metadata={metadata} />
     <slot name="preload" />
@@ -240,7 +242,6 @@ const navigationItems: Array<{
         }
       });
 
-      window.history.scrollRestoration = 'manual';
     </script>
   </body>
 </html>

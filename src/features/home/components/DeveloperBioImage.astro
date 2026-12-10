@@ -35,10 +35,12 @@ const portraitImage = {
 </div>
 
 <script>
+  import { connectVisibleHomeEffect } from '../lib/visible-home-effect';
+
   const canvas = document.querySelector<HTMLCanvasElement>('[data-portrait-silk]');
-  if (canvas) {
-    const start = async () => {
-      const { mountSilkBackground } = await import('../lib/silk-background');
+  const portrait = canvas?.closest('.developer-bio-image');
+  if (canvas && portrait) {
+    connectVisibleHomeEffect(portrait, () => import('../lib/silk-background'), ({ mountSilkBackground }) => {
       const cleanup = mountSilkBackground(canvas, {
         color: '#34A853',
         noiseIntensity: 0.7,
@@ -51,18 +53,6 @@ const portraitImage = {
           if (!event.persisted) cleanup();
         });
       }
-    };
-
-    if (typeof IntersectionObserver === 'undefined') {
-      void start();
-    } else {
-      const observer = new IntersectionObserver(([entry]) => {
-        if (!entry.isIntersecting) return;
-        observer.disconnect();
-        void start();
-      });
-      const portrait = canvas.closest('.developer-bio-image');
-      if (portrait) observer.observe(portrait);
-    }
+    });
   }
 </script>

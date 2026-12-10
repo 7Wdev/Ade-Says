@@ -21,7 +21,6 @@ export function installTopicGallery(gallery: HTMLElement) {
     let lastPointerType = '';
     panel.addEventListener('pointerenter', (event) => {
       if (event.pointerType !== 'mouse' || touchInput.matches) return;
-      gallery.removeAttribute('data-touch');
       select(panel);
     });
     panel.addEventListener('pointerleave', (event) => {
@@ -34,7 +33,6 @@ export function installTopicGallery(gallery: HTMLElement) {
       lastPointerType = '';
       const usesTouch = pointerType === 'touch' || pointerType === 'pen' || touchInput.matches;
       if (!usesTouch && pointerType === 'mouse' && event.detail > 0) return;
-      if (usesTouch) gallery.setAttribute('data-touch', '');
       select(activePanel === panel ? null : panel);
     });
   }

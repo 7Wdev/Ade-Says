@@ -1,0 +1,19 @@
+---
+interface Props {
+  isListenable: boolean;
+  pageCount: number;
+}
+
+const { isListenable, pageCount } = Astro.props;
+---
+
+<div aria-label="Article metadata" class="article-card-meta" role="group">
+  <span class="article-card-meta-pill">
+    <span aria-hidden="true" class="material-symbols-rounded">{isListenable ? 'headphones' : 'description'}</span>
+    <span>{isListenable ? 'Listenable' : 'Read only'}</span>
+  </span>
+  <span class="article-card-meta-pill">
+    <span aria-hidden="true" class="material-symbols-rounded">layers</span>
+    <span>{pageCount} {pageCount === 1 ? 'page' : 'pages'}</span>
+  </span>
+</div>

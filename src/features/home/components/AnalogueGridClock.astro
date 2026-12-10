@@ -31,23 +31,13 @@ import '../styles/analogue-grid-clock.css';
 </section>
 
 <script>
+  import { connectVisibleHomeEffect } from '../lib/visible-home-effect';
+
   const section = document.querySelector('.home-clock-section');
   const clock = section?.querySelector('time');
   if (section && clock) {
-    const start = async () => {
-      const { connectAnalogueClock } = await import('../lib/analogue-clock');
+    connectVisibleHomeEffect(section, () => import('../lib/analogue-clock'), ({ connectAnalogueClock }) => {
       connectAnalogueClock(clock);
-    };
-
-    if (typeof IntersectionObserver === 'undefined') {
-      void start();
-    } else {
-      const observer = new IntersectionObserver((entries) => {
-        if (!entries.some((entry) => entry.isIntersecting)) return;
-        observer.disconnect();
-        void start();
-      });
-      observer.observe(section);
-    }
+    });
   }
 </script>

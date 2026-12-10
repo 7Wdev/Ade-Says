@@ -50,8 +50,10 @@ Playwright interaction tests cover:
 - Square, centered photography cover crops with pixel checks at rounded corners, including the zoomed focus state in desktop and iPhone WebKit.
 - Styled invalid routes.
 - Graceful behavior without WebGL, `IntersectionObserver`, or `ResizeObserver`.
-- Local clock startup on visibility, exact hand targets through midnight, and no React requests on the home route.
-- Topics selection, shape changes, and dismissal by touch, mouse, and keyboard.
+- Home artwork and below-the-fold modules warm without scrolling. The clock initializes on visibility, keeps exact hand targets through midnight, and runs without React.
+- Topics expand and change shape on touch and mouse input. Keyboard activation and dismissal remain available.
+- The archive's position is restored when returning from an article, including with reduced motion.
+- Article header geometry is stable before M3E upgrades. The language switch downloads the full Arabic face only when the reader needs it.
 
 Third-party OneSignal and Giscus requests are mocked. The browser clock is frozen for visual tests, WebGL canvases are hidden without covering page content, animations are disabled without advancing virtual layouts, and the self-hosted icon font is loaded before capture.
 
@@ -77,13 +79,13 @@ The migration baseline was reconstructed from the committed Vite SPA and measure
 
 | Route | Legacy initial JS | Astro initial JS | Reduction | Required reduction |
 | --- | ---: | ---: | ---: | ---: |
-| Home | 248.2 KiB gzip | 95.1 KiB gzip | 61.7% | 60% |
-| Blog before search | 237.2 KiB gzip | 92.2 KiB gzip | 61.1% | 60% |
-| Portfolio | 176.0 KiB gzip | 49.2 KiB gzip | 72.0% | 50% |
+| Home | 248.2 KiB gzip | 96.7 KiB gzip | 61.0% | 60% |
+| Blog before search | 237.2 KiB gzip | 93.9 KiB gzip | 60.4% | 60% |
+| Portfolio | 176.0 KiB gzip | 50.4 KiB gzip | 71.4% | 50% |
 
 `npm run check:bundle` rejects home dependencies on OneSignal, Giscus, the search endpoint, KaTeX, TikZ, article bodies, and photography catalog data. It also checks the home, blog, and portfolio HTML and stylesheets for article and gallery detail selectors.
 
-Rendering the clock in Astro removed its React island and reduced the compressed home document from 10.3 to 8.0 KiB. When the clock becomes visible, the route requests a 1.5 KiB gzip controller instead of the React renderer, which alone was about 63 KiB gzip. The small visibility script is included in the initial JavaScript budget.
+Rendering the clock in Astro removed its React island and reduced the compressed home document from 10.3 to 8.1 KiB. The route warms a 1.5 KiB gzip controller after load and runs it when the clock becomes visible. The old React renderer alone was about 63 KiB gzip. The small visibility script is included in the initial JavaScript budget.
 
 ## Static output inspection
 
@@ -109,7 +111,7 @@ Bundle gates are deterministic and checked in. Runtime Web Vitals and Lighthouse
 
 Compare a performance change with the current production build under the same cold-cache conditions, viewport, and throttling. Measure first paint and readiness for the affected interaction. For work deferred to a click or scroll, time the response from that action as well. Keep the current implementation when a change regresses loading, responsiveness, or visual parity.
 
-The following are medians of three runs per route on the Windows production preview using Lighthouse 13.7.0's simulated mobile profile.
+The following are medians of three runs per route on the Windows production preview using Lighthouse 13.7.0's simulated mobile profile before the homepage warm-up change.
 
 | Route | LCP | TBT | CLS | Performance | Accessibility | SEO |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -117,6 +119,8 @@ The following are medians of three runs per route on the Windows production prev
 | Blog | 1.60 s | 9 ms | 0 | 99 | 100 | 100 |
 | Photography | 1.61 s | 18 ms | 0 | 99 | 100 | 100 |
 | Portfolio | 2.41 s | 6 ms | 0 | 97 | 100 | 100 |
+
+The current homepage warm-up had a median LCP of 4.82 s, CLS of 0, and TBT of 132 ms in the simulated profile. In three separate runs with DevTools mobile throttling applied to Chrome, its median LCP was 2.33 s, CLS below 0.001, and TBT 178 ms. The homepage scored 81 in simulation and 93 with throttling applied, so the performance score target remains open. Accessibility and SEO scored 100 in both profiles. Blog, Photography, and Portfolio passed their simulated gates in the updated navigation build.
 
 The previous homepage renderer measured 3.91 s median LCP and 1,036 ms median TBT on the same machine. Repeated desktop-hosted mobile runs can select different LCP elements. A run before subsetting the Arabic greeting font reached 5.87 s when Lighthouse selected the homepage subtitle. After subsetting, the three runs ranged from 1.58 to 1.59 s. Prioritizing the blog's first cover also reduced its median from 2.53 s to 1.60 s.
 
@@ -140,7 +144,9 @@ On that profile, five cold-cache runs per build showed median first paint at 1.2
 
 An early, low-priority request for the existing article cover improved median largest paint from 4.25 s to 3.30 s on the first post and from 3.40 s to 1.98 s on steganography. Five cold runs per variant used the same Pixel 7 emulation and throttling. Reader readiness improved by 14 ms and 73 ms, respectively. First paint moved by −8 ms and +40 ms, with overlapping run times, and median layout shift held at 0.133 and 0.086. The cover retained its original format, crop, mask, and single request.
 
-At 4× CPU slowdown in Pixel 7 emulation, tapping Economics, Art / Design, or Photography previously produced 27–30 intermediate card sizes. Each tap now reaches the final size in one step. The settled Economics captures had the same dimensions, with 0.14% of pixels differing by more than eight levels per channel. iPhone WebKit emulation now expands on tap and reaches the same final height and shape as Android emulation.
+The article controls now reserve their final dimensions before M3E upgrades, the body font has a closer fallback, and the Arabic toggle uses a 3,624-byte subset instead of the 166,152-byte prose font. In three cold runs per build on the same profile, median layout shift fell from 0.133 to 0.041 for the first post and from 0.086 to 0.034 for steganography. The bookmark index was ready in 4.77 s and 4.77 s, down from 5.32 s and 4.98 s. Largest paint changed from 3.29 s to 3.36 s on the first post and from 2.00 s to 1.89 s on steganography.
+
+Touch retains the Topics card's full expansion, silhouette, crop, and title animation. It blends fixed color grades instead of interpolating filter values. In a 4× CPU-throttled Pixel 7 sample, all three updated card interactions stayed within one refresh interval at the 95th percentile. The settled Economics capture differed from the previous animated version by more than eight levels per channel on 0.12% of pixels. This sample is an emulator check of motion and settled appearance.
 
 ## Deployment boundary
 

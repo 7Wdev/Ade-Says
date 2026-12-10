@@ -133,6 +133,10 @@
   filter: saturate(1.2) brightness(0.95) contrast(1.05);
 }
 
+.gallery-image-color {
+  display: none;
+}
+
 .gallery-image-scrim {
   position: absolute;
   inset: 0;
@@ -259,13 +263,34 @@
   }
 }
 
-/* Keep the full paint and layout effects out of touch transitions. */
-.immersive-gallery[data-touch] :is(.gallery-panel, .gallery-panel-shape, .gallery-img) {
-  transition: none;
-}
+/* Blend two fixed color grades on touch while the card, crop and silhouette animate. */
+@media (hover: none) and (pointer: coarse) {
+  .gallery-panel {
+    contain: layout paint;
+  }
 
-.immersive-gallery[data-touch] .gallery-panel-shape {
-  --m3e-shape-transition: none;
+  .gallery-panel .gallery-img,
+  .gallery-panel[data-expanded] .gallery-img {
+    transition: transform 0.8s cubic-bezier(0.2, 0.8, 0.2, 1);
+    filter: saturate(0.3) brightness(0.4) contrast(1.1);
+  }
+
+  .gallery-image-color {
+    position: absolute;
+    inset: 0;
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    opacity: 0;
+    filter: saturate(1.2) brightness(0.95) contrast(1.05);
+    transition: opacity 0.8s ease, transform 0.8s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+
+  .gallery-panel[data-expanded] .gallery-image-color {
+    opacity: 1;
+    transform: scale(1.05);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

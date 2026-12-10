@@ -73,10 +73,11 @@ const categories: GalleryCategory[] = [
             alt={category.title}
             class="gallery-img"
             decoding="async"
-            fetchpriority={index === 0 ? 'high' : undefined}
-            loading={index === 0 ? 'eager' : 'lazy'}
+            fetchpriority="low"
+            loading="lazy"
             src={category.src}
           />
+          <img alt="" aria-hidden="true" class="gallery-image-color" decoding="async" fetchpriority="low" loading="lazy" src={category.src} />
           <span aria-hidden="true" class="gallery-image-scrim"></span>
         </m3e-shape>
         <div class="gallery-panel-overlay">

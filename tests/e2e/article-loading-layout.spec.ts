@@ -1,49 +1,50 @@
 import { expect, test } from '@playwright/test';
 import { mockThirdParties } from '../helpers/browser-fixtures';
 
-test('the mobile article header reserves its space before M3E upgrades', async ({ page }) => {
+test('the mobile article header reserves its space before M3E upgrades', async ({ browser, page, baseURL }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await mockThirdParties(page);
 
-  let resumeModules!: () => void;
-  const moduleGate = new Promise<void>((resolve) => { resumeModules = resolve; });
-  await page.route('**/_astro/*.js', async (route) => {
-    await moduleGate;
-    await route.continue();
-  });
-
-  const readLayout = () => page.locator('.post-view').evaluate((article) => {
-    const selectors = ['.article-toolbar', '.article-title', '.article-tags', '.article-header-divider', '.article-content'];
+  const readLayout = (target: typeof page) => target.locator('.post-view').evaluate((article) => {
+    const selectors = ['.article-toolbar', '.article-title', '.article-tags', '.article-header-divider', '.article-reading-layout'];
     return selectors.map((selector) => {
       const { top, height } = article.querySelector(selector)!.getBoundingClientRect();
       return { height, top };
     });
   });
 
+  const staticContext = await browser.newContext({
+    baseURL,
+    javaScriptEnabled: false,
+    viewport: { width: 390, height: 844 },
+    reducedMotion: 'reduce',
+    colorScheme: 'dark',
+  });
   try {
-    await page.goto('/post/02-steganography', { waitUntil: 'commit' });
-    await expect(page.locator('m3e-chip:not(:defined)')).toHaveCount(4);
-    await page.evaluate(async () => { await document.fonts.ready; });
-    const initialLayout = await readLayout();
+    const staticPage = await staticContext.newPage();
+    await staticPage.goto('/post/02-steganography');
+    await expect(staticPage.locator('m3e-chip:not(:defined)')).toHaveCount(4);
+    await expect.poll(() => staticPage.evaluate(() => document.fonts.status)).toBe('loaded');
+    const initialLayout = await readLayout(staticPage);
 
-    resumeModules();
+    await page.goto('/post/02-steganography');
     await expect(page.locator('.article-toc-rail')).toHaveClass(/\bis-ready\b/);
     await expect(page.locator('.article-header-divider:defined')).toBeAttached();
     await page.evaluate(async () => { await document.fonts.ready; });
-    const upgradedLayout = await readLayout();
+    const upgradedLayout = await readLayout(page);
 
     // The progressive reader intentionally adjusts the heights of off-screen chunks.
     const contentIndex = initialLayout.length - 1;
     for (const [index, initial] of initialLayout.entries()) {
       const upgraded = upgradedLayout[index]!;
-      expect(Math.abs(upgraded.top - initial.top)).toBeLessThanOrEqual(1);
+      expect(Math.abs(upgraded.top - initial.top), `element ${index} top`).toBeLessThanOrEqual(1);
       if (index !== contentIndex) {
-        expect(Math.abs(upgraded.height - initial.height)).toBeLessThanOrEqual(1);
+        expect(Math.abs(upgraded.height - initial.height), `element ${index} height`).toBeLessThanOrEqual(1);
       }
     }
   } finally {
-    resumeModules();
+    await staticContext.close();
   }
 });
 

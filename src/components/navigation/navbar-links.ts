@@ -1,4 +1,5 @@
 import type { M3eRippleElement } from '@m3e/web/core';
+import { prefetch } from 'astro:prefetch';
 
 const MAX_NAVIGATION_FEEDBACK_MS = 450;
 
@@ -47,7 +48,15 @@ export function installNavbarLinks() {
     buttons.forEach((button, index) => button.toggleAttribute('selected', initialSelection[index]));
   });
 
-  for (const button of buttons) button.addEventListener('click', handleClick, { capture: true });
+  for (const button of buttons) {
+    const destination = button.getAttribute('href');
+    if (!destination) continue;
+    const warmDestination = () => prefetch(new URL(destination, location.href).href);
+    button.addEventListener('pointerenter', warmDestination, { passive: true });
+    button.addEventListener('pointerdown', warmDestination, { passive: true });
+    button.addEventListener('focusin', warmDestination);
+    button.addEventListener('click', handleClick, { capture: true });
+  }
 
   function handleClick(event: MouseEvent) {
     if (event.defaultPrevented || event.button !== 0) return;

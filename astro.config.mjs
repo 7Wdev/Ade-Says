@@ -141,6 +141,7 @@ export default defineConfig({
     syntaxHighlight: { type: 'shiki', excludeLangs: ['html-live', 'tikz'] },
   },
   output: 'static',
+  prefetch: true,
   site: 'https://ade-says.vercel.app',
   trailingSlash: 'never',
 });

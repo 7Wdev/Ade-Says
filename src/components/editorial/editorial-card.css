@@ -128,22 +128,67 @@
 
 .pinned-badge {
   align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: var(--m3e-badge-large-size, 28px);
+  height: var(--m3e-badge-large-size, 28px);
   margin-bottom: 24px;
+  padding-inline: 8px;
+  border-radius: var(--md-sys-shape-corner-full);
+  background: var(--md-sys-color-error);
+  color: var(--md-sys-color-on-error);
+  white-space: nowrap;
+  pointer-events: none;
+  user-select: none;
+}
+
+.pinned-badge,
+.article-card-meta-pill {
+  font-size: var(--md-sys-typescale-label-large-font-size);
+  font-weight: var(--md-sys-typescale-label-large-font-weight);
+  line-height: var(--md-sys-typescale-label-large-line-height);
+  letter-spacing: var(--md-sys-typescale-label-large-tracking);
 }
 
 .article-card-meta {
+  display: inline-flex;
+  flex-wrap: wrap;
+  vertical-align: middle;
+  gap: 8px;
   margin-top: 20px;
 }
 
 .article-card-meta-pill {
-  --m3e-chip-container-shape: var(--md-sys-shape-corner-full);
-  --m3e-elevated-chip-container-color: var(
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 32px;
+  padding-inline: 8px 16px;
+  border-radius: var(--md-sys-shape-corner-full);
+  background: var(
     --mag-card-pill-background,
     rgba(255, 255, 255, 0.18)
   );
-  --m3e-chip-label-text-color: var(--mag-card-pill-color, currentColor);
-  --m3e-chip-icon-color: var(--mag-card-pill-color, currentColor);
+  color: var(--mag-card-pill-color, currentColor);
   text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.article-card-meta-pill .material-symbols-rounded {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  font-size: 18px;
+  line-height: 1;
+  font-variation-settings: "FILL" 1, "wght" 400, "GRAD" 0, "opsz" 24;
+}
+
+@media (forced-colors: active) {
+  .pinned-badge,
+  .article-card-meta-pill {
+    outline: 1px solid CanvasText;
+  }
 }
 
 .card-footer {
@@ -196,9 +241,8 @@
 
 .editorial-card.has-thumbnail .article-card-meta-pill,
 .blog-result-card.has-thumbnail .article-card-meta-pill {
-  --m3e-elevated-chip-container-color: rgba(255, 255, 255, 0.22);
-  --m3e-chip-label-text-color: #fff;
-  --m3e-chip-icon-color: #fff;
+  --mag-card-pill-background: rgba(255, 255, 255, 0.22);
+  --mag-card-pill-color: #fff;
   text-shadow: 0 3px 10px rgba(0, 0, 0, 0.8);
 }
 

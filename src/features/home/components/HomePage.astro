@@ -6,6 +6,7 @@ import { allPostSummaries, pinnedPostSummaries } from '../../../lib/content/post
 import GreetingRotator from './GreetingRotator.astro';
 import HomeBackground from './HomeBackground.astro';
 import HomeFooter from './HomeFooter.astro';
+import EditorialArticleMetadata from '../../../components/editorial/EditorialArticleMetadata.astro';
 import '../../../components/editorial/editorial-card.css';
 import '../styles/home.css';
 import '../styles/photography-sign.css';
@@ -133,22 +134,13 @@ const pinnedCards = pinnedPostSummaries.map((post, index) => {
         {pinnedCards.length > 0 ? (
           <div class="bento-grid">
             {pinnedCards.map(({ colorClass, enterClass, featured, layoutClass, post }) => (
-              <a class={`editorial-card ${layoutClass} ${colorClass} home-enter ${enterClass}`} href={`/post/${post.meta.id}`}>
-                {post.meta.thumbnail && <img alt="" class="card-thumbnail" decoding="async" loading="lazy" src={post.meta.thumbnail} />}
+              <a class={`editorial-card ${layoutClass} ${colorClass} home-enter ${enterClass}`} data-astro-prefetch="viewport" href={`/post/${post.meta.id}`}>
+                {post.meta.thumbnail && <img alt="" class="card-thumbnail" decoding="async" fetchpriority="low" loading="lazy" src={post.meta.thumbnail} />}
                 <div class="post-card-content">
-                  <m3e-badge class="pinned-badge" size="large">Pinned</m3e-badge>
+                  <span class="pinned-badge">Pinned</span>
                   <h3>{post.meta.title}</h3>
                   {featured && <p>{post.meta.excerpt}</p>}
-                  <m3e-chip-set aria-label="Article metadata" class="article-card-meta">
-                    <m3e-chip class="article-card-meta-pill" variant="elevated">
-                      <m3e-icon aria-hidden="true" filled name={post.isListenable ? 'headphones' : 'description'} slot="icon" variant="rounded" />
-                      {post.isListenable ? 'Listenable' : 'Read only'}
-                    </m3e-chip>
-                    <m3e-chip class="article-card-meta-pill" variant="elevated">
-                      <m3e-icon aria-hidden="true" filled name="layers" slot="icon" variant="rounded" />
-                      {post.pageCount} {post.pageCount === 1 ? 'page' : 'pages'}
-                    </m3e-chip>
-                  </m3e-chip-set>
+                  <EditorialArticleMetadata isListenable={post.isListenable} pageCount={post.pageCount} />
                 </div>
                 <div class="card-footer">
                   <span>{post.meta.date}</span>
@@ -172,6 +164,11 @@ const pinnedCards = pinnedPostSummaries.map((post, index) => {
 </div>
 
 <script>
-  import '@m3e/web/badge';
-  import '@m3e/web/chips';
+  import { scheduleHomeWarmup } from '../lib/home-warmup';
+
+  scheduleHomeWarmup(() => {
+    for (const image of document.querySelectorAll<HTMLImageElement>('.home-container img[loading="lazy"]')) {
+      if (image.getClientRects().length) image.loading = 'eager';
+    }
+  });
 </script>

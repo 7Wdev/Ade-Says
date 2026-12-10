@@ -39,13 +39,17 @@ test('navbar selects the destination and lets the button animate before native n
   await expect(page).toHaveURL(/\/blog$/);
 });
 
-test('mobile navigation links still follow the selected route with reduced motion', async ({ page }) => {
+test('mobile navigation links still follow the selected route with reduced motion', async ({ page }, testInfo) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/');
-  await page.locator('[data-mobile-menu-open]').click();
+  const opener = page.locator('[data-mobile-menu-open]');
+  if (testInfo.project.use.hasTouch) await opener.tap();
+  else await opener.click();
   const menu = page.getByRole('dialog', { name: 'Mobile navigation' });
-  await menu.getByRole('link', { name: 'Photography', exact: true }).click();
+  const photography = menu.getByRole('link', { name: 'Photography', exact: true });
+  if (testInfo.project.use.hasTouch) await photography.tap();
+  else await photography.click();
   await expect(page).toHaveURL(/\/photography$/);
   await expect(page.getByRole('heading', { level: 1 })).toContainText('Light, Places, People, Small Moments');
   await expect(menu).toBeHidden();
@@ -62,4 +66,24 @@ test('modifier-click opens a new tab without changing the current selection', as
   await expect(newTab).toHaveURL(/\/blog$/);
   await expect(navbar.locator('.nav-button[href="/"]')).toHaveAttribute('selected');
   await newTab.close();
+});
+
+test('returning from an article restores the archive position', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.setViewportSize({ width: 390, height: 500 });
+  await page.goto('/blog');
+  const card = page.locator('.blog-result-card').last();
+  await expect(page.locator('m3e-search-bar:defined')).toBeAttached();
+  await page.evaluate(async () => { await document.fonts.ready; });
+  await card.evaluate((element) => element.scrollIntoView({ block: 'center', behavior: 'instant' }));
+  const archiveScroll = await page.evaluate(() => window.scrollY);
+  expect(archiveScroll).toBeGreaterThan(0);
+  await card.click();
+  await expect(page).toHaveURL(/\/post\//);
+  await expect(page.locator('.post-back-link:defined')).toBeVisible();
+  await page.locator('.post-back-link').click();
+  await expect(page).toHaveURL(/\/blog$/);
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeCloseTo(archiveScroll, 0);
+  await page.goForward();
+  await expect(page).toHaveURL(/\/post\//);
 });
