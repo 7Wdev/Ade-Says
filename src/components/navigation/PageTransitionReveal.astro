@@ -1,0 +1,21 @@
+<script is:inline>
+  // Replace the nested entrances with one fade. If a browser declines the native
+  // transition, the destination still fades in when opened from the site.
+  (() => {
+    const articleRoute = document.documentElement.hasAttribute('data-article-id');
+    const from = document.referrer ? new URL(document.referrer) : null;
+    const articleNavigation = from?.origin === location.origin
+      && (articleRoute || (location.pathname.replace(/\/$/, '') === '/blog' && from.pathname.startsWith('/post/')));
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+    if (articleNavigation && !reducedMotion.matches) document.documentElement.dataset.articleEntry = '';
+
+    window.addEventListener('pagereveal', (event) => {
+      if (!event.viewTransition) return;
+      if (reducedMotion.matches) {
+        event.viewTransition.skipTransition();
+        return;
+      }
+      document.documentElement.dataset.nativeEntry = '';
+    });
+  })();
+</script>

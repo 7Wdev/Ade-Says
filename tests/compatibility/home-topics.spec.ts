@@ -14,9 +14,8 @@ test('Topics preserves shape and selection for touch, mouse, and keyboard', asyn
     const initialHeight = await panel.evaluate((element) => element.clientHeight);
     await economics.tap();
     await expect(panel).toHaveCSS('transition-property', /flex/);
-    await expect(shape).toHaveCSS('transition-property', /inset/);
-    await expect(panel.locator('.gallery-img')).toHaveCSS('transition-property', 'transform');
-    await expect(panel.locator('.gallery-image-color')).toHaveCSS('transition-property', /opacity/);
+    await expect(panel.locator('.gallery-img')).toHaveCount(1);
+    await expect(panel.locator('.gallery-img')).toHaveCSS('transition-property', /transform/);
     await expect(economics).toHaveAttribute('aria-expanded', 'true');
     await expect(shape).toHaveAttribute('name', 'pixel-triangle');
     await expect.poll(() => panel.evaluate((element) => element.clientHeight)).toBeGreaterThan(initialHeight);

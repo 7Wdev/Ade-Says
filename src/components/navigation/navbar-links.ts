@@ -73,7 +73,7 @@ export function installNavbarLinks() {
     event.preventDefault();
     const url = new URL(destination, window.location.href);
     if (url.href === window.location.href || pendingDestination === url.href) return;
-    if (reducedMotion.matches) {
+    if (reducedMotion.matches || !button.matches(':defined')) {
       window.location.assign(url.href);
       return;
     }

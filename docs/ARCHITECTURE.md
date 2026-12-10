@@ -97,15 +97,17 @@ The shared layout serves a small WebP favicon and a PNG Apple touch icon generat
 
 M3E components are registered by the smallest route owner that needs them. Blog search and the article reader load the indicator for their pending states. Gallery details load the indicator when a photo opens.
 
+The home and archive article cards render their pinned badges and metadata labels in the document. The shared editorial styles use the same Material typography, spacing, colors, and icon font as the interactive controls.
+
 The portrait uses the same silhouette for the photo's SVG clip and the silk canvas's CSS mask. Keeping the canvas outside the SVG avoids clipping inconsistencies when WebKit composites accelerated content. The shader samples the original texture crop directly within the portrait-sized canvas. The silk renderer loads as the portrait enters the viewport and pauses offscreen, in hidden tabs, and under reduced motion.
 
 Photography catalog media has its own rounded clip and stacking context. It contains the center-cropped photo and its texture, so zooming or blending stays inside the frame while the card's focus ring remains outside it.
 
-Primary navbar links prefetch on intent and give M3E time to finish selection feedback. Visible article cards warm their destination documents. Browser Back restores the previous position, and the reader's Back to Blog action reuses the archive entry when available. The archive stores a scroll offset for browsers that need to rebuild the previous document. Reduced motion uses immediate native navigation.
+Primary navbar links have server-rendered pill geometry and colors while M3E registers. They prefetch on intent and give M3E time to finish selection feedback. Visible article cards warm their destination documents. The article and archive use a short entrance fade for internal visits when the browser skips the native crossfade. Browser Back restores the previous position, and the reader's Back to Blog action reuses the archive entry when available. The archive stores a scroll offset for browsers that need to rebuild the previous document. Reduced motion uses immediate native navigation.
 
-The homepage pixel effect calculates the noise and pointer ripples once per cell, then composites the squares at the canvas resolution. The browser transfers the canvas to a worker when it supports worker WebGL. A failed startup replaces the transferred canvas and starts the same renderer on the main thread. Both paths use the same animation clock, resize logic, and shaders.
+The homepage pixel effect calculates the noise and pointer ripples once per cell, then composites the squares at the canvas resolution. The browser transfers the canvas to a worker when it supports worker WebGL. A failed startup replaces the transferred canvas and starts the same renderer on the main thread. Both paths use the same animation clock, resize logic, and shaders. Playback pauses while the opaque Topics section completely covers the canvas.
 
-The Topics gallery uses the same artwork and M3E shapes for all input methods. Touch keeps the size, silhouette, crop, and label motion. It blends two fixed image grades using opacity, avoiding animated filter values. Buttons expose the expanded state to keyboard and assistive-technology users.
+The Topics gallery uses the same artwork and M3E shapes for all input methods. A single image per card keeps the full expansion, silhouette, crop, color, and title animations while removing the second filtered surface on touch. Buttons expose the expanded state to keyboard and assistive-technology users.
 
 Astro renders the clock's 24 faces with their placeholder hands. Home warms below-the-fold images and the clock and portrait modules after load. The clock and portrait effects start when visible. The clock controller updates the same elements and the accessible local time. It shares the digit and shortest-path model with the unit tests, updates on second boundaries, and resynchronizes after visibility, focus, or page restoration changes.
 

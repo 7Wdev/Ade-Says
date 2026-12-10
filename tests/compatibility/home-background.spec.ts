@@ -53,3 +53,26 @@ test('home WebGL recovers if the rendering worker fails to load', async ({ page 
   await expect(canvas).toHaveAttribute('data-pixel-renderer', 'main');
   await expectSparsePixels(page);
 });
+
+test('the pixel worker pauses while an opaque Topics section covers it', async ({ browserName, page }) => {
+  test.skip(browserName !== 'chromium', 'This test observes messages to the Chromium rendering worker.');
+  await page.setViewportSize({ width: 390, height: 650 });
+  await page.addInitScript(() => {
+    const post = Worker.prototype.postMessage;
+    Worker.prototype.postMessage = function (this: Worker, message: unknown, ...args: unknown[]) {
+      if (message && typeof message === 'object' && 'type' in message && message.type === 'playback' && 'running' in message) {
+        document.documentElement.dataset.pixelPlaying = String(message.running);
+      }
+      Reflect.apply(post, this, [message, ...args]);
+    } as typeof post;
+  });
+  await page.goto('/');
+  await expect(page.locator('[data-home-background]')).toHaveAttribute('data-pixel-renderer', 'worker');
+  await expect(page.locator('html')).toHaveAttribute('data-pixel-playing', 'true');
+  await page.locator('[data-pixel-cover]').evaluate((section) => {
+    window.scrollBy({ top: section.getBoundingClientRect().top + 10, behavior: 'instant' });
+  });
+  await expect(page.locator('html')).toHaveAttribute('data-pixel-playing', 'false');
+  await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
+  await expect(page.locator('html')).toHaveAttribute('data-pixel-playing', 'true');
+});

@@ -1,11 +1,24 @@
 /* Keep native document navigation and its history while blending the two views. */
-@media (prefers-reduced-motion: no-preference) {
-  @view-transition {
-    navigation: auto;
-  }
+@view-transition {
+  navigation: auto;
+}
 
+@keyframes article-document-enter {
+  from { opacity: 0.75; }
+  to { opacity: 1; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
   ::view-transition-group(root) {
-    animation-duration: 180ms;
+    animation-duration: 220ms;
     animation-timing-function: ease-out;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
   }
 }

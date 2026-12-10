@@ -24,4 +24,9 @@ const { src } = Astro.props;
     mask-image: linear-gradient(to bottom, #000, transparent);
     animation: fadeIn 1s cubic-bezier(0.2, 0, 0, 1) both;
   }
+
+  :global([data-native-entry]) .post-banner {
+    opacity: 1;
+    animation: none;
+  }
 </style>

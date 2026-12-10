@@ -128,16 +128,17 @@
 
 .pinned-badge {
   align-self: flex-start;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
+  display: inline-block;
   min-width: var(--m3e-badge-large-size, 28px);
   height: var(--m3e-badge-large-size, 28px);
+  overflow: hidden;
   margin-bottom: 24px;
   padding-inline: 8px;
   border-radius: var(--md-sys-shape-corner-full);
   background: var(--md-sys-color-error);
   color: var(--md-sys-color-on-error);
+  line-height: var(--m3e-badge-large-size, 28px);
+  text-align: center;
   white-space: nowrap;
   pointer-events: none;
   user-select: none;
@@ -147,7 +148,6 @@
 .article-card-meta-pill {
   font-size: var(--md-sys-typescale-label-large-font-size);
   font-weight: var(--md-sys-typescale-label-large-font-weight);
-  line-height: var(--md-sys-typescale-label-large-line-height);
   letter-spacing: var(--md-sys-typescale-label-large-tracking);
 }
 
@@ -171,6 +171,7 @@
     rgba(255, 255, 255, 0.18)
   );
   color: var(--mag-card-pill-color, currentColor);
+  line-height: var(--md-sys-typescale-label-large-line-height);
   text-transform: uppercase;
   white-space: nowrap;
 }

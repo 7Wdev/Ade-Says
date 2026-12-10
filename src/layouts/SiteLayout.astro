@@ -2,6 +2,7 @@
 import { Font, getImage } from 'astro:assets';
 import portrait from '../assets/dev.webp';
 import MaterialSymbolsFont from '../components/icons/MaterialSymbolsFont.astro';
+import PageTransitionReveal from '../components/navigation/PageTransitionReveal.astro';
 import SeoMetadata from '../components/seo/SeoMetadata.astro';
 import type { SeoMetadata as SeoMetadataContract } from '../lib/seo/seo-metadata';
 import '../styles/tokens.css';
@@ -10,6 +11,7 @@ import '../styles/motion.css';
 import '../styles/page-transitions.css';
 import '../styles/page-layout.css';
 import '../styles/navigation.css';
+import '../styles/navigation-fallback.css';
 import '../styles/shell.css';
 
 type NavigationSection = 'home' | 'blog' | 'photography' | 'portfolio';
@@ -53,6 +55,7 @@ const navigationItems: Array<{
 >
   <head>
     <meta charset="utf-8" />
+    <PageTransitionReveal />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="theme-color" content="#7c3aed" />
     <link rel="icon" type="image/webp" href={favicon.src} />
@@ -164,10 +167,6 @@ const navigationItems: Array<{
     <slot name="backdrop" />
 
     <script>
-      import '@m3e/web/button';
-      import '@m3e/web/button-group';
-      import '@m3e/web/icon';
-      import '@m3e/web/icon-button';
       import { installNavbarLinks } from '../components/navigation/navbar-links';
       import { installTooltipSuppression } from '../lib/client/tooltip-suppression';
 
@@ -242,6 +241,12 @@ const navigationItems: Array<{
         }
       });
 
+    </script>
+    <script>
+      import '@m3e/web/button';
+      import '@m3e/web/button-group';
+      import '@m3e/web/icon';
+      import '@m3e/web/icon-button';
     </script>
   </body>
 </html>

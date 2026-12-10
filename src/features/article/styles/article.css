@@ -51,6 +51,15 @@
   animation: fadeIn 0.7s cubic-bezier(0.2, 0, 0, 1) both;
 }
 
+[data-article-entry] .post-view {
+  animation: article-document-enter 220ms ease-out both;
+}
+
+[data-article-entry] :is(.article-header, .article-content),
+[data-native-entry] :is(.post-view, .article-header, .article-content) {
+  animation: none;
+}
+
 .article-toolbar {
   display: flex;
   align-items: center;

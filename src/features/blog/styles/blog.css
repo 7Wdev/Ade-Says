@@ -319,3 +319,10 @@
   min-width: 0;
   flex: 1 1 auto;
 }
+[data-article-entry] .blog-page {
+  animation: article-document-enter 220ms ease-out both;
+}
+
+[data-native-entry] .blog-page {
+  animation: none;
+}

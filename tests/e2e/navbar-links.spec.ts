@@ -5,6 +5,32 @@ test.beforeEach(async ({ page }) => {
   await mockThirdParties(page);
 });
 
+test('navigation controls have their finished geometry before component registration', async ({ browser, baseURL, page }) => {
+  const staticContext = await browser.newContext({ baseURL, javaScriptEnabled: false, colorScheme: 'dark' });
+  try {
+    const staticPage = await staticContext.newPage();
+    for (const width of [1440, 390]) {
+      for (const target of [staticPage, page]) {
+        await target.setViewportSize({ width, height: 844 });
+        await target.goto('/post/01-my-first-post');
+        await expect.poll(() => target.evaluate(() => document.fonts.status)).toBe('loaded');
+      }
+
+      const selector = width > 768 ? '.navbar-links .nav-button' : '.navbar-toggle';
+      await expect(page.locator(selector).first().and(page.locator(':defined'))).toBeAttached();
+      const readGeometry = (target: typeof page) => target.locator(selector).evaluateAll((controls) => (
+        controls.map((control) => {
+          const { width, height } = control.getBoundingClientRect();
+          return [Math.round(width), Math.round(height)];
+        })
+      ));
+      expect(await readGeometry(staticPage)).toEqual(await readGeometry(page));
+    }
+  } finally {
+    await staticContext.close();
+  }
+});
+
 test('navbar selects the destination and lets the button animate before native navigation', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.setViewportSize({ width: 1440, height: 900 });
@@ -76,14 +102,32 @@ test('returning from an article restores the archive position', async ({ page })
   await expect(page.locator('m3e-search-bar:defined')).toBeAttached();
   await page.evaluate(async () => { await document.fonts.ready; });
   await card.evaluate((element) => element.scrollIntoView({ block: 'center', behavior: 'instant' }));
-  const archiveScroll = await page.evaluate(() => window.scrollY);
-  expect(archiveScroll).toBeGreaterThan(0);
+  expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
   await card.click();
   await expect(page).toHaveURL(/\/post\//);
   await expect(page.locator('.post-back-link:defined')).toBeVisible();
   await page.locator('.post-back-link').click();
   await expect(page).toHaveURL(/\/blog$/);
-  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeCloseTo(archiveScroll, 0);
+  await expect.poll(() => page.evaluate(() => {
+    const scrollRoot = document.scrollingElement!;
+    const maxScroll = scrollRoot.scrollHeight - scrollRoot.clientHeight;
+    return Math.abs(window.scrollY - Math.min(history.state.archivePosition.scrollY, maxScroll));
+  })).toBeLessThan(1);
   await page.goForward();
   await expect(page).toHaveURL(/\/post\//);
+});
+
+test('article navigation uses one entrance fade', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.goto('/blog');
+  await page.locator('.blog-result-card').first().click();
+  await expect(page).toHaveURL(/\/post\//);
+  await expect(page.locator('html')).toHaveAttribute('data-article-entry', '');
+  await expect(page.locator('.article-header')).toHaveCSS('animation-name', 'none');
+  await expect(page.locator('.post-view')).toHaveCSS('animation-name', /^(?:none|article-document-enter)$/);
+  await expect(page.locator('.post-back-link:defined')).toBeVisible();
+  await page.locator('.post-back-link').click();
+  await expect(page).toHaveURL(/\/blog$/);
+  // A browser may reuse the already-painted archive from its back-forward cache.
+  await expect(page.locator('.blog-page')).toBeVisible();
 });

@@ -1,0 +1,72 @@
+/* Paint the same Material controls before the custom elements are registered. */
+.navbar-links:not(:defined) {
+  gap: var(--m3e-standard-button-group-small-spacing, 12px);
+}
+
+.nav-button:not(:defined) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: var(--m3e-button-small-container-height, 40px);
+  padding-inline: var(--m3e-button-small-leading-space, 20px) var(--m3e-button-small-trailing-space, 20px);
+  border-radius: var(--md-sys-shape-corner-full);
+  background: var(--md-sys-color-secondary-container);
+  color: var(--md-sys-color-on-secondary-container);
+  font-size: var(--md-sys-typescale-label-large-font-size);
+  font-weight: var(--md-sys-typescale-label-large-font-weight);
+  line-height: var(--md-sys-typescale-label-large-line-height);
+  letter-spacing: var(--md-sys-typescale-label-large-tracking);
+  white-space: nowrap;
+}
+
+.nav-button:not(:defined)[selected] {
+  border-radius: var(--md-sys-shape-corner-medium);
+  background: var(--md-sys-color-secondary);
+  color: var(--md-sys-color-on-secondary);
+}
+
+@media (max-width: 768px) {
+  .navbar-toggle:not(:defined),
+  .mobile-close-btn:not(:defined) {
+    display: inline-grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    border-radius: var(--md-sys-shape-corner-full);
+  }
+
+  .navbar-toggle:not(:defined) {
+    background: var(--md-sys-color-secondary-container);
+    color: var(--md-sys-color-on-secondary-container);
+  }
+
+  .navbar-article .navbar-toggle:not(:defined) {
+    border-radius: var(--md-sys-shape-corner-small);
+  }
+
+  .mobile-close-btn:not(:defined) {
+    border: 1px solid var(--md-sys-color-outline);
+    color: var(--md-sys-color-on-surface-variant);
+  }
+
+  .navbar-toggle:not(:defined) m3e-icon:not(:defined)::before,
+  .mobile-close-btn:not(:defined) m3e-icon:not(:defined)::before {
+    content: attr(name);
+    display: block;
+    font: normal 24px/1 var(--font-symbols);
+    font-variation-settings: "FILL" 1;
+  }
+
+  .mobile-links-container .nav-button:not(:defined) {
+    height: var(--m3e-button-medium-container-height, 56px);
+    padding-inline: var(--m3e-button-medium-leading-space, 24px) var(--m3e-button-medium-trailing-space, 24px);
+    font-size: var(--md-sys-typescale-body-large-font-size);
+    font-weight: var(--md-sys-typescale-body-large-font-weight);
+    line-height: var(--md-sys-typescale-body-large-line-height);
+    letter-spacing: var(--md-sys-typescale-body-large-tracking);
+  }
+
+  .mobile-links-container .nav-button:not(:defined)[selected] {
+    border-radius: var(--md-sys-shape-corner-large);
+  }
+}

@@ -63,8 +63,11 @@ export async function mountPixelBlast(canvas: HTMLCanvasElement) {
   const mobile = window.matchMedia('(max-width: 768px)');
   const timeOffset = Math.random() * 1000;
   let isIntersecting = true;
+  let covered = false;
+  let visibilityFrame = 0;
   let viewport: Viewport;
   let target = canvas;
+  const cover = canvas.closest('.home-container')?.querySelector<HTMLElement>('[data-pixel-cover]');
 
   const measure = () => {
     const dpr = Math.min(window.devicePixelRatio || 1, mobile.matches ? 1 : 1.35);
@@ -91,9 +94,24 @@ export async function mountPixelBlast(canvas: HTMLCanvasElement) {
     viewport = measure();
     activeRenderer.resize(viewport);
   };
-  const syncPlayback = () => activeRenderer.setRunning(!reducedMotion.matches && !document.hidden && isIntersecting);
+  const syncPlayback = () => activeRenderer.setRunning(!reducedMotion.matches && !document.hidden && isIntersecting && !covered);
+  const updateCover = () => {
+    visibilityFrame = 0;
+    if (!cover) return;
+    const bounds = cover.getBoundingClientRect();
+    const viewport = document.documentElement;
+    const pixelBounds = target.getBoundingClientRect();
+    const nextCovered = bounds.top <= Math.max(pixelBounds.top, 0)
+      && bounds.bottom >= Math.min(pixelBounds.bottom, viewport.clientHeight)
+      && bounds.left <= Math.max(pixelBounds.left, 0)
+      && bounds.right >= Math.min(pixelBounds.right, viewport.clientWidth);
+    if (nextCovered === covered) return;
+    covered = nextCovered;
+    syncPlayback();
+  };
+  const scheduleCoverUpdate = () => { visibilityFrame ||= window.requestAnimationFrame(updateCover); };
   const pointer = (event: PointerEvent) => {
-    if (reducedMotion.matches) return;
+    if (reducedMotion.matches || covered) return;
     const rect = target.getBoundingClientRect();
     if (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom) return;
 
@@ -113,6 +131,13 @@ export async function mountPixelBlast(canvas: HTMLCanvasElement) {
   intersectionObserver?.observe(target);
   window.addEventListener('resize', resize);
   window.addEventListener('pointerdown', pointer, { passive: true });
+  if (cover) {
+    window.addEventListener('scroll', scheduleCoverUpdate, { passive: true });
+    window.addEventListener('resize', scheduleCoverUpdate);
+    window.addEventListener('pageshow', scheduleCoverUpdate);
+    cover.addEventListener('animationend', scheduleCoverUpdate);
+    updateCover();
+  }
   document.addEventListener('visibilitychange', syncPlayback);
   reducedMotion.addEventListener('change', syncPlayback);
   syncPlayback();
@@ -123,6 +148,11 @@ export async function mountPixelBlast(canvas: HTMLCanvasElement) {
     intersectionObserver?.disconnect();
     window.removeEventListener('resize', resize);
     window.removeEventListener('pointerdown', pointer);
+    window.cancelAnimationFrame(visibilityFrame);
+    window.removeEventListener('scroll', scheduleCoverUpdate);
+    window.removeEventListener('resize', scheduleCoverUpdate);
+    window.removeEventListener('pageshow', scheduleCoverUpdate);
+    cover?.removeEventListener('animationend', scheduleCoverUpdate);
     document.removeEventListener('visibilitychange', syncPlayback);
     reducedMotion.removeEventListener('change', syncPlayback);
     activeRenderer.dispose();
