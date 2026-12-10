@@ -1,6 +1,7 @@
 ---
 import type { ShapeName } from '@m3e/web/shape';
 import { EDITORIAL_PALETTE } from '../../../styles/editorial-palette';
+import { buildTopicShapeStyles } from '../lib/topic-shapes';
 import '../styles/immersive-gallery.css';
 
 type GalleryCategory = {
@@ -54,8 +55,11 @@ const categories: GalleryCategory[] = [
     hoverShape: "square",
   },
 ];
+
+const shapeStyles = buildTopicShapeStyles(['square', ...categories.map(({ hoverShape }) => hoverShape)]);
 ---
 
+<style is:inline set:html={shapeStyles}></style>
 <section class="immersive-gallery-section home-enter home-enter-1" data-pixel-cover>
   <div class="immersive-gallery-header">
     <div class="section-heading-row">
@@ -68,17 +72,19 @@ const categories: GalleryCategory[] = [
   <div class="immersive-gallery">
     {categories.map((category, index) => (
       <div class="gallery-panel" data-hover-shape={category.hoverShape} style={{ '--panel-color': category.color }}>
-        <m3e-shape class="gallery-panel-shape" name="square">
-          <img
-            alt={category.title}
-            class="gallery-img"
-            decoding="async"
-            fetchpriority="low"
-            loading="lazy"
-            src={category.src}
-          />
-          <span aria-hidden="true" class="gallery-image-scrim"></span>
-        </m3e-shape>
+        <div class="gallery-panel-shape">
+          <div class="gallery-panel-mask" data-shape="square">
+            <img
+              alt={category.title}
+              class="gallery-img"
+              decoding="async"
+              fetchpriority="low"
+              loading="lazy"
+              src={category.src}
+            />
+            <span aria-hidden="true" class="gallery-image-scrim"></span>
+          </div>
+        </div>
         <div class="gallery-panel-overlay">
           <span class="gallery-panel-title-vertical">{category.title}</span>
           <div class="gallery-panel-title-wrapper">
@@ -93,7 +99,6 @@ const categories: GalleryCategory[] = [
 </section>
 
 <script>
-  import '@m3e/web/shape';
   import { installTopicGallery } from '../lib/topic-gallery';
 
   const gallery = document.querySelector<HTMLElement>('.immersive-gallery');

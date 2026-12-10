@@ -4,6 +4,7 @@
 }
 
 .nav-button:not(:defined) {
+  position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -17,6 +18,22 @@
   line-height: var(--md-sys-typescale-label-large-line-height);
   letter-spacing: var(--md-sys-typescale-label-large-tracking);
   white-space: nowrap;
+}
+
+m3e-button:not(:defined) .navigation-upgraded-label,
+m3e-button:defined .navigation-fallback-link {
+  display: none;
+}
+
+.navigation-fallback-link {
+  color: inherit;
+  text-decoration: none;
+}
+
+.navigation-fallback-link::after {
+  position: absolute;
+  inset: 0;
+  content: "";
 }
 
 .nav-button:not(:defined)[selected] {

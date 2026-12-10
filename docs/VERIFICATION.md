@@ -79,9 +79,9 @@ The migration baseline was reconstructed from the committed Vite SPA and measure
 
 | Route | Legacy initial JS | Astro initial JS | Reduction | Required reduction |
 | --- | ---: | ---: | ---: | ---: |
-| Home | 248.2 KiB gzip | 73.8 KiB gzip | 70.3% | 60% |
-| Blog before search | 237.2 KiB gzip | 85.7 KiB gzip | 63.8% | 60% |
-| Portfolio | 176.0 KiB gzip | 50.6 KiB gzip | 71.2% | 50% |
+| Home | 248.2 KiB gzip | 58.4 KiB gzip | 76.5% | 60% |
+| Blog before search | 237.2 KiB gzip | 85.8 KiB gzip | 63.8% | 60% |
+| Portfolio | 176.0 KiB gzip | 50.7 KiB gzip | 71.2% | 50% |
 
 `npm run check:bundle` rejects home dependencies on OneSignal, Giscus, the search endpoint, KaTeX, TikZ, article bodies, and photography catalog data. It also checks the home, blog, and portfolio HTML and stylesheets for article and gallery detail selectors.
 
@@ -153,6 +153,12 @@ The article controls now reserve their final dimensions before M3E upgrades, the
 Touch retains the Topics card's full expansion, silhouette, crop, color, and title animation. Each card uses a single animated image. The home pixel renderer pauses while the opaque Topics section covers it, then resumes when the user scrolls back to the visible background.
 
 In one emulated Economics tap per build, frame gaps above 24 ms fell from 31 to 4 in iPhone WebKit and from 15 to 11 in CPU-throttled Pixel Chromium. The Pixel 95th-percentile frame interval was roughly 50 ms in both runs. These samples verify the animation path and identify remaining rendering work on slower devices.
+
+Topics now places the original Material polygons in the initial document. This removes the late crop change when the component registers. A paired capture of expanded Economics produced no channel differences above 8 of 255 in Pixel Chromium or iPhone WebKit. Across three warm runs per build, the median 95th-percentile frame interval was 18 ms in Pixel Chromium at 4× CPU throttling and 81 ms in Windows-hosted iPhone WebKit. The preceding build measured 18 ms and 82 ms respectively. Physical phone frame pacing remains open.
+
+In three cold runs per build at 150 ms latency and 1.6 Mbps downstream, the same Pixel profile reached the home load event at a median of 4.34 s, down from 4.44 s. First contentful paint and largest contentful paint remained within 20 ms of their previous medians. The browser can render the archive toolbar and search field before component registration, with their first-paint geometry covered by the six-profile compatibility suite.
+
+On the same Chromium CPU profile, rendering and scrolling through the steganography article reduced chunk resize subscriptions from 44 to zero, chunk layout reads from 134 to zero, and chunk intersection observers from 22 to one. The fully rendered reader had the same 36 chunks, 11 headings, text length, and height in all six before-and-after runs.
 
 ## Deployment boundary
 

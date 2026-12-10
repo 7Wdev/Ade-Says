@@ -34,11 +34,13 @@ const reader = await buildPostReader(post);
 
 <script>
   import { prefetch } from 'astro:prefetch';
-  import { installArticleReturn } from '../../components/navigation/article-return';
+  import { canReturnToArchive, installArticleReturn } from '../../components/navigation/article-return';
 
   installArticleReturn();
-  const backLink = document.querySelector('.post-back-link');
-  const prefetchArchive = () => prefetch(new URL('/blog', location.href).href);
-  backLink?.addEventListener('pointerenter', prefetchArchive, { passive: true, once: true });
-  backLink?.addEventListener('focusin', prefetchArchive, { once: true });
+  if (!canReturnToArchive()) {
+    const backLink = document.querySelector('.post-back-link');
+    const prefetchArchive = () => prefetch(new URL('/blog', location.href).href);
+    backLink?.addEventListener('pointerenter', prefetchArchive, { passive: true, once: true });
+    backLink?.addEventListener('focusin', prefetchArchive, { once: true });
+  }
 </script>

@@ -53,7 +53,11 @@ export function installNavbarLinks() {
     if (!destination) continue;
     const warmDestination = () => prefetch(new URL(destination, location.href).href);
     button.addEventListener('pointerenter', warmDestination, { passive: true });
-    button.addEventListener('pointerdown', warmDestination, { passive: true });
+    button.addEventListener('pointerdown', (event) => {
+      if (event.button !== 0 || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+      const connection = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection;
+      if (!connection?.saveData) prefetch(new URL(destination, location.href).href, { ignoreSlowConnection: true });
+    }, { passive: true });
     button.addEventListener('focusin', warmDestination);
     button.addEventListener('click', handleClick, { capture: true });
   }
@@ -62,6 +66,7 @@ export function installNavbarLinks() {
     if (event.defaultPrevented || event.button !== 0) return;
     const button = event.currentTarget;
     if (!(button instanceof HTMLElement)) return;
+    if (!button.matches(':defined')) return;
     const destination = button.getAttribute('href');
     if (!destination) return;
     if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) {
@@ -73,7 +78,7 @@ export function installNavbarLinks() {
     event.preventDefault();
     const url = new URL(destination, window.location.href);
     if (url.href === window.location.href || pendingDestination === url.href) return;
-    if (reducedMotion.matches || !button.matches(':defined')) {
+    if (reducedMotion.matches) {
       window.location.assign(url.href);
       return;
     }

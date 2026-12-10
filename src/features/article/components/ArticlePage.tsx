@@ -698,10 +698,11 @@ function ArticlePage({ post }: ArticlePageProps) {
         <div aria-hidden="true" className="article-theme-backdrop" />
         <article className="post-view">
         <div className="article-toolbar">
-          <NavigationButton href="/blog" className="back-link post-back-link" size="extra-small" variant="filled">
-            <m3e-icon filled name="arrow_back" slot="icon" variant="rounded" />
-            Back to Blog
-          </NavigationButton>
+          <m3e-button className="back-link post-back-link" href="/blog" role="link" shape="rounded" size="extra-small" variant="filled">
+            <m3e-icon aria-hidden="true" filled name="arrow_back" slot="icon" variant="rounded" />
+            <span className="navigation-upgraded-label">Back to Blog</span>
+            <a className="navigation-fallback-link" href="/blog">Back to Blog</a>
+          </m3e-button>
           <div className="article-toolbar-actions">
             <m3e-segmented-button aria-label="Article language" className="lang-switcher">
               <m3e-button-segment checked={lang === 'en'} onClick={showEnglish} value="en">{ARTICLE_LANGUAGE_LABELS.en}</m3e-button-segment>

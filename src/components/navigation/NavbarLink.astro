@@ -1,0 +1,26 @@
+---
+interface Props {
+  accent: string;
+  current: boolean;
+  href: string;
+  label: string;
+  size: 'small' | 'medium';
+}
+
+const { accent, current, href, label, size } = Astro.props;
+---
+
+<m3e-button
+  aria-current={current ? 'page' : undefined}
+  class={`nav-button nav-accent-${accent}`}
+  href={href}
+  role="link"
+  selected={current || undefined}
+  shape="rounded"
+  size={size}
+  toggle
+  variant="tonal"
+>
+  <span class="navigation-upgraded-label">{label}</span>
+  <a aria-current={current ? 'page' : undefined} class="navigation-fallback-link" href={href}>{label}</a>
+</m3e-button>

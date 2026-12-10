@@ -65,6 +65,8 @@ Generated modules may contain an ownership header and must not be edited manuall
 
 Astro's image pipeline handles imported source images. Photography thumbnails remain pre-generated WebP files, while full-resolution originals stay in `public/` and are requested only by the lightbox.
 
+The home Topics gallery emits Material's generated clip polygons at build time, preserving the original crop on the first paint and throughout the CSS morph. The footer warms the shape module after the hero has painted. Vercel uses immutable caching for hashed Astro assets and one-hour freshness with background revalidation for the Topics images. HTML and the OneSignal worker use the deployment defaults.
+
 The gallery mounts a buffer of virtual tiles around the viewport. One intersection observer starts thumbnail downloads within 360 CSS pixels of the viewport and gives visible thumbnails priority. Browsers without the observer use native lazy loading. The lightbox records the tile that opened it so focus returns to that tile even when pointer activation leaves focus elsewhere. If resizing removes the tile, focus returns to the gallery frame.
 
 ## Search architecture

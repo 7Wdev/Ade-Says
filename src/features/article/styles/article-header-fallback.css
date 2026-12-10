@@ -1,5 +1,6 @@
 /* Match the article controls' intrinsic dimensions before M3E upgrades the markup. */
 .post-back-link:not(:defined) {
+  position: relative;
   display: inline-flex;
   align-items: center;
   gap: var(--m3e-button-extra-small-icon-label-space, 0.5rem);
@@ -17,6 +18,13 @@
 .post-back-link:not(:defined) m3e-icon {
   display: inline-block;
   inline-size: var(--m3e-button-extra-small-icon-size, 20px);
+}
+
+.post-back-link m3e-icon:not(:defined)::before {
+  display: block;
+  content: attr(name);
+  font: var(--m3e-button-extra-small-icon-size, 20px) / 1 var(--font-symbols);
+  font-variation-settings: "FILL" 1;
 }
 
 .lang-switcher:not(:defined) {

@@ -31,6 +31,27 @@ test('navigation controls have their finished geometry before component registra
   }
 });
 
+test('desktop navigation works while JavaScript is unavailable', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({
+    baseURL,
+    javaScriptEnabled: false,
+    viewport: { width: 1440, height: 900 },
+  });
+  try {
+    const page = await context.newPage();
+    await page.goto('/');
+    await page.locator('.navbar-links .navigation-fallback-link[href="/blog"]').press('Enter');
+    await expect(page).toHaveURL(/\/blog$/);
+    await expect(page.getByRole('heading', { level: 1, name: 'All Articles' })).toBeVisible();
+    await page.locator('.blog-result-card').first().click();
+    await expect(page).toHaveURL(/\/post\//);
+    await page.locator('.post-back-link .navigation-fallback-link').press('Enter');
+    await expect(page).toHaveURL(/\/blog$/);
+  } finally {
+    await context.close();
+  }
+});
+
 test('navbar selects the destination and lets the button animate before native navigation', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.setViewportSize({ width: 1440, height: 900 });

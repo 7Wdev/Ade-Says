@@ -19,6 +19,35 @@
   font-family: inherit;
 }
 
+.blog-search-bar:not(:defined) {
+  display: flex;
+  align-items: center;
+  height: var(--m3e-search-bar-container-height);
+  padding-inline: 4px 16px;
+  border-radius: var(--md-sys-shape-corner-full);
+  background: var(--m3e-search-bar-container-color);
+}
+
+.blog-search-bar:not(:defined) [slot="leading"] {
+  flex: 0 0 48px;
+  color: var(--m3e-search-bar-leading-icon-color);
+  text-align: center;
+}
+
+.blog-search-bar:not(:defined) .blog-search-input {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin-inline-start: 4px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--m3e-search-bar-input-color);
+  font-size: var(--md-sys-typescale-body-large-font-size);
+  font-weight: var(--md-sys-typescale-body-large-font-weight);
+  line-height: var(--md-sys-typescale-body-large-line-height);
+  letter-spacing: var(--md-sys-typescale-body-large-tracking);
+}
+
 .blog-results-count {
   margin: 18px 0 28px;
   color: var(--md-sys-color-on-surface-variant);
@@ -313,6 +342,46 @@
 
 .blog-top-bar .back-link {
   margin-bottom: 0;
+}
+
+.blog-top-bar:not(:defined) {
+  display: flex;
+  align-items: center;
+  min-height: calc(var(--m3e-toolbar-size, 64px) + max(-3, var(--md-sys-density-scale, 0)) * var(--md-sys-density-size, 4px));
+  gap: 4px;
+}
+
+.blog-top-bar m3e-button:not(:defined) {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: var(--m3e-button-small-container-height, 40px);
+  padding-inline: 16px 20px;
+  border-radius: var(--md-sys-shape-corner-full);
+  background: var(--md-sys-color-secondary-container);
+  color: var(--md-sys-color-on-secondary-container);
+  font-size: var(--md-sys-typescale-label-large-font-size);
+  font-weight: var(--md-sys-typescale-label-large-font-weight);
+  letter-spacing: var(--md-sys-typescale-label-large-tracking);
+  white-space: nowrap;
+}
+
+.blog-top-bar .back-link:not(:defined) {
+  position: relative;
+  height: var(--m3e-button-extra-small-container-height, 32px);
+  padding-inline: 8px 12px;
+}
+
+.blog-top-bar m3e-icon:not(:defined)::before,
+.blog-search-bar m3e-icon:not(:defined)::before {
+  display: block;
+  content: attr(name);
+  font: 20px / 1 var(--font-symbols);
+  font-variation-settings: "FILL" 1;
+}
+
+.blog-search-bar m3e-icon:not(:defined)::before {
+  font-size: 24px;
 }
 
 .blog-top-bar-spacer {

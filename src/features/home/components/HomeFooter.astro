@@ -80,5 +80,8 @@ const FOOTER_SHAPES = [
 
 <script>
   import '@m3e/web/divider';
-  import '@m3e/web/shape';
+  import { connectVisibleHomeEffect } from '../lib/visible-home-effect';
+
+  const footer = document.querySelector('.home-footer');
+  if (footer) connectVisibleHomeEffect(footer, () => import('@m3e/web/shape'), () => undefined);
 </script>

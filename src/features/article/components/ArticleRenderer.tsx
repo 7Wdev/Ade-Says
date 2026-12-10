@@ -14,11 +14,10 @@ import {
 } from 'react';
 
 import type { ArticleNarrationState } from '../../../types/narration';
-import { ArticleBlockSkeleton, ArticleMarkdownBlock } from './ArticleMarkdownBlock';
-import ViewportRender from './ViewportRender';
+import { ArticleMarkdownBlock } from './ArticleMarkdownBlock';
+import DeferredArticleBlock from './DeferredArticleBlock';
 import { countNarrationWords } from '../lib/narration';
 import {
-  ARTICLE_ROOT_MARGIN,
   createArticleChunks,
   getArticleWidthClass,
   getChunkIndexForWord,
@@ -703,15 +702,10 @@ function ArticleRenderer({ bookmark, content, lang, narration }: ArticleRenderer
           }
 
           return (
-            <ViewportRender
-              cacheKey={chunk.id}
-              className="lazy-article-block"
-              initialRender={index < renderedVirtualCount}
+            <DeferredArticleBlock
+              estimatedHeight={estimatedHeight}
               key={chunk.id}
-              minHeight={estimatedHeight}
-              placeholder={<ArticleBlockSkeleton estimatedHeight={estimatedHeight} />}
-              rootMargin={ARTICLE_ROOT_MARGIN}
-              unmountWhenOutside={false}
+              renderNow={index < renderedVirtualCount}
             >
               <ArticleMarkdownBlock
                 content={chunk.content}
@@ -720,7 +714,7 @@ function ArticleRenderer({ bookmark, content, lang, narration }: ArticleRenderer
                 wordRenderingEnabled={wordRenderingEnabled}
                 wordOffset={wordOffsets[index]}
               />
-            </ViewportRender>
+            </DeferredArticleBlock>
           );
         })}
       </div>

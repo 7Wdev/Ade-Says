@@ -6,7 +6,7 @@ export function installTopicGallery(gallery: HTMLElement) {
   const updatePanel = (panel: HTMLElement, expanded: boolean) => {
     panel.toggleAttribute('data-expanded', expanded);
     panel.querySelector('button')?.setAttribute('aria-expanded', String(expanded));
-    panel.querySelector('m3e-shape')?.setAttribute('name', expanded ? panel.dataset.hoverShape ?? 'square' : 'square');
+    panel.querySelector('.gallery-panel-mask')?.setAttribute('data-shape', expanded ? panel.dataset.hoverShape ?? 'square' : 'square');
   };
 
   const select = (panel: HTMLElement | null) => {
