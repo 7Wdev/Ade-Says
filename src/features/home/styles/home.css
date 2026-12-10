@@ -86,6 +86,10 @@
   contain: strict;
   background: transparent;
 }
+
+.home-pixel-background[data-pixel-occluded] {
+  visibility: hidden;
+}
 .glass-panel {
   background: rgba(30, 28, 36, 0.6);
   backdrop-filter: blur(28px);

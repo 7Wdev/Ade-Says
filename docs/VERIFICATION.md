@@ -79,7 +79,7 @@ The migration baseline was reconstructed from the committed Vite SPA and measure
 
 | Route | Legacy initial JS | Astro initial JS | Reduction | Required reduction |
 | --- | ---: | ---: | ---: | ---: |
-| Home | 248.2 KiB gzip | 58.4 KiB gzip | 76.5% | 60% |
+| Home | 248.2 KiB gzip | 58.5 KiB gzip | 76.4% | 60% |
 | Blog before search | 237.2 KiB gzip | 85.8 KiB gzip | 63.8% | 60% |
 | Portfolio | 176.0 KiB gzip | 50.7 KiB gzip | 71.2% | 50% |
 
@@ -148,6 +148,8 @@ On that profile, five cold-cache runs per build showed median first paint at 1.2
 
 An early, low-priority request for the existing article cover improved median largest paint from 4.25 s to 3.30 s on the first post and from 3.40 s to 1.98 s on steganography. Five cold runs per variant used the same Pixel 7 emulation and throttling. Reader readiness improved by 14 ms and 73 ms, respectively. First paint moved by −8 ms and +40 ms, with overlapping run times, and median layout shift held at 0.133 and 0.086. The cover retained its original format, crop, mask, and single request.
 
+Subsequent cold Pixel 7 trials compared the existing preload with early module hints and a high-priority cover. Normal-priority reader module hints delayed the largest paint. Low-priority hints for the full reader graph started its requests about 450 ms earlier, but moved median bookmark readiness by only 124–152 ms. A high-priority cover alone cut median largest paint by 460 ms on the first post and 632 ms on steganography, while delaying first contentful paint by 52 ms and 148 ms. The build keeps the existing low-priority cover so the opening text can paint promptly.
+
 The article controls now reserve their final dimensions before M3E upgrades, the body font has a closer fallback, and the Arabic toggle uses a 3,624-byte subset instead of the 166,152-byte prose font. In three cold runs per build on the same profile, median layout shift fell from 0.133 to 0.041 for the first post and from 0.086 to 0.034 for steganography. The bookmark index was ready in 4.77 s and 4.77 s, down from 5.32 s and 4.98 s. Largest paint changed from 3.29 s to 3.36 s on the first post and from 2.00 s to 1.89 s on steganography.
 
 Touch retains the Topics card's full expansion, silhouette, crop, color, and title animation. Each card uses a single animated image. The home pixel renderer pauses while the opaque Topics section covers it, then resumes when the user scrolls back to the visible background.
@@ -156,9 +158,15 @@ In one emulated Economics tap per build, frame gaps above 24 ms fell from 31 to 
 
 Topics now places the original Material polygons in the initial document. This removes the late crop change when the component registers. A paired capture of expanded Economics produced no channel differences above 8 of 255 in Pixel Chromium or iPhone WebKit. Across three warm runs per build, the median 95th-percentile frame interval was 18 ms in Pixel Chromium at 4× CPU throttling and 81 ms in Windows-hosted iPhone WebKit. The preceding build measured 18 ms and 82 ms respectively. Physical phone frame pacing remains open.
 
+When the opaque Topics section covers the homepage background, the paused WebGL surface now leaves the compositor. Four alternating runs per build in the Windows-hosted iPhone 15 WebKit profile reduced the median frame interval during Economics expansion from 98 ms to about 85 ms. The Pixel 7 Chromium profile held about 16.6 ms in both builds while a strip of the WebGL background remained visible. The compatibility check verifies that the background stays visible through partial coverage and appears again when the visitor returns to the hero.
+
+Android Chrome 158 in the read-only Pixel 9 Pro XL emulator passed touch collapse in Topics, opening an article from the archive, TOC readiness, switching to Arabic, and return to the archive. That emulator used software graphics. Its variable frame timings are insufficient for physical Android performance sign-off.
+
 In three cold runs per build at 150 ms latency and 1.6 Mbps downstream, the same Pixel profile reached the home load event at a median of 4.34 s, down from 4.44 s. First contentful paint and largest contentful paint remained within 20 ms of their previous medians. The browser can render the archive toolbar and search field before component registration, with their first-paint geometry covered by the six-profile compatibility suite.
 
 On the same Chromium CPU profile, rendering and scrolling through the steganography article reduced chunk resize subscriptions from 44 to zero, chunk layout reads from 134 to zero, and chunk intersection observers from 22 to one. The fully rendered reader had the same 36 chunks, 11 headings, text length, and height in all six before-and-after runs.
+
+The TOC reuses its indicator geometry while the active section stays selected. Three before-and-after runs on the same CPU profile recorded 129 TOC item layout reads before and zero after during 45 frames within one section. The selected heading stayed the same and the 95th-percentile frame interval remained about 18 ms. Changes in selection, content size, and viewport size still update the indicator.
 
 ## Deployment boundary
 

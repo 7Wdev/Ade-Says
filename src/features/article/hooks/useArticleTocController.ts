@@ -72,6 +72,8 @@ export function useArticleTocController({
     let cancelled = false;
     let lastActiveHeading: HTMLElement | null = null;
     let lockedHeading: HTMLElement | null = null;
+    let ready = false;
+    let indicatorLayoutDirty = true;
     let mappedTocContent: {
       headings: HTMLElement[];
       items: M3eTocItemWithNode[];
@@ -125,6 +127,10 @@ export function useArticleTocController({
         return false;
       }
 
+      const selectionMatches = activeItem.hasAttribute('selected')
+        && !items.some((item) => item !== activeItem && item.hasAttribute('selected'));
+      if (!indicatorLayoutDirty && lastActiveHeading === activeHeading && selectionMatches) return true;
+
       const activeIndicator = tocRoot.querySelector<HTMLElement>('.active-indicator');
 
       if (!activeIndicator || activeItem.clientHeight <= 0) {
@@ -142,9 +148,15 @@ export function useArticleTocController({
         }
       }
 
-      activeIndicator.style.top = `${activeItem.offsetTop}px`;
-      activeIndicator.style.height = `${activeItem.clientHeight}px`;
-      activeIndicator.style.visibility = 'visible';
+      const itemTop = activeItem.offsetTop;
+      const itemHeight = activeItem.clientHeight;
+
+      const top = `${itemTop}px`;
+      const height = `${itemHeight}px`;
+      // An active section usually spans many frames of scrolling.
+      if (activeIndicator.style.top !== top) activeIndicator.style.top = top;
+      if (activeIndicator.style.height !== height) activeIndicator.style.height = height;
+      if (activeIndicator.style.visibility !== 'visible') activeIndicator.style.visibility = 'visible';
 
       if (!indicatorMotionEnabled && !indicatorMotionTimer) {
         indicatorMotionTimer = window.setTimeout(() => {
@@ -161,7 +173,6 @@ export function useArticleTocController({
         const scrollContainer = tocRoot.querySelector<HTMLElement>('.scroll-container');
 
         if (scrollContainer?.clientHeight) {
-          const itemTop = activeItem.offsetTop;
           const itemBottom = itemTop + activeItem.offsetHeight;
           const visibleTop = scrollContainer.scrollTop;
           const visibleBottom = visibleTop + scrollContainer.clientHeight;
@@ -178,10 +189,12 @@ export function useArticleTocController({
         }
       }
 
+      indicatorLayoutDirty = false;
       lastActiveHeading = activeHeading;
-      setReadyKey((currentKey) => (
-        currentKey === narrationKey ? currentKey : narrationKey
-      ));
+      if (!ready) {
+        ready = true;
+        setReadyKey(narrationKey);
+      }
 
       return true;
     };
@@ -342,6 +355,7 @@ export function useArticleTocController({
       ? null
       : new MutationObserver(() => {
         mappedTocContent = null;
+        indicatorLayoutDirty = true;
         scheduleTocSync();
       });
     tocObserver?.observe(tocRoot, { childList: true, subtree: true });
@@ -366,6 +380,7 @@ export function useArticleTocController({
     articleObserver?.observe(articleRoot, { childList: true, subtree: true });
 
     const handleArticleResize = () => {
+      indicatorLayoutDirty = true;
       scheduleTocSync();
       if (lockedHeading) scheduleHeadingCorrection();
     };
@@ -384,12 +399,12 @@ export function useArticleTocController({
     window.addEventListener('wheel', handleUserScrollIntent, { passive: true });
     window.addEventListener('pointerdown', handleUserScrollIntent, { passive: true });
     window.addEventListener('keydown', handleNavigationKey);
-    window.addEventListener('resize', scheduleTocSync);
-    window.visualViewport?.addEventListener('resize', scheduleTocSync);
+    window.addEventListener('resize', handleArticleResize);
+    window.visualViewport?.addEventListener('resize', handleArticleResize);
 
     void document.fonts?.ready.then(() => {
       if (!cancelled) {
-        scheduleTocSync();
+        handleArticleResize();
       }
     });
 
@@ -405,8 +420,8 @@ export function useArticleTocController({
       window.removeEventListener('wheel', handleUserScrollIntent);
       window.removeEventListener('pointerdown', handleUserScrollIntent);
       window.removeEventListener('keydown', handleNavigationKey);
-      window.removeEventListener('resize', scheduleTocSync);
-      window.visualViewport?.removeEventListener('resize', scheduleTocSync);
+      window.removeEventListener('resize', handleArticleResize);
+      window.visualViewport?.removeEventListener('resize', handleArticleResize);
       window.cancelAnimationFrame(syncFrame);
 
       if (indicatorMotionTimer) {

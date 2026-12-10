@@ -54,8 +54,7 @@ test('home WebGL recovers if the rendering worker fails to load', async ({ page 
   await expectSparsePixels(page);
 });
 
-test('the pixel worker pauses while an opaque Topics section covers it', async ({ browserName, page }) => {
-  test.skip(browserName !== 'chromium', 'This test observes messages to the Chromium rendering worker.');
+test('the pixel background leaves the compositor while Topics fully covers it', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 650 });
   await page.addInitScript(() => {
     const post = Worker.prototype.postMessage;
@@ -67,12 +66,32 @@ test('the pixel worker pauses while an opaque Topics section covers it', async (
     } as typeof post;
   });
   await page.goto('/');
-  await expect(page.locator('[data-home-background]')).toHaveAttribute('data-pixel-renderer', 'worker');
-  await expect(page.locator('html')).toHaveAttribute('data-pixel-playing', 'true');
+  const supportsWebGL = await page.evaluate(() => Boolean(document.createElement('canvas').getContext('webgl')));
+  test.skip(!supportsWebGL, 'WebGL is unavailable in this browser environment');
+  const canvas = page.locator('[data-home-background]');
+  const surface = page.locator('.home-pixel-background');
+  await expect(canvas).toHaveAttribute('data-pixel-renderer', /worker|main/);
+  const usesWorker = await canvas.getAttribute('data-pixel-renderer') === 'worker';
+  if (usesWorker) await expect(page.locator('html')).toHaveAttribute('data-pixel-playing', 'true');
+
+  await page.locator('[data-pixel-cover]').evaluate((section) => {
+    window.scrollBy({ top: section.getBoundingClientRect().top - 24, behavior: 'instant' });
+  });
+  await expect(surface).toHaveCSS('visibility', 'visible');
+
   await page.locator('[data-pixel-cover]').evaluate((section) => {
     window.scrollBy({ top: section.getBoundingClientRect().top + 10, behavior: 'instant' });
   });
-  await expect(page.locator('html')).toHaveAttribute('data-pixel-playing', 'false');
+  await expect(surface).toHaveCSS('visibility', 'hidden');
+  if (usesWorker) await expect(page.locator('html')).toHaveAttribute('data-pixel-playing', 'false');
+
+  await page.locator('[data-pixel-cover]').evaluate((section) => {
+    (section as HTMLElement).style.setProperty('opacity', '0.5', 'important');
+    window.dispatchEvent(new Event('scroll'));
+  });
+  await expect(surface).toHaveCSS('visibility', 'visible');
+
   await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
-  await expect(page.locator('html')).toHaveAttribute('data-pixel-playing', 'true');
+  await expect(surface).toHaveCSS('visibility', 'visible');
+  if (usesWorker) await expect(page.locator('html')).toHaveAttribute('data-pixel-playing', 'true');
 });

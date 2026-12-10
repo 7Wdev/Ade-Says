@@ -70,3 +70,21 @@ test('compact table of contents opens and navigates in both reading directions',
     if (!testInfo.project.use.hasTouch) await expect(heading).toBeFocused();
   }
 });
+
+test('the TOC changes selection as the reader scrolls across sections', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/post/02-steganography');
+
+  const rail = page.locator('.article-toc-rail');
+  const toc = page.locator('#article-toc-navigation');
+  const selected = toc.locator('m3e-toc-item[selected]');
+  await expect(rail).toHaveClass(/\bis-ready\b/);
+  await expect(page.locator('.article-block-skeleton')).toHaveCount(0);
+
+  for (const label of ['A Short History of Hiding in Plain Sight', 'Same Instinct, New Shapes']) {
+    const heading = page.locator('.article-content').getByRole('heading', { name: label, exact: true });
+    await heading.evaluate((element) => element.scrollIntoView({ behavior: 'instant', block: 'start' }));
+    await expect(selected).toHaveText(label);
+  }
+});

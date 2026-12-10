@@ -68,6 +68,7 @@ export async function mountPixelBlast(canvas: HTMLCanvasElement) {
   let viewport: Viewport;
   let target = canvas;
   const cover = canvas.closest('.home-container')?.querySelector<HTMLElement>('[data-pixel-cover]');
+  const surface = canvas.parentElement;
 
   const measure = () => {
     const dpr = Math.min(window.devicePixelRatio || 1, mobile.matches ? 1 : 1.35);
@@ -104,9 +105,12 @@ export async function mountPixelBlast(canvas: HTMLCanvasElement) {
     const nextCovered = bounds.top <= Math.max(pixelBounds.top, 0)
       && bounds.bottom >= Math.min(pixelBounds.bottom, viewport.clientHeight)
       && bounds.left <= Math.max(pixelBounds.left, 0)
-      && bounds.right >= Math.min(pixelBounds.right, viewport.clientWidth);
+      && bounds.right >= Math.min(pixelBounds.right, viewport.clientWidth)
+      && getComputedStyle(cover).opacity === '1';
     if (nextCovered === covered) return;
     covered = nextCovered;
+    // A paused WebGL canvas can still be composited behind the opaque section.
+    surface?.toggleAttribute('data-pixel-occluded', covered);
     syncPlayback();
   };
   const scheduleCoverUpdate = () => { visibilityFrame ||= window.requestAnimationFrame(updateCover); };
@@ -153,6 +157,7 @@ export async function mountPixelBlast(canvas: HTMLCanvasElement) {
     window.removeEventListener('resize', scheduleCoverUpdate);
     window.removeEventListener('pageshow', scheduleCoverUpdate);
     cover?.removeEventListener('animationend', scheduleCoverUpdate);
+    surface?.removeAttribute('data-pixel-occluded');
     document.removeEventListener('visibilitychange', syncPlayback);
     reducedMotion.removeEventListener('change', syncPlayback);
     activeRenderer.dispose();
