@@ -1,50 +1,15 @@
-import type { M3eRippleElement } from '@m3e/web/core';
 import { prefetch } from 'astro:prefetch';
+import { resumeFeedback, startFeedback } from './navbar-feedback';
 
-const MAX_NAVIGATION_FEEDBACK_MS = 450;
-
-function nextPaint() {
-  return new Promise<void>((resolve) => window.requestAnimationFrame(() => resolve()));
-}
-
-function waitForFeedback(button: HTMLElement, keyboard: boolean) {
-  const surface = button.shadowRoot?.querySelector('.base');
-  const ripple = surface?.querySelector<M3eRippleElement>('m3e-ripple');
-  if (keyboard && ripple && !ripple.visible) {
-    const { left, top, width, height } = button.getBoundingClientRect();
-    ripple.show(left + width / 2, top + height / 2);
-  }
-
-  return new Promise<void>((resolve) => {
-    const timeout = window.setTimeout(resolve, MAX_NAVIGATION_FEEDBACK_MS);
-    const finish = () => {
-      window.clearTimeout(timeout);
-      resolve();
-    };
-
-    void nextPaint().then(() => {
-      const animations = [
-        ...(surface?.getAnimations?.({ subtree: true }) ?? []),
-        ...Array.from(ripple?.shadowRoot?.children ?? []).flatMap((element) => element.getAnimations?.() ?? []),
-      ].filter((animation) => Number.isFinite(animation.effect?.getComputedTiming().endTime));
-
-      return animations.length
-        ? Promise.allSettled(animations.map((animation) => animation.finished)).then(finish)
-        : nextPaint().then(finish);
-    }).catch(finish);
-  });
-}
-
-/** Plays M3E's selection feedback on the outgoing page, then follows the static route. */
+/** Warm likely destinations without changing native history or modifier-click behavior. */
 export function installNavbarLinks() {
   const buttons = Array.from(document.querySelectorAll<HTMLElement>('m3e-button.nav-button[href]'));
   const initialSelection = buttons.map((button) => button.hasAttribute('selected'));
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
-  let pendingDestination: string | undefined;
+  void resumeFeedback(buttons, reducedMotion);
 
   window.addEventListener('pageshow', (event) => {
     if (!event.persisted) return;
-    pendingDestination = undefined;
     buttons.forEach((button, index) => button.toggleAttribute('selected', initialSelection[index]));
   });
 
@@ -77,16 +42,11 @@ export function installNavbarLinks() {
 
     event.preventDefault();
     const url = new URL(destination, window.location.href);
-    if (url.href === window.location.href || pendingDestination === url.href) return;
-    if (reducedMotion.matches) {
-      window.location.assign(url.href);
-      return;
+    if (url.href === window.location.href) return;
+    if (!reducedMotion.matches) {
+      startFeedback(button, destination, event);
+      buttons.forEach((item) => item.toggleAttribute('selected', item.getAttribute('href') === destination));
     }
-
-    pendingDestination = url.href;
-    buttons.forEach((item) => item.toggleAttribute('selected', item.getAttribute('href') === destination));
-    void waitForFeedback(button, event.detail === 0).then(() => {
-      if (pendingDestination === url.href) window.location.assign(url.href);
-    });
+    window.location.assign(url.href);
   }
 }

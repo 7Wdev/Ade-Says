@@ -31,7 +31,8 @@ Playwright interaction tests cover:
 
 - Server-rendered landmarks, canonicals, and a zero-island portfolio.
 - Mobile navigation focus trapping, Escape handling, body locking, and focus restoration.
-- Navbar selection and ripple feedback before navigation, keyboard activation, Back, reduced motion, and desktop modifier-clicks.
+- Navbar selection and ripple feedback during native navigation, keyboard activation, Back, reduced motion, and desktop modifier-clicks.
+- The mobile menu and back links work when external JavaScript fails. The greeting rotates while external scripts are stalled and pauses offscreen.
 - Lazy search loading plus upgraded M3E pending, title, full-text, typo, and empty states.
 - OneSignal startup, cached returning status, token verification, dismissed and denied prompts, download retry, and unsubscribe across reloads and tabs.
 - Gallery thumbnail loading before and after a scroll, full-resolution loading feedback, lightbox scroll locking, and focus restoration after activation without focus.
@@ -51,7 +52,7 @@ Playwright interaction tests cover:
 - Styled invalid routes.
 - Graceful behavior without WebGL, `IntersectionObserver`, or `ResizeObserver`.
 - Home artwork and below-the-fold modules warm without scrolling. The clock initializes on visibility, keeps exact hand targets through midnight, and runs without React.
-- Topics expand and change shape on touch and mouse input. Keyboard activation and dismissal remain available.
+- Topics expand and change shape on touch and mouse input. Tests cover delayed artwork, interrupted resizes, keyboard activation, and dismissal.
 - The archive's position is restored when returning from an article, including with reduced motion.
 - Article header geometry is stable before M3E upgrades. The language switch downloads the full Arabic face only when the reader needs it.
 
@@ -75,13 +76,13 @@ Chrome 134 on an Android 16 Pixel 9 Pro XL virtual device rendered the eight rou
 
 ## Bundle budgets
 
-The migration baseline was reconstructed from the committed Vite SPA and measured as the complete statically imported gzip module graph, including its initial OneSignal path. The production budget also includes the homepage worker fetched at startup.
+The migration baseline was reconstructed from the committed Vite SPA and measured as the complete statically imported gzip module graph, including its initial OneSignal path. The production budget includes the homepage worker and executable inline scripts. Inline styles and scripts also count toward the compressed document size. Adding the HTML, JavaScript, and CSS columns would count those bytes twice.
 
 | Route | Legacy initial JS | Astro initial JS | Reduction | Required reduction |
 | --- | ---: | ---: | ---: | ---: |
-| Home | 248.2 KiB gzip | 58.5 KiB gzip | 76.4% | 60% |
-| Blog before search | 237.2 KiB gzip | 85.8 KiB gzip | 63.8% | 60% |
-| Portfolio | 176.0 KiB gzip | 50.7 KiB gzip | 71.2% | 50% |
+| Home | 248.2 KiB gzip | 60.6 KiB gzip | 75.6% | 60% |
+| Blog before search | 237.2 KiB gzip | 86.9 KiB gzip | 63.4% | 60% |
+| Portfolio | 176.0 KiB gzip | 51.8 KiB gzip | 70.6% | 50% |
 
 `npm run check:bundle` rejects home dependencies on OneSignal, Giscus, the search endpoint, KaTeX, TikZ, article bodies, and photography catalog data. It also checks the home, blog, and portfolio HTML and stylesheets for article and gallery detail selectors.
 
@@ -167,6 +168,22 @@ In three cold runs per build at 150 ms latency and 1.6 Mbps downstream, the same
 On the same Chromium CPU profile, rendering and scrolling through the steganography article reduced chunk resize subscriptions from 44 to zero, chunk layout reads from 134 to zero, and chunk intersection observers from 22 to one. The fully rendered reader had the same 36 chunks, 11 headings, text length, and height in all six before-and-after runs.
 
 The TOC reuses its indicator geometry while the active section stays selected. Three before-and-after runs on the same CPU profile recorded 129 TOC item layout reads before and zero after during 45 frames within one section. The selected heading stayed the same and the 95th-percentile frame interval remained about 18 ms. Changes in selection, content size, and viewport size still update the indicator.
+
+## Slow connections and native navigation
+
+In a local Home → Blog keyboard activation, the previous build started the document request after 457 ms in Chromium, 486 ms in WebKit and 454 ms in Firefox. Two runs of the revised navigation in each browser started it after 4 ms, 5 ms and 3 ms respectively. The destination resumed the Material ripple with its clock already advanced. The last sampled animation positions were 438–448 ms into its 450 ms duration. These measurements cover input to request start. Network and rendering time are additional.
+
+The desktop handoff uses one short-lived entry in session storage. Slow arrivals, history traversals and reduced motion skip the replay. If storage is unavailable the outgoing button still responds and the browser follows its link immediately. The mobile menu closes with the outgoing document. Internal entrances share a 220 ms duration. Direct visits keep the original entrance timings.
+
+The six-symbol homepage font uses 8,592 bytes compared with 32,812 bytes for the full site subset. Embedding small stylesheets eliminates three blocking CSS requests on home and increases its compressed HTML from about 21 to 32 KiB. Shared styles travel again on subsequent document requests. The larger article and math stylesheets remain separately cacheable. The browser can reuse the reader's local body font for sandbox demos without relying on Google Fonts availability.
+
+In five alternating cold runs per build on a local gzip server, the Pixel 7 profile used 4× CPU slowdown, 150 ms latency and 1.6 Mbps downstream. The font and stylesheet changes brought median first contentful paint from 1.00 s to 0.75 s, largest contentful paint from 1.06 s to 1.00 s, and icon font completion from 997 ms to 526 ms. The homepage artwork finished at 4.18 s, down from 4.37 s. Layout shift was 0.017 in both builds.
+
+Three separate Lighthouse runs of that optimization measured median LCP of 1.56 s, TBT of 294 ms, CLS of 0.017 and scores of 93/100/100 with DevTools throttling. Simulated throttling measured 4.36 s, 169 ms, 0 and 83/100/100 respectively. The two profiles disagree and neither clears every release target. These startup measurements precede the final navigation and greeting changes.
+
+After the navigation and greeting updates, three mobile Lighthouse runs with DevTools throttling gave medians of 1.49 s LCP, 241 ms TBT, 0.017 CLS and scores of 95/100/100. Blocking time remains above 200 ms. One run measured the rotating greeting during a fade and flagged its transient contrast.
+
+During a 35-frame scroll near the footer, the background renderer measured the distant Topics section 34 times in the previous build and zero times after gating the scroll listener. The Pixel 7 profile kept 17 ms at the 95th percentile for Economics expansion and collapse with 4× CPU slowdown. Windows-hosted WebKit in iPhone 15 emulation still showed roughly 100 ms intervals. The mobile mask keeps a dark backing during a resize, and the downloaded image retains its original crop, zoom, color changes and silhouette. Physical phone compositing and frame pacing remain unverified.
 
 ## Deployment boundary
 

@@ -1,5 +1,25 @@
 import { expect, test } from '@playwright/test';
 
+test('the greeting rotates before external modules arrive and pauses offscreen', async ({ page }) => {
+  const { promise, resolve } = Promise.withResolvers<void>();
+  await page.route('**/_astro/*.js', async (route) => {
+    await promise;
+    await route.continue();
+  });
+  try {
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await page.goto('/', { waitUntil: 'commit' });
+    const word = page.locator('.greeting-word');
+    await expect(word).toHaveAttribute('lang', 'ar', { timeout: 8000 });
+    await page.locator('.home-footer').scrollIntoViewIfNeeded();
+    await expect(word).toHaveCSS('animation-play-state', 'paused');
+    await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
+    await expect(word).toHaveCSS('animation-play-state', 'running');
+  } finally {
+    resolve();
+  }
+});
+
 test('the homepage serves the symbols it uses in a smaller font', async ({ page, request }) => {
   const readSymbolFont = () => page.evaluate(() => {
     const source = Array.from(document.head.querySelectorAll('style'))

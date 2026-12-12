@@ -13,36 +13,36 @@ const greetingLabel = GREETINGS.map(({ language, text }) => `${language}: ${text
   </span>
 </h1>
 
-<script>
-  const GREETING_INTERVAL_MS = 2_000;
-  const root = document.querySelector('[data-greeting-rotator]');
-  const greetings = Array.from(root?.querySelectorAll<HTMLElement>('.greeting-measure-word') ?? []);
-  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
-  let current = root?.querySelector<HTMLElement>('.greeting-word');
-  let index = 0;
-  let timer: number | undefined;
+<script is:inline>
+  // Pair each language change with its actual fade, even while modules are downloading.
+  (() => {
+    const root = document.querySelector('[data-greeting-rotator]');
+    const greetings = root.querySelectorAll('.greeting-measure-word');
+    if (greetings.length < 2) return;
+    let index = 0;
 
-  const rotate = () => {
-    if (!current) return;
-    index = (index + 1) % greetings.length;
-    const greeting = greetings[index];
-    const next = document.createElement('span');
-    next.className = 'greeting-word';
-    if (greeting.lang) next.lang = greeting.lang;
-    next.textContent = greeting.textContent;
-    // A new element restarts the existing CSS animation at each language change.
-    current.replaceWith(next);
-    current = next;
-  };
+    root.addEventListener('animationend', (event) => {
+      if (event.animationName !== 'greetingCycle') return;
+      index = (index + 1) % greetings.length;
+      const greeting = greetings[index];
+      const next = document.createElement('span');
+      next.className = 'greeting-word';
+      if (greeting.lang) next.lang = greeting.lang;
+      next.textContent = greeting.textContent;
+      event.target.replaceWith(next);
+    });
 
-  const syncTimer = () => {
-    window.clearInterval(timer);
-    timer = !document.hidden && !reducedMotion.matches && greetings.length > 1
-      ? window.setInterval(rotate, GREETING_INTERVAL_MS)
-      : undefined;
-  };
-
-  reducedMotion.addEventListener('change', syncTimer);
-  document.addEventListener('visibilitychange', syncTimer);
-  syncTimer();
+    // Preserve the current animation position while the reader is further down the page.
+    let visible = true;
+    const sync = () => root.toggleAttribute('data-paused', !visible || document.hidden);
+    if (typeof IntersectionObserver === 'function') {
+      new IntersectionObserver((entries) => {
+        visible = entries[entries.length - 1].isIntersecting;
+        sync();
+      }, { rootMargin: '80px' }).observe(root);
+    }
+    document.addEventListener('visibilitychange', sync);
+    sync();
+    root.setAttribute('data-rotating', '');
+  })();
 </script>

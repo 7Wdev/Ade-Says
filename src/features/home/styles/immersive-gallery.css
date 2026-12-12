@@ -99,6 +99,12 @@
   transition: clip-path var(--md-sys-motion-spring-slow-effects, 300ms cubic-bezier(0.34, 0.88, 0.34, 1));
 }
 
+/* Back the moving image on the mask itself. Remove the backing color at
+   rest so the silhouette retains its original antialiased edges. */
+.immersive-gallery[data-resizing] .gallery-panel-mask {
+  background-color: #100f13;
+}
+
 .gallery-panel-trigger {
   position: absolute;
   inset: 0;

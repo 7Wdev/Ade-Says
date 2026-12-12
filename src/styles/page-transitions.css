@@ -9,6 +9,13 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
+  /* The destination is already entering with the native crossfade. Keep its
+     own entrance motion in sync instead of stacking a second long fade. */
+  html[data-site-entry] :is(.page-shell, .home-enter, .portfolio-hero > *) {
+    animation-duration: 220ms;
+    animation-delay: 0ms;
+  }
+
   /* Keep the page surface behind both snapshots during a cross-document fade. */
   ::view-transition {
     background: var(--md-sys-color-background);

@@ -7,6 +7,7 @@
     const articleNavigation = from?.origin === location.origin
       && (articleRoute || (location.pathname.replace(/\/$/, '') === '/blog' && from.pathname.startsWith('/post/')));
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+    if (from?.origin === location.origin) document.documentElement.dataset.siteEntry = '';
     if (articleNavigation && !reducedMotion.matches) document.documentElement.dataset.articleEntry = '';
 
     window.addEventListener('pagereveal', (event) => {

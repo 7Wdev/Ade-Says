@@ -1,6 +1,7 @@
 /** Coordinates pointer hover and button activation for the homepage topic cards. */
 export function installTopicGallery(gallery: HTMLElement) {
   let activePanel: HTMLElement | null = null;
+  let settleTimer = 0;
   const touchInput = window.matchMedia('(hover: none) and (pointer: coarse)');
 
   const updatePanel = (panel: HTMLElement, expanded: boolean) => {
@@ -11,6 +12,13 @@ export function installTopicGallery(gallery: HTMLElement) {
 
   const select = (panel: HTMLElement | null) => {
     if (panel === activePanel) return;
+    if (touchInput.matches) {
+      // Every sibling changes size. Keep a backing surface until the longest
+      // image transition finishes, including when another tap reverses it.
+      gallery.setAttribute('data-resizing', '');
+      window.clearTimeout(settleTimer);
+      settleTimer = window.setTimeout(() => gallery.removeAttribute('data-resizing'), 850);
+    }
     if (activePanel) updatePanel(activePanel, false);
     activePanel = panel;
     if (panel) updatePanel(panel, true);

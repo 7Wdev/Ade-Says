@@ -143,10 +143,14 @@
   white-space: nowrap;
 }
 
-.greeting-word {
-  opacity: 0;
+.greeting-title[data-rotating] .greeting-word {
   will-change: opacity, transform, filter;
   animation: greetingCycle 2s cubic-bezier(0.2, 0, 0, 1) both;
+}
+
+.greeting-title[data-paused] .greeting-word {
+  animation-play-state: paused;
+  will-change: auto;
 }
 
 .greeting-measure-word[lang="ar"],
