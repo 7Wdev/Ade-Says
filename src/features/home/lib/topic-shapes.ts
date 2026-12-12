@@ -8,7 +8,7 @@ export function buildTopicShapeStyles(names: readonly ShapeName[]) {
     const cssText = 'cssText' in style ? style.cssText : '';
     const match = /^:host\(\[name="([^"]+)"\]\) \.wrapper \{ clip-path: (polygon\([^)]+\)); \}$/.exec(cssText);
     if (!match) throw new Error('The Material shape stylesheet format has changed.');
-    return [match[1], match[2]];
+    return [match[1], match[2].replaceAll(', ', ',')];
   }));
 
   return [...new Set(names)].map((name) => {

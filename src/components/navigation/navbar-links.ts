@@ -6,7 +6,23 @@ export function installNavbarLinks() {
   const buttons = Array.from(document.querySelectorAll<HTMLElement>('m3e-button.nav-button[href]'));
   const initialSelection = buttons.map((button) => button.hasAttribute('selected'));
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  // WebKit can download a fetch() response again for a native navigation.
+  // Only speculate when the browser has a document prefetch cache.
+  const supportsPrefetch = document.createElement('link').relList.supports?.('prefetch');
   void resumeFeedback(buttons, reducedMotion);
+
+  // A touch screen has no hover interval. Warm just the menu documents while
+  // the visitor chooses a section. Astro skips slow connections and Data Saver.
+  const opener = document.querySelector('[data-mobile-menu-open]');
+  function warmMenu() {
+    if (!supportsPrefetch || opener?.getAttribute('aria-expanded') !== 'true') return;
+    for (const button of buttons) {
+      const href = button.getAttribute('href');
+      if (href && button.closest('#mobile-navigation')) prefetch(new URL(href, location.href).href);
+    }
+  }
+  opener?.addEventListener('click', warmMenu);
+  warmMenu();
 
   window.addEventListener('pageshow', (event) => {
     if (!event.persisted) return;
@@ -16,6 +32,8 @@ export function installNavbarLinks() {
   for (const button of buttons) {
     const destination = button.getAttribute('href');
     if (!destination) continue;
+    button.addEventListener('click', handleClick, { capture: true });
+    if (!supportsPrefetch) continue;
     const warmDestination = () => prefetch(new URL(destination, location.href).href);
     button.addEventListener('pointerenter', warmDestination, { passive: true });
     button.addEventListener('pointerdown', (event) => {
@@ -24,7 +42,6 @@ export function installNavbarLinks() {
       if (!connection?.saveData) prefetch(new URL(destination, location.href).href, { ignoreSlowConnection: true });
     }, { passive: true });
     button.addEventListener('focusin', warmDestination);
-    button.addEventListener('click', handleClick, { capture: true });
   }
 
   function handleClick(event: MouseEvent) {

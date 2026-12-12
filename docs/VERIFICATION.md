@@ -8,7 +8,7 @@ The standard non-browser release gate is:
 npm run verify
 ```
 
-It enforces lint rules, 15 deterministic unit/regression tests, Astro diagnostics, a production static build, bundle budgets, and home-route isolation. Browser coverage is intentionally separate so CI or a maintainer can provision Chromium explicitly:
+It runs lint, 18 deterministic tests, Astro diagnostics, a production static build, bundle budgets, and home-route isolation checks. Run the browser suites separately after installing the required browsers.
 
 ```bash
 npm run test:e2e
@@ -21,6 +21,7 @@ npm run test:compatibility
 Unit tests cover:
 
 - Clock glyphs, minute rollover, watchdog alignment, and hand movement.
+- Background animation timing at 60, 90 and 120 Hz, pause and resume, pointer uploads, and field texture reuse.
 - Flat frontmatter, bilingual splitting, multi-page ordering, and asset resolution.
 - TOC extraction, narration mapping, audio duration, and bookmark compatibility.
 - Responsive gallery geometry and repeated virtual items.
@@ -184,6 +185,16 @@ Three separate Lighthouse runs of that optimization measured median LCP of 1.56 
 After the navigation and greeting updates, three mobile Lighthouse runs with DevTools throttling gave medians of 1.49 s LCP, 241 ms TBT, 0.017 CLS and scores of 95/100/100. Blocking time remains above 200 ms. One run measured the rotating greeting during a fade and flagged its transient contrast.
 
 During a 35-frame scroll near the footer, the background renderer measured the distant Topics section 34 times in the previous build and zero times after gating the scroll listener. The Pixel 7 profile kept 17 ms at the 95th percentile for Economics expansion and collapse with 4× CPU slowdown. Windows-hosted WebKit in iPhone 15 emulation still showed roughly 100 ms intervals. The mobile mask keeps a dark backing during a resize, and the downloaded image retains its original crop, zoom, color changes and silhouette. Physical phone compositing and frame pacing remain unverified.
+
+### Browser caching and mobile animation
+
+In a local Home → Portfolio test, the server delayed HTML responses by 300 ms. The mobile menu stayed open for 750 ms before the tap. With immediate revalidation, navigation response start took 319 ms in Chromium and 307 ms in Firefox. With a 60-second browser cache lifetime, those figures were 1 ms and 0 ms. Both browsers reused the prefetched document. These single-run Navigation Timing measurements exclude rendering and assume the prefetch completed before the tap.
+
+WebKit fetched the page again after an ordinary speculative fetch. The navbar now skips speculation without native prefetch support. The iPhone WebKit profile made one document request and waited 312 ms for the response. The test used local response headers. Production headers still need verification after deployment.
+
+Ten seconds of simulated display timestamps rounded to 0.1 ms previously produced 200, 250 and 266 background frames at 60, 90 and 120 Hz. Retaining the next frame deadline produced 300 frames at each rate. This increases draw calls on affected displays. The renderer reuses unchanged pointer uniforms and field textures. The simulation checks scheduling, not GPU throughput.
+
+Removing whitespace from the inline Topics shapes preserved all 4,200 coordinates. In Windows-hosted iPhone WebKit, removing image filters in a diagnostic run reduced the 95th-percentile frame interval for Art / Design expansion from 90 ms to 46 ms. Precomputing the inactive colors also reduced rendering time but changed the rounded edges. Neither experiment shipped. The full color, crop and zoom animations remain enabled.
 
 ## Deployment boundary
 

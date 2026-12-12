@@ -92,7 +92,9 @@ export async function mountPixelBlast(canvas: HTMLCanvasElement) {
   const activeRenderer = renderer;
 
   const resize = () => {
-    viewport = measure();
+    const next = measure();
+    if (viewport && viewport.width === next.width && viewport.height === next.height && viewport.dpr === next.dpr) return;
+    viewport = next;
     activeRenderer.resize(viewport);
   };
   const syncPlayback = () => activeRenderer.setRunning(!reducedMotion.matches && !document.hidden && isIntersecting && !covered);

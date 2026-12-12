@@ -1,7 +1,5 @@
-import { compositeShader, createProgram, fieldShader } from './pixel-blast-shaders';
+import { compositeShader, createProgram, fieldShader } from './pixel-blast-shaders.ts';
 
-export const PIXEL_BLAST_MAX_CLICKS = 10;
-export const PIXEL_BLAST_FRAME_MS = 1000 / 30;
 const PIXEL_SIZE = 4;
 const CELL_SIZE = 8 * PIXEL_SIZE;
 const QUAD_VERTICES = new Float32Array([-1, -1, 3, -1, -1, 3]);
@@ -75,16 +73,21 @@ export async function createPixelScene(canvas: RenderCanvas, gl: WebGLRenderingC
     if (canvas.width === width && canvas.height === height && renderPixelSize === PIXEL_SIZE * dpr) {
       return false;
     }
-    canvas.width = width;
-    canvas.height = height;
+    if (canvas.width !== width) canvas.width = width;
+    if (canvas.height !== height) canvas.height = height;
     renderPixelSize = PIXEL_SIZE * dpr;
     const cellSize = CELL_SIZE * dpr;
     const originX = Math.floor(-width / (2 * cellSize));
     const originY = Math.floor(-height / (2 * cellSize));
-    fieldWidth = Math.floor(width / (2 * cellSize)) - originX + 1;
-    fieldHeight = Math.floor(height / (2 * cellSize)) - originY + 1;
+    const nextWidth = Math.floor(width / (2 * cellSize)) - originX + 1;
+    const nextHeight = Math.floor(height / (2 * cellSize)) - originY + 1;
 
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, fieldWidth, fieldHeight, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+    // Mobile toolbar motion can resize the canvas without changing the cell grid.
+    if (fieldWidth !== nextWidth || fieldHeight !== nextHeight) {
+      fieldWidth = nextWidth;
+      fieldHeight = nextHeight;
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, fieldWidth, fieldHeight, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+    }
     gl.useProgram(field);
     gl.uniform2f(fieldViewport, width, height);
     gl.uniform2f(fieldOrigin, originX, originY);
@@ -97,13 +100,15 @@ export async function createPixelScene(canvas: RenderCanvas, gl: WebGLRenderingC
     return true;
   }
 
-  function draw(time: number, positions: Float32Array, times: Float32Array) {
+  function draw(time: number, clicks?: { positions: Float32Array; times: Float32Array }) {
     gl.bindFramebuffer(gl.FRAMEBUFFER, fieldTarget);
     gl.viewport(0, 0, fieldWidth, fieldHeight);
     gl.useProgram(field);
     gl.uniform1f(fieldTime, time);
-    gl.uniform2fv(fieldClickPositions, positions);
-    gl.uniform1fv(fieldClickTimes, times);
+    if (clicks) {
+      gl.uniform2fv(fieldClickPositions, clicks.positions);
+      gl.uniform1fv(fieldClickTimes, clicks.times);
+    }
     gl.drawArrays(gl.TRIANGLES, 0, 3);
 
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);

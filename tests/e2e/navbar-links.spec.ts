@@ -113,6 +113,46 @@ test('navbar starts native navigation while the selected button is still animati
   await expect(page).toHaveURL(/\/blog$/);
 });
 
+test('opening the mobile menu warms destination documents once without visiting them', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'connection', { value: { effectiveType: '4g', saveData: false } });
+  });
+  const destinations: string[] = [];
+  page.on('request', (request) => {
+    const path = new URL(request.url()).pathname;
+    if (['/blog', '/photography', '/portfolio'].includes(path)) destinations.push(path);
+  });
+  await page.goto('/');
+  const opener = page.locator('[data-mobile-menu-open]');
+  await expect(opener.and(page.locator(':defined'))).toBeAttached();
+  expect(destinations).toEqual([]);
+  await opener.click();
+  const supported = await page.evaluate(() => document.createElement('link').relList.supports('prefetch'));
+  const expected = supported ? ['/blog', '/photography', '/portfolio'] : [];
+  await expect.poll(() => [...destinations].sort()).toEqual(expected);
+  await page.keyboard.press('Escape');
+  await opener.click();
+  await expect(opener).toHaveAttribute('aria-expanded', 'true');
+  expect(destinations.sort()).toEqual(expected);
+  await expect(page).toHaveURL('/');
+});
+
+test('Data Saver keeps the mobile menu free of speculative downloads', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'connection', { value: { effectiveType: '4g', saveData: true } });
+  });
+  const paths: string[] = [];
+  page.on('request', (request) => paths.push(new URL(request.url()).pathname));
+  await page.goto('/');
+  await page.locator('[data-mobile-menu-open]').click();
+  await expect(page.locator('[data-mobile-menu-close]')).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('[data-mobile-menu-open]')).toBeFocused();
+  expect(paths.filter((path) => ['/blog', '/photography', '/portfolio'].includes(path))).toEqual([]);
+});
+
 test('mobile navigation links still follow the selected route with reduced motion', async ({ page }, testInfo) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.setViewportSize({ width: 390, height: 844 });

@@ -1,22 +1,35 @@
-import { PIXEL_BLAST_FRAME_MS, PIXEL_BLAST_MAX_CLICKS, type createPixelScene } from './pixel-blast-scene';
+import type { createPixelScene } from './pixel-blast-scene';
+
+const FRAME_MS = 1000 / 30;
+const TIMESTAMP_TOLERANCE_MS = 1;
+const MAX_CLICKS = 10;
 
 export type Viewport = { width: number; height: number; dpr: number };
 
 /** Owns animation time and the ripple ring buffer in either execution environment. */
 export function createPixelPlayback(scene: NonNullable<Awaited<ReturnType<typeof createPixelScene>>>, timeOffset: number) {
-  const positions = new Float32Array(PIXEL_BLAST_MAX_CLICKS * 2).fill(-1);
-  const times = new Float32Array(PIXEL_BLAST_MAX_CLICKS);
+  const positions = new Float32Array(MAX_CLICKS * 2).fill(-1);
+  const times = new Float32Array(MAX_CLICKS);
+  const clicks = { positions, times };
+  let clicksChanged = true;
   let nextClick = 0;
   let frame = 0;
   let elapsed = 0;
   let lastRender = 0;
+  let nextRender = 0;
   let running = false;
 
-  const draw = () => scene.draw(timeOffset + elapsed, positions, times);
+  const draw = () => {
+    scene.draw(timeOffset + elapsed, clicksChanged ? clicks : undefined);
+    clicksChanged = false;
+  };
 
   const render = (now: number) => {
     if (!running) return;
-    if (now - lastRender >= PIXEL_BLAST_FRAME_MS) {
+    if (now + TIMESTAMP_TOLERANCE_MS >= nextRender) {
+      // Keep the original cadence across rounded frame timestamps. After a
+      // long frame, restart the schedule instead of replaying missed frames.
+      nextRender = (now - nextRender >= FRAME_MS / 2 ? now : nextRender) + FRAME_MS;
       elapsed += (now - lastRender) / 2000;
       lastRender = now;
       draw();
@@ -29,6 +42,7 @@ export function createPixelPlayback(scene: NonNullable<Awaited<ReturnType<typeof
     running = nextRunning;
     if (running) {
       lastRender = performance.now();
+      nextRender = lastRender + FRAME_MS;
       frame = requestAnimationFrame(render);
     } else {
       cancelAnimationFrame(frame);
@@ -44,7 +58,8 @@ export function createPixelPlayback(scene: NonNullable<Awaited<ReturnType<typeof
       positions[nextClick * 2] = x;
       positions[nextClick * 2 + 1] = y;
       times[nextClick] = timeOffset + elapsed;
-      nextClick = (nextClick + 1) % PIXEL_BLAST_MAX_CLICKS;
+      nextClick = (nextClick + 1) % MAX_CLICKS;
+      clicksChanged = true;
     },
     dispose() {
       setRunning(false);
