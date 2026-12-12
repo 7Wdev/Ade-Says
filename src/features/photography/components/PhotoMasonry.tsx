@@ -158,7 +158,7 @@ interface PhotoMasonryProps {
 /** Renders the continuously moving, viewport-virtualized photo grid. */
 function PhotoMasonry({ photos, onOpenPhoto }: PhotoMasonryProps) {
   const [containerRef, containerMetrics] = useElementMetrics<HTMLDivElement>();
-  const { scrollY, viewportHeight } = useWindowMetrics();
+  const { scrollY, viewportHeight } = useWindowMetrics(VIRTUAL_OVERSCAN_MIN / 4);
   const scrollMotionFrozen = useColumnMotionFreeze();
   const reducedMotion = useReducedMotionPreference();
   const motionTime = useMotionTimeline(scrollMotionFrozen || reducedMotion);

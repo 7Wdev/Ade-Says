@@ -46,6 +46,14 @@ const materialSymbolGlyphs = [
   'tune',
 ];
 
+const materialSymbols = {
+  name: 'Material Symbols Rounded',
+  provider: fontProviders.googleicons(),
+  styles: ['normal'],
+  subsets: ['latin'],
+  weights: ['100 700'],
+};
+
 export default defineConfig({
   build: {
     inlineStylesheets: 'auto',
@@ -119,18 +127,24 @@ export default defineConfig({
       weights: ['300 900'],
     },
     {
+      ...materialSymbols,
       cssVariable: '--font-symbols',
       fallbacks: ['sans-serif'],
-      name: 'Material Symbols Rounded',
       options: {
         experimental: {
           glyphs: materialSymbolGlyphs,
         },
       },
-      provider: fontProviders.googleicons(),
-      styles: ['normal'],
-      subsets: ['latin'],
-      weights: ['100 700'],
+    },
+    {
+      ...materialSymbols,
+      cssVariable: '--font-home-symbols',
+      fallbacks: ['sans-serif'],
+      options: {
+        experimental: {
+          glyphs: ['arrow_forward', 'close', 'description', 'headphones', 'layers', 'menu'],
+        },
+      },
     },
   ],
   image: {
@@ -144,4 +158,12 @@ export default defineConfig({
   prefetch: true,
   site: 'https://ade-says.vercel.app',
   trailingSlash: 'never',
+  vite: {
+    build: {
+      // Avoid blocking first paint on small route styles. Keep reader and math CSS cacheable.
+      assetsInlineLimit(file, source) {
+        if (file.endsWith('.css')) return source.byteLength <= 25 * 1024;
+      },
+    },
+  },
 });

@@ -52,6 +52,29 @@ test('desktop navigation works while JavaScript is unavailable', async ({ browse
   }
 });
 
+test('mobile navigation and photo back links work before modules arrive', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 650 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.route('**/_astro/*.js', (route) => route.abort());
+  await page.goto('/');
+  const opener = page.locator('[data-mobile-menu-open]:not(:defined)');
+  await opener.press('Enter');
+  const menu = page.getByRole('dialog', { name: 'Mobile navigation' });
+  await expect(menu).toBeVisible();
+  await expect(page.locator('html')).toHaveCSS('overflow-y', 'hidden');
+  await page.keyboard.press('Escape');
+  await expect(opener).toBeFocused();
+  await expect(page.locator('html')).not.toHaveCSS('overflow-y', 'hidden');
+  await opener.click();
+  await menu.locator('a[href="/photography"]').click();
+  await expect(page).toHaveURL(/\/photography$/);
+  await page.locator('.photo-catalog-card').first().click();
+  await page.locator('.back-link a[href="/photography"]').click();
+  await page.locator('.back-link a[href="/"]').click();
+  await expect(page).toHaveURL(/\/$/);
+  await expect(page.locator('.greeting-title')).toBeVisible();
+});
+
 test('navbar selects the destination and lets the button animate before native navigation', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.setViewportSize({ width: 1440, height: 900 });

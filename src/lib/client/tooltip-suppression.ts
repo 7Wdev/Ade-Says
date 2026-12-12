@@ -1,61 +1,32 @@
 const TOOLTIP_OVERLAY_SELECTORS = '[role="tooltip"], m3e-tooltip';
 const SVG_TOOLTIP_TITLE_SELECTOR = 'svg title';
+const TOOLTIP_ARTIFACTS = `[title], ${SVG_TOOLTIP_TITLE_SELECTOR}, ${TOOLTIP_OVERLAY_SELECTORS}`;
+
+function suppressTooltip(element: Element) {
+  if (element.hasAttribute('title')) element.removeAttribute('title');
+  if (element.matches(TOOLTIP_OVERLAY_SELECTORS)
+      || (element.localName === 'title' && element.closest('svg'))) element.remove();
+}
 
 function removeTooltipArtifacts(root: Document | Element) {
-  if (root instanceof Element) {
-    if (root.hasAttribute('title')) {
-      root.removeAttribute('title');
-    }
-
-    if (root.matches(TOOLTIP_OVERLAY_SELECTORS)) {
-      root.remove();
-      return;
-    }
-
-    if (root.localName === 'title' && root.closest('svg')) {
-      root.remove();
-      return;
-    }
-  }
-
-  root.querySelectorAll('[title]').forEach((element) => {
-    element.removeAttribute('title');
-  });
-
-  root.querySelectorAll(SVG_TOOLTIP_TITLE_SELECTOR).forEach((element) => {
-    element.remove();
-  });
-
-  root.querySelectorAll(TOOLTIP_OVERLAY_SELECTORS).forEach((element) => {
-    element.remove();
-  });
+  if (root instanceof Element) suppressTooltip(root);
+  if (root.childElementCount) root.querySelectorAll(TOOLTIP_ARTIFACTS).forEach(suppressTooltip);
 }
 
-function removeTooltipArtifactsFromNode(node: Node) {
-  if (node instanceof Element) {
-    removeTooltipArtifacts(node);
-    return;
-  }
-
-  if (node instanceof DocumentFragment) {
-    Array.from(node.children).forEach((child) => {
-      removeTooltipArtifacts(child);
-    });
-  }
-}
-
+/** Scan inserted subtrees once. A component changing its role only affects that element. */
 export function installTooltipSuppression(root: Document | Element = document) {
   removeTooltipArtifacts(root);
 
   const target = root instanceof Document ? root.documentElement : root;
   const observer = new MutationObserver((mutations) => {
     for (const mutation of mutations) {
-      if (mutation.type === 'attributes') {
-        removeTooltipArtifactsFromNode(mutation.target);
+      if (mutation.type === 'attributes' && mutation.target instanceof Element) {
+        suppressTooltip(mutation.target);
+        continue;
       }
 
       mutation.addedNodes.forEach((node) => {
-        removeTooltipArtifactsFromNode(node);
+        if (node instanceof Element) removeTooltipArtifacts(node);
       });
     }
   });

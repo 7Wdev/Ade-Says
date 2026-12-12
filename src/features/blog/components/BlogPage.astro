@@ -1,5 +1,6 @@
 ---
 import ArchiveNotificationButton from '../../../components/notifications/ArchiveNotificationButton.astro';
+import BackLink from '../../../components/navigation/BackLink.astro';
 import EditorialArticleMetadata from '../../../components/editorial/EditorialArticleMetadata.astro';
 import { allPostSummaries } from '../../../lib/content/post-summaries';
 import BlogSearch from './BlogSearch.astro';
@@ -23,11 +24,7 @@ const EDITORIAL_COLORS = [
 
 <section class="page-shell blog-page">
   <m3e-toolbar aria-label="Blog actions" class="blog-top-bar" shape="square" variant="standard">
-    <m3e-button class="back-link" href="/" role="link" shape="rounded" size="extra-small" variant="tonal">
-      <m3e-icon filled name="arrow_back" slot="icon" variant="rounded" />
-      <span class="navigation-upgraded-label">Back Home</span>
-      <a class="navigation-fallback-link" href="/">Back Home</a>
-    </m3e-button>
+    <BackLink href="/" label="Back Home" />
     <span aria-hidden="true" class="blog-top-bar-spacer"></span>
     <ArchiveNotificationButton />
   </m3e-toolbar>

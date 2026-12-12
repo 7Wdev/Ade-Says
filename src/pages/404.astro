@@ -1,5 +1,6 @@
 ---
 import SiteLayout from '../layouts/SiteLayout.astro';
+import BackLink from '../components/navigation/BackLink.astro';
 import { buildNotFoundSeo } from '../lib/seo/seo-metadata';
 
 const metadata = buildNotFoundSeo(
@@ -14,9 +15,6 @@ const metadata = buildNotFoundSeo(
     <span class="page-kicker">404</span>
     <h1 id="not-found-title">Page not found</h1>
     <p>The page you requested does not exist or has moved.</p>
-    <m3e-button class="back-link" href="/" role="link" size="small" variant="tonal">
-      <m3e-icon filled name="arrow_back" slot="icon" variant="rounded" />
-      Return home
-    </m3e-button>
+    <BackLink href="/" label="Return home" size="small" />
   </section>
 </SiteLayout>

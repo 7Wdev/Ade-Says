@@ -98,6 +98,11 @@ test('narration loading can be collapsed before the player downloads', async ({ 
 });
 
 test('steganography renders math and resizes a responsive sandbox', async ({ page }) => {
+  const externalFonts: string[] = [];
+  await page.route(/^https:\/\/fonts\.(googleapis|gstatic)\.com\//, (route) => {
+    externalFonts.push(route.request().url());
+    return route.abort();
+  });
   await page.setViewportSize({ width: 1100, height: 900 });
   await page.goto('/post/02-steganography');
   const section = page.getByRole('heading', { name: 'How To Hide A Pixel Inside A Pixel!' });
@@ -107,6 +112,10 @@ test('steganography renders math and resizes a responsive sandbox', async ({ pag
   const sandbox = page.getByLabel('Interactive code sandbox').first();
   await sandbox.scrollIntoViewIfNeeded();
   await expect(sandbox).toHaveClass(/sandbox-ready/);
+  await expect.poll(() => sandbox.contentFrame().locator('body').evaluate(() => (
+    Array.from(document.fonts).some((face) => face.family.includes('Roboto Flex') && face.status === 'loaded')
+  ))).toBe(true);
+  expect(externalFonts).toEqual([]);
   const wideWidth = (await sandbox.boundingBox())?.width ?? 0;
   await page.setViewportSize({ width: 390, height: 844 });
   await expect.poll(async () => (await sandbox.boundingBox())?.width ?? 0).toBeLessThan(wideWidth);

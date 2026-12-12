@@ -1,4 +1,5 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { SANDBOX_FONT_SCRIPT, sendSandboxFont } from '../lib/sandbox-font';
 
 import {
   createTooltipSuppressionInlineScript,
@@ -152,9 +153,6 @@ function InteractiveSandboxFrame({ code }: InteractiveSandboxProps) {
   <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Roboto+Flex:opsz,wght@8..144,100..1000&display=swap" rel="stylesheet">
     <style>
       *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
       html, body {
@@ -194,14 +192,18 @@ function InteractiveSandboxFrame({ code }: InteractiveSandboxProps) {
       }
       ${tooltipSuppressionStyleText}
     </style>
-    <script>${createTooltipSuppressionInlineScript()}</script>
+    <script>${SANDBOX_FONT_SCRIPT}${createTooltipSuppressionInlineScript()}</script>
   </head>
   <body>
     ${code}
     ${sandboxDiagram ? '' : `<style data-interactive-orange-theme>${interactiveOrangeThemeStyleText}</style>`}
   </body>
 </html>`, [code, sandboxDiagram]);
-  const handleLoad = useCallback(() => setLoaded(true), []);
+  const handleLoad = useCallback(() => {
+    setLoaded(true);
+    const frame = iframeRef.current?.contentWindow;
+    if (frame) void sendSandboxFont(frame);
+  }, []);
 
   const clearHeightTimers = useCallback(() => {
     if (heightSettleTimerRef.current !== null) {

@@ -104,9 +104,13 @@
     border-color var(--md-sys-motion-spring-default-effects);
   contain: layout paint style;
   backface-visibility: hidden;
+  will-change: transform;
+}
+
+/* Lay out the first two cards before history restores the archive's scroll position. */
+.blog-result-card:nth-child(n+3) {
   content-visibility: auto;
   contain-intrinsic-size: auto 320px;
-  will-change: transform;
 }
 
 .blog-result-card-skeleton {
@@ -351,37 +355,11 @@
   gap: 4px;
 }
 
-.blog-top-bar m3e-button:not(:defined) {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  height: var(--m3e-button-small-container-height, 40px);
-  padding-inline: 16px 20px;
-  border-radius: var(--md-sys-shape-corner-full);
-  background: var(--md-sys-color-secondary-container);
-  color: var(--md-sys-color-on-secondary-container);
-  font-size: var(--md-sys-typescale-label-large-font-size);
-  font-weight: var(--md-sys-typescale-label-large-font-weight);
-  letter-spacing: var(--md-sys-typescale-label-large-tracking);
-  white-space: nowrap;
-}
-
-.blog-top-bar .back-link:not(:defined) {
-  position: relative;
-  height: var(--m3e-button-extra-small-container-height, 32px);
-  padding-inline: 8px 12px;
-}
-
-.blog-top-bar m3e-icon:not(:defined)::before,
 .blog-search-bar m3e-icon:not(:defined)::before {
   display: block;
   content: attr(name);
-  font: 20px / 1 var(--font-symbols);
+  font: 24px / 1 var(--font-symbols);
   font-variation-settings: "FILL" 1;
-}
-
-.blog-search-bar m3e-icon:not(:defined)::before {
-  font-size: 24px;
 }
 
 .blog-top-bar-spacer {

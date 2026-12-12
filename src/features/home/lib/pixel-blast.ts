@@ -114,6 +114,13 @@ export async function mountPixelBlast(canvas: HTMLCanvasElement) {
     syncPlayback();
   };
   const scheduleCoverUpdate = () => { visibilityFrame ||= window.requestAnimationFrame(updateCover); };
+  // Only measure coverage while Topics is near the viewport. Keep the scroll
+  // fallback for browsers without observers, including restored history entries.
+  const trackCover = (nearby: boolean) => {
+    if (nearby) window.addEventListener('scroll', scheduleCoverUpdate, { passive: true });
+    else window.removeEventListener('scroll', scheduleCoverUpdate);
+    scheduleCoverUpdate();
+  };
   const pointer = (event: PointerEvent) => {
     if (reducedMotion.matches || covered) return;
     const rect = target.getBoundingClientRect();
@@ -135,12 +142,20 @@ export async function mountPixelBlast(canvas: HTMLCanvasElement) {
   intersectionObserver?.observe(target);
   window.addEventListener('resize', resize);
   window.addEventListener('pointerdown', pointer, { passive: true });
+  let coverObserver: IntersectionObserver | undefined;
   if (cover) {
-    window.addEventListener('scroll', scheduleCoverUpdate, { passive: true });
+    if (typeof IntersectionObserver === 'undefined') {
+      trackCover(true);
+    } else {
+      coverObserver = new IntersectionObserver((entries) => {
+        trackCover(entries[entries.length - 1].isIntersecting);
+      }, { rootMargin: '256px 0px' });
+      coverObserver.observe(cover);
+    }
     window.addEventListener('resize', scheduleCoverUpdate);
     window.addEventListener('pageshow', scheduleCoverUpdate);
     cover.addEventListener('animationend', scheduleCoverUpdate);
-    updateCover();
+    scheduleCoverUpdate();
   }
   document.addEventListener('visibilitychange', syncPlayback);
   reducedMotion.addEventListener('change', syncPlayback);
@@ -150,6 +165,7 @@ export async function mountPixelBlast(canvas: HTMLCanvasElement) {
   return () => {
     sizeObserver?.disconnect();
     intersectionObserver?.disconnect();
+    coverObserver?.disconnect();
     window.removeEventListener('resize', resize);
     window.removeEventListener('pointerdown', pointer);
     window.cancelAnimationFrame(visibilityFrame);

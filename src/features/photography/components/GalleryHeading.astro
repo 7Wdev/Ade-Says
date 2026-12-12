@@ -1,4 +1,6 @@
 ---
+import BackLink from '../../../components/navigation/BackLink.astro';
+
 interface Props {
   name: string;
   description: string;
@@ -7,10 +9,7 @@ interface Props {
 const { name, description } = Astro.props;
 ---
 
-<m3e-button class="back-link" href="/photography" role="link" shape="rounded" size="extra-small" variant="tonal">
-  <m3e-icon filled name="arrow_back" slot="icon" variant="rounded" />
-  All Catalogs
-</m3e-button>
+<BackLink href="/photography" label="All Catalogs" />
 
 <div class="gallery-hero">
   <div class="page-heading photography-heading">

@@ -101,6 +101,7 @@
   --m3e-shape-size: 100%;
   display: block;
   width: 100%;
+  aspect-ratio: 1;
 }
 
 .footer-nav-group {

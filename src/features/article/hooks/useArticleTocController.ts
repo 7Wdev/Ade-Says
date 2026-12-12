@@ -222,13 +222,16 @@ export function useArticleTocController({
       let activeHeading = lockedHeading ?? headings[0];
 
       if (!lockedHeading) {
-        for (const heading of headings) {
-          if (heading.getBoundingClientRect().top > activationLine) {
-            break;
-          }
-
-          activeHeading = heading;
+        // Usually only the two headings surrounding the viewport can change selection.
+        // Read live positions so late images and virtualized chunks can still shift them.
+        let index = Math.max(0, lastActiveHeading ? headings.indexOf(lastActiveHeading) : 0);
+        while (index > 0 && headings[index].getBoundingClientRect().top > activationLine) {
+          index--;
         }
+        while (index + 1 < headings.length && headings[index + 1].getBoundingClientRect().top <= activationLine) {
+          index++;
+        }
+        activeHeading = headings[index];
       }
 
       const scrollingElement = document.scrollingElement;

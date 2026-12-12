@@ -89,8 +89,8 @@ export function useElementMetrics<TElement extends HTMLElement>() {
   return [ref, metrics] as const;
 }
 
-/** Provides frame-throttled scroll and viewport measurements. */
-export function useWindowMetrics() {
+/** Recenter the virtual window only after the visitor has used part of its overscan. */
+export function useWindowMetrics(scrollThreshold: number) {
   const [metrics, setMetrics] = useState(() => ({
     scrollY: typeof window === 'undefined' ? 0 : window.scrollY,
     viewportHeight: typeof window === 'undefined' ? 0 : window.innerHeight,
@@ -98,6 +98,7 @@ export function useWindowMetrics() {
 
   useEffect(() => {
     let animationFrame = 0;
+    let previous: typeof metrics | undefined;
 
     const updateMetrics = () => {
       animationFrame = 0;
@@ -106,12 +107,10 @@ export function useWindowMetrics() {
         viewportHeight: window.innerHeight,
       };
 
-      setMetrics((currentMetrics) => (
-        currentMetrics.scrollY === nextMetrics.scrollY
-        && currentMetrics.viewportHeight === nextMetrics.viewportHeight
-          ? currentMetrics
-          : nextMetrics
-      ));
+      if (previous && Math.abs(nextMetrics.scrollY - previous.scrollY) < scrollThreshold
+          && nextMetrics.viewportHeight === previous.viewportHeight) return;
+      previous = nextMetrics;
+      setMetrics(nextMetrics);
     };
 
     const requestMetrics = () => {
@@ -120,7 +119,7 @@ export function useWindowMetrics() {
       }
     };
 
-    updateMetrics();
+    requestMetrics();
     window.addEventListener('scroll', requestMetrics, { passive: true });
     window.addEventListener('resize', requestMetrics);
 
@@ -132,7 +131,7 @@ export function useWindowMetrics() {
         window.cancelAnimationFrame(animationFrame);
       }
     };
-  }, []);
+  }, [scrollThreshold]);
 
   return metrics;
 }

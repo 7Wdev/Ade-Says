@@ -1,4 +1,30 @@
 import { expect, test } from '@playwright/test';
+import sharp from 'sharp';
+
+test('Topics keeps a dark surface inside the animated crop during a slow download', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const { promise: stalled, resolve: release } = Promise.withResolvers<void>();
+  await page.route('**/uq/f.webp', async (route) => {
+    await stalled;
+    await route.continue();
+  });
+  const panel = page.locator('.gallery-panel[data-hover-shape="pixel-triangle"]');
+  const image = panel.locator('img');
+  try {
+    await page.goto('/', { waitUntil: 'domcontentloaded' });
+    await panel.scrollIntoViewIfNeeded();
+    await panel.locator('button').press('Enter');
+    await expect(panel).toHaveCSS('flex-grow', '6');
+    await expect(image).toHaveJSProperty('naturalWidth', 0);
+    const capture = await panel.screenshot({ scale: 'css', animations: 'disabled' });
+    const pixel = await sharp(capture).extract({ top: 158, left: 130, width: 1, height: 1 }).removeAlpha().raw().toBuffer();
+    expect(Math.max(...pixel)).toBeLessThan(100);
+  } finally {
+    release();
+  }
+  await expect.poll(() => image.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
+  await expect(panel.locator('.gallery-panel-mask')).toHaveAttribute('data-shape', 'pixel-triangle');
+});
 
 test('Topics preserves shape and selection for touch, mouse, and keyboard', async ({ page }, testInfo) => {
   await page.goto('/');

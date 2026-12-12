@@ -1,0 +1,69 @@
+<!-- A slow module download must not block the first tap or native links. -->
+<script is:inline>
+  (() => {
+    const opener = document.querySelector('[data-mobile-menu-open]');
+    const closer = document.querySelector('[data-mobile-menu-close]');
+    const overlay = document.querySelector('#mobile-navigation');
+    const content = document.querySelector('.app-container');
+    const mobile = matchMedia('(max-width: 768px)');
+    let focusFrame = 0;
+
+    function setOpen(open) {
+      cancelAnimationFrame(focusFrame);
+      overlay.classList.toggle('is-open', open);
+      overlay.setAttribute('aria-hidden', String(!open));
+      opener.setAttribute('aria-expanded', String(open));
+      opener.setAttribute('aria-label', open ? 'Close navigation menu' : 'Open navigation menu');
+      content.toggleAttribute('inert', open);
+      document.body.classList.toggle('mobile-menu-open', open);
+      document.documentElement.classList.toggle('mobile-menu-open', open);
+      if (!open) {
+        opener.focus({ preventScroll: true });
+        return;
+      }
+      focusFrame = requestAnimationFrame(() => {
+        closer.focus({ preventScroll: true });
+        if (!overlay.contains(document.activeElement)) overlay.focus({ preventScroll: true });
+      });
+    }
+
+    function dismiss() {
+      if (overlay.classList.contains('is-open')) setOpen(false);
+    }
+
+    for (const control of [opener, closer]) {
+      control.addEventListener('click', () => setOpen(control === opener));
+      if (control.matches(':defined')) continue;
+      control.tabIndex = 0;
+      control.setAttribute('role', 'button');
+      control.addEventListener('keydown', (event) => {
+        if (control.matches(':defined') || !['Enter', ' '].includes(event.key)) return;
+        event.preventDefault();
+        control.click();
+      });
+    }
+
+    mobile.addEventListener('change', dismiss);
+    window.addEventListener('pageshow', (event) => {
+      if (event.persisted) dismiss();
+    });
+    document.addEventListener('keydown', (event) => {
+      if (!overlay.classList.contains('is-open')) return;
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        dismiss();
+        return;
+      }
+      if (event.key !== 'Tab') return;
+
+      const links = overlay.querySelectorAll('m3e-button:defined, m3e-button:not(:defined) a[href]');
+      const last = links[links.length - 1] ?? closer;
+      const current = document.activeElement;
+      if (current === overlay || !overlay.contains(current)
+          || (event.shiftKey ? current === closer : current === last)) {
+        event.preventDefault();
+        (event.shiftKey ? last : closer).focus();
+      }
+    });
+  })();
+</script>

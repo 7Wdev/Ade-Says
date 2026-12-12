@@ -160,6 +160,12 @@ html:not(.gallery-view-active) .navbar:not(.navbar-article) .navbar-toggle {
   display: none;
 }
 
+html.mobile-menu-open,
+body.mobile-menu-open {
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
 @media (max-width: 768px) {
   .navbar {
     padding: 12px 20px;
@@ -188,6 +194,8 @@ html:not(.gallery-view-active) .navbar:not(.navbar-article) .navbar-toggle {
     left: 0;
     width: 100vw;
     height: 100dvh;
+    overflow-y: auto;
+    overscroll-behavior: contain;
     background: rgba(14, 13, 17, 0.98);
     backdrop-filter: blur(40px);
     -webkit-backdrop-filter: blur(40px);

@@ -104,7 +104,7 @@ const pinnedCards = pinnedPostSummaries.map((post, index) => {
             </m3e-icon-button>
           </m3e-button-group>
           <div class="profile-socials">
-            <a class="photography-sign" href="/photography">
+            <a class="photography-sign" href="/photography" data-astro-prefetch="hover">
               <span class="photo-sticker-deco deco-blue" aria-hidden="true"></span>
               <span class="photo-sticker-deco deco-green" aria-hidden="true"></span>
               <span class="photo-sticker-deco deco-pink" aria-hidden="true"></span>
@@ -128,7 +128,10 @@ const pinnedCards = pinnedPostSummaries.map((post, index) => {
             <span class="page-kicker">Pinned</span>
             <h2>Hot Articles</h2>
           </div>
-          <m3e-button class="section-link" href="/blog" role="link" shape="square" size="extra-small" variant="outlined">All articles</m3e-button>
+          <m3e-button class="section-link" href="/blog" role="link" shape="square" size="extra-small" variant="outlined">
+            <span class="navigation-upgraded-label">All articles</span>
+            <a class="navigation-fallback-link" href="/blog">All articles</a>
+          </m3e-button>
         </div>
 
         {pinnedCards.length > 0 ? (

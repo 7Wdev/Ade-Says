@@ -152,14 +152,24 @@ function analyzeRoute(route) {
   const html = htmlBuffer.toString('utf8');
   const modules = collectStaticModuleGraph(collectHtmlModuleRoots(html));
   const stylesheets = collectStylesheets(html);
+  // Include executable inline code in the JS budget even though it travels with the HTML.
+  const inlineCode = Array.from(html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi))
+    .filter(([, attributes]) => {
+      const type = getAttribute(attributes, 'type');
+      return !getAttribute(attributes, 'src') && (!type || type === 'module' || type.endsWith('/javascript'));
+    })
+    .map(([, , code]) => code)
+    .join('\n');
   const javascriptGzipBytes = [...modules.values()]
-    .reduce((total, asset) => total + gzipSize(asset.content), 0);
+    .reduce((total, asset) => total + gzipSize(asset.content), inlineCode ? gzipSize(inlineCode) : 0);
+  const inlineStyles = Array.from(html.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/gi), ([, css]) => css).join('\n');
   const stylesheetGzipBytes = [...stylesheets.values()]
-    .reduce((total, asset) => total + gzipSize(asset.content), 0);
+    .reduce((total, asset) => total + gzipSize(asset.content), inlineStyles ? gzipSize(inlineStyles) : 0);
 
   return {
     ...route,
     html,
+    inlineStyles,
     htmlGzipBytes: gzipSize(htmlBuffer),
     javascriptGzipBytes,
     javascriptModules: [...modules.keys()].sort(),
@@ -199,7 +209,7 @@ for (const analysis of analyses) {
   }
 
   const routeStyles = [
-    ...Array.from(analysis.html.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/gi), ([, css]) => css),
+    analysis.inlineStyles,
     ...analysis.stylesheets.map((publicPath) => readDistAsset(publicPath).content.toString('utf8')),
   ].join('\n');
   for (const selector of DETAIL_ROUTE_STYLES) {

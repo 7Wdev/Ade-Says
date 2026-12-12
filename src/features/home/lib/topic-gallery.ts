@@ -18,6 +18,17 @@ export function installTopicGallery(gallery: HTMLElement) {
 
   for (const panel of gallery.querySelectorAll<HTMLElement>('.gallery-panel')) {
     const trigger = panel.querySelector('button');
+    const image = panel.querySelector<HTMLImageElement>('.gallery-img');
+    if (image) {
+      // Decode after the browser's lazy request, before the visitor starts a zoom.
+      const prepare = async () => {
+        if (!image.naturalWidth) return;
+        await image.decode?.().catch(() => undefined);
+        if (image.naturalWidth) image.dataset.ready = '';
+      };
+      if (image.complete) void prepare();
+      else image.addEventListener('load', prepare, { once: true });
+    }
     let lastPointerType = '';
     panel.addEventListener('pointerenter', (event) => {
       if (event.pointerType !== 'mouse' || touchInput.matches) return;

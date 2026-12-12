@@ -1,12 +1,16 @@
 ---
 import { fontData } from 'astro/assets/fonts/runtime.js';
 
+interface Props {
+  fontVariable?: '--font-home-symbols' | '--font-symbols';
+}
+
+const { fontVariable = '--font-symbols' } = Astro.props;
 const FONT_FAMILY = 'Material Symbols Rounded';
-const FONT_VARIABLE = '--font-symbols';
-const fontVariants = fontData[FONT_VARIABLE] ?? [];
+const fontVariants = fontData[fontVariable] ?? [];
 
 if (fontVariants.length === 0) {
-  throw new Error(`Astro did not resolve the ${FONT_VARIABLE} font family.`);
+  throw new Error(`Astro did not resolve the ${fontVariable} font family.`);
 }
 
 const renderSource = ({ format, tech, url }: (typeof fontVariants)[number]['src'][number]) => {
@@ -27,7 +31,7 @@ const fontCss = [
     `font-weight: ${variant.weight ?? '400'};`,
     '}',
   ].join('')),
-  `:root { ${FONT_VARIABLE}: "${FONT_FAMILY}", sans-serif; }`,
+  `:root { --font-symbols: "${FONT_FAMILY}", sans-serif; }`,
 ].join('');
 const preloadUrls = [...new Set(
   fontVariants.flatMap((variant) => variant.src.map(({ url }) => url)),

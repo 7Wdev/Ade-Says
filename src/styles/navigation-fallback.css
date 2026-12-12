@@ -36,6 +36,45 @@ m3e-button:defined .navigation-fallback-link {
   content: "";
 }
 
+:is(.back-link, .subscribe-btn)[variant="tonal"]:not(:defined),
+.section-link:not(:defined) {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: var(--m3e-button-small-container-height, 40px);
+  padding-inline: 16px 20px;
+  border-radius: var(--md-sys-shape-corner-full);
+  background: var(--md-sys-color-secondary-container);
+  color: var(--md-sys-color-on-secondary-container);
+  font-size: var(--md-sys-typescale-label-large-font-size);
+  font-weight: var(--md-sys-typescale-label-large-font-weight);
+  letter-spacing: var(--md-sys-typescale-label-large-tracking);
+  white-space: nowrap;
+}
+
+.back-link[variant="tonal"][size="extra-small"]:not(:defined) {
+  height: var(--m3e-button-extra-small-container-height, 32px);
+  padding-inline: 12px;
+}
+
+.section-link:not(:defined) {
+  height: var(--m3e-button-extra-small-container-height, 32px);
+  padding-inline: 12px;
+  border: 1px solid var(--md-sys-color-outline-variant);
+  border-radius: var(--md-sys-shape-corner-medium);
+  background: transparent;
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+:is(.back-link[variant="tonal"], .subscribe-btn) m3e-icon:not(:defined)::before {
+  display: block;
+  width: 20px;
+  content: attr(name);
+  font: 20px / 1 var(--font-symbols);
+  font-variation-settings: "FILL" 1;
+}
+
 .nav-button:not(:defined)[selected] {
   border-radius: var(--md-sys-shape-corner-medium);
   background: var(--md-sys-color-secondary);

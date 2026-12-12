@@ -1,0 +1,15 @@
+---
+interface Props {
+  href: string;
+  label: string;
+  size?: 'extra-small' | 'small';
+}
+
+const { href, label, size = 'extra-small' } = Astro.props;
+---
+
+<m3e-button class="back-link" href={href} role="link" shape="rounded" size={size} variant="tonal">
+  <m3e-icon aria-hidden="true" filled name="arrow_back" slot="icon" variant="rounded" />
+  <span class="navigation-upgraded-label">{label}</span>
+  <a class="navigation-fallback-link" href={href}>{label}</a>
+</m3e-button>

@@ -1,5 +1,36 @@
 import { expect, test } from '@playwright/test';
 
+test('the homepage serves the symbols it uses in a smaller font', async ({ page, request }) => {
+  const readSymbolFont = () => page.evaluate(() => {
+    const source = Array.from(document.head.querySelectorAll('style'))
+      .find((style) => style.textContent?.includes('font-family: "Material Symbols Rounded"'));
+    const url = /url\("([^"]+)"\)/.exec(source?.textContent ?? '')?.[1];
+    return url ? new URL(url, location.href).href : undefined;
+  });
+
+  await page.goto('/');
+  const homeFont = await readSymbolFont();
+  expect(homeFont).toBeTruthy();
+  const glyphs = await page.evaluate(async () => {
+    const names = new Set(['menu', 'close', 'arrow_forward', 'headphones', 'description', 'layers']);
+    const context = document.createElement('canvas').getContext('2d')!;
+    const font = '400 24px "Material Symbols Rounded"';
+    await document.fonts.load(font);
+    context.font = font;
+    return [...names].map((name) => context.measureText(name).width);
+  });
+  for (const width of glyphs) expect(width).toBeCloseTo(24, 0);
+
+  await page.goto('/blog');
+  const archiveFont = await readSymbolFont();
+  expect(archiveFont).toBeTruthy();
+  expect(archiveFont).not.toBe(homeFont);
+  const [homeResponse, archiveResponse] = await Promise.all([request.get(homeFont!), request.get(archiveFont!)]);
+  expect(homeResponse.ok()).toBe(true);
+  expect(archiveResponse.ok()).toBe(true);
+  expect((await homeResponse.body()).byteLength).toBeLessThan((await archiveResponse.body()).byteLength / 2);
+});
+
 test('Russian greeting resolves to the self-hosted italic Playfair face', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/');

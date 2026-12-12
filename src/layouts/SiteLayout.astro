@@ -1,7 +1,9 @@
 ---
 import { Font, getImage } from 'astro:assets';
+import { fontData } from 'astro/assets/fonts/runtime.js';
 import portrait from '../assets/dev.webp';
 import MaterialSymbolsFont from '../components/icons/MaterialSymbolsFont.astro';
+import MobileMenuController from '../components/navigation/MobileMenuController.astro';
 import NavbarLink from '../components/navigation/NavbarLink.astro';
 import PageTransitionReveal from '../components/navigation/PageTransitionReveal.astro';
 import SeoMetadata from '../components/seo/SeoMetadata.astro';
@@ -31,7 +33,8 @@ const {
   section,
 } = Astro.props;
 const article = metadata.type === 'article';
-const home = section === 'home';
+const articleFont = article && fontData['--font-article-body'].find((face) => face.subset === 'latin')?.src[0]?.url;
+const home = metadata.canonicalPath === '/';
 const favicon = await getImage({ src: portrait, width: 48, format: 'webp' });
 const touchIcon = await getImage({ src: portrait, width: 180, format: 'png' });
 const navigationItems: Array<{
@@ -56,6 +59,8 @@ const navigationItems: Array<{
 >
   <head>
     <meta charset="utf-8" />
+    <meta name="color-scheme" content={gallery ? 'light' : 'dark'} />
+    <style is:inline>html { background: #000 } html.gallery-view-active { background: #fff }</style>
     <PageTransitionReveal />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="theme-color" content="#7c3aed" />
@@ -66,15 +71,19 @@ const navigationItems: Array<{
       cssVariable="--font-display"
       preload={[{ style: article || home || section === 'portfolio' ? 'italic' : 'normal', subset: 'latin', weight: '400 900' }]}
     />
-    <Font
-      cssVariable={article ? '--font-article-body' : '--font-body'}
-      preload={[{ style: 'normal', subset: 'latin', weight: '300 1000' }]}
-    />
+    {article ? (
+      <>
+        <Font cssVariable="--font-article-body" />
+        {articleFont && <link rel="preload" as="font" href={articleFont} type="font/woff2" crossorigin data-article-font />}
+      </>
+    ) : (
+      <Font cssVariable="--font-body" preload={[{ style: 'normal', subset: 'latin', weight: '300 1000' }]} />
+    )}
     {article && <Font cssVariable="--font-arabic" />}
     {article && <Font cssVariable="--font-arabic-language-label" />}
     {home && <Font cssVariable="--font-arabic-greeting" />}
     {home && <Font cssVariable="--font-hebrew" />}
-    <MaterialSymbolsFont />
+    <MaterialSymbolsFont fontVariable={home ? '--font-home-symbols' : '--font-symbols'} />
     <SeoMetadata metadata={metadata} />
     <slot name="preload" />
   </head>
@@ -143,81 +152,13 @@ const navigationItems: Array<{
 
     <slot name="backdrop" />
 
+    <MobileMenuController />
     <script>
       import { installNavbarLinks } from '../components/navigation/navbar-links';
       import { installTooltipSuppression } from '../lib/client/tooltip-suppression';
 
       installTooltipSuppression();
       installNavbarLinks();
-
-      const openButton = document.querySelector<HTMLElement>('[data-mobile-menu-open]');
-      const closeButton = document.querySelector<HTMLElement>('[data-mobile-menu-close]');
-      const overlay = document.querySelector<HTMLElement>('#mobile-navigation');
-      const appContainer = document.querySelector<HTMLElement>('.app-container');
-      let focusMenuFrame = 0;
-
-      const getFocusableElements = () => Array.from(
-        overlay?.querySelectorAll<HTMLElement>('a[href], button, m3e-button, m3e-icon-button') ?? [],
-      ).filter((element) => !element.hasAttribute('disabled') && element.getClientRects().length > 0);
-
-      const closeMenu = () => {
-        if (!overlay?.classList.contains('is-open')) return;
-        overlay.classList.remove('is-open');
-        overlay.setAttribute('aria-hidden', 'true');
-        openButton?.setAttribute('aria-expanded', 'false');
-        openButton?.setAttribute('aria-label', 'Open navigation menu');
-        appContainer?.removeAttribute('inert');
-        document.body.classList.remove('mobile-menu-open');
-        window.cancelAnimationFrame(focusMenuFrame);
-        openButton?.focus({ preventScroll: true });
-      };
-
-      const openMenu = () => {
-        if (!overlay) return;
-        overlay.classList.add('is-open');
-        overlay.setAttribute('aria-hidden', 'false');
-        openButton?.setAttribute('aria-expanded', 'true');
-        openButton?.setAttribute('aria-label', 'Close navigation menu');
-        appContainer?.setAttribute('inert', '');
-        document.body.classList.add('mobile-menu-open');
-        focusMenuFrame = window.requestAnimationFrame(() => {
-          closeButton?.focus({ preventScroll: true });
-          if (!overlay.contains(document.activeElement)) overlay.focus({ preventScroll: true });
-        });
-      };
-
-      openButton?.addEventListener('click', () => {
-        if (overlay?.classList.contains('is-open')) closeMenu();
-        else openMenu();
-      });
-      closeButton?.addEventListener('click', closeMenu);
-
-      document.addEventListener('keydown', (event) => {
-        if (!overlay?.classList.contains('is-open')) return;
-        if (event.key === 'Escape') {
-          event.preventDefault();
-          closeMenu();
-          return;
-        }
-        if (event.key !== 'Tab') return;
-
-        const focusable = getFocusableElements();
-        const first = focusable[0];
-        const last = focusable.at(-1);
-        if (!first || !last) return;
-
-        if (document.activeElement === overlay || !overlay.contains(document.activeElement)) {
-          event.preventDefault();
-          (event.shiftKey ? last : first).focus();
-        } else if (event.shiftKey && document.activeElement === first) {
-          event.preventDefault();
-          last.focus();
-        } else if (!event.shiftKey && document.activeElement === last) {
-          event.preventDefault();
-          first.focus();
-        }
-      });
-
     </script>
     <script>
       import '@m3e/web/button';

@@ -1,5 +1,6 @@
 ---
 import type { PhotoCatalog } from '../../../types/photography';
+import BackLink from '../../../components/navigation/BackLink.astro';
 import { EDITORIAL_PALETTE } from '../../../styles/editorial-palette';
 import '../styles/photography.css';
 
@@ -13,17 +14,7 @@ const getCatalogCover = (catalog: PhotoCatalog) =>
 ---
 
 <section class="page-shell photography-page photo-catalog-index">
-  <m3e-button
-    class="back-link"
-    href="/"
-    role="link"
-    shape="rounded"
-    size="extra-small"
-    variant="tonal"
-  >
-    <m3e-icon filled name="arrow_back" slot="icon" variant="rounded" />
-    Back Home
-  </m3e-button>
+  <BackLink href="/" label="Back Home" />
 
   <div class="page-heading photography-heading">
     <span class="page-kicker">Photography</span>
@@ -40,6 +31,7 @@ const getCatalogCover = (catalog: PhotoCatalog) =>
       return (
         <a
           href={`/photography/${catalog.slug}`}
+          data-astro-prefetch="hover"
           class="photo-catalog-card"
           style={`--catalog-chip-background: ${palette.chip}; --catalog-chip-color: ${palette.chipInk};`}
         >

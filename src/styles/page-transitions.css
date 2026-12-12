@@ -9,6 +9,15 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
+  /* Keep the page surface behind both snapshots during a cross-document fade. */
+  ::view-transition {
+    background: var(--md-sys-color-background);
+  }
+
+  html.gallery-view-active::view-transition {
+    background: #fff;
+  }
+
   ::view-transition-group(root) {
     animation-duration: 220ms;
     animation-timing-function: ease-out;
