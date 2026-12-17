@@ -921,56 +921,57 @@
   border: 0;
 }
 
-.narration-word {
-  position: relative;
-  z-index: 0;
-  box-decoration-break: clone;
-  -webkit-box-decoration-break: clone;
+.article-word {
   border-radius: 4px;
   margin: 0 -2px;
   padding: 0 2px;
-  transition:
-    background-color 0.16s ease,
-    color 0.32s cubic-bezier(0.4, 0, 0.2, 1),
-    box-shadow 0.16s ease;
 }
 
-.narration-word[data-article-word-index] {
-  cursor: text;
-  touch-action: manipulation;
-}
-
-.narration-word-played {
-  color: color-mix(in srgb, var(--md-sys-color-on-surface-variant) 72%, transparent);
-}
-
-.narration-word-active {
+.article-content .virtual-article .narration-word-active:not(.article-code-frame) {
   background: var(--mag-accent-yellow);
   color: #100f13;
   box-shadow: 0 0 0 2px rgba(255, 225, 53, 0.22);
 }
 
-[dir="rtl"] .narration-word {
+/* KaTeX applies its own foreground to nested glyphs, including exponents and arrays. */
+.article-content .virtual-article .katex.narration-word-active *,
+.article-content .virtual-article .article-hex-chip.narration-word-active .article-hex-chip-code {
+  color: #100f13 !important;
+  -webkit-text-fill-color: currentColor;
+}
+
+.virtual-article .article-code-frame.narration-word-active {
+  background: inherit;
+  box-shadow: 0 0 0 2px var(--mag-accent-yellow);
+}
+
+.article-word[data-article-word-index] {
+  cursor: text;
+  touch-action: manipulation;
+}
+
+[dir="rtl"] .article-word {
   unicode-bidi: plaintext;
 }
 
-.narration-word[data-bookmark-state] {
+.article-word[data-bookmark-state] {
+  position: relative;
+  z-index: 0;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
   --article-bookmark-plate-inset: auto -0.02em -0.09em -0.02em;
   text-shadow: none;
 }
 
-[dir="rtl"] .narration-word[data-bookmark-state] {
+[dir="rtl"] .article-word[data-bookmark-state] {
   --article-bookmark-plate-inset: auto -0.02em 0.2em -0.02em;
   line-height: 1.26;
 }
 
-.narration-word[data-bookmark-state]::before {
+.article-word[data-bookmark-state]::before {
   content: "";
   position: absolute;
   pointer-events: none;
-}
-
-.narration-word[data-bookmark-state]::before {
   inset: var(--article-bookmark-plate-inset);
   height: max(3px, 0.12em);
   z-index: -1;
@@ -982,24 +983,24 @@
   will-change: opacity, transform;
 }
 
-[dir="rtl"] .narration-word[data-bookmark-state]::before {
+[dir="rtl"] .article-word[data-bookmark-state]::before {
   transform-origin: right center;
 }
 
-.narration-word[data-bookmark-state="entering"]::before {
+.article-word[data-bookmark-state="entering"]::before {
   animation: articleBookmarkPlateIn 0.46s cubic-bezier(0.18, 1, 0.22, 1) both;
 }
 
-.narration-word[data-bookmark-state="active"]::before {
+.article-word[data-bookmark-state="active"]::before {
   opacity: 1;
   transform: translate3d(0, 0.01em, 0) scaleX(1) scaleY(1);
 }
 
-.narration-word[data-bookmark-state="removing"]::before {
+.article-word[data-bookmark-state="removing"]::before {
   animation: articleBookmarkPlateOut 0.34s cubic-bezier(0.4, 0, 0.2, 1) both;
 }
 
-.narration-word[data-bookmark-focus="true"]::before {
+.article-word[data-bookmark-focus="true"]::before {
   animation: articleBookmarkPlateFocus 0.68s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
@@ -2175,6 +2176,12 @@
   text-transform: uppercase;
 }
 
+.floating-audio-player:lang(ar) .audio-kicker,
+.floating-audio-player:lang(ar) .audio-copy strong {
+  letter-spacing: normal;
+  line-height: 1.5;
+}
+
 .audio-copy strong {
   overflow: hidden;
   color: #100f13;
@@ -2730,5 +2737,3 @@
     --article-bookmark-inline-rail: 1.42rem;
   }
 }
-
-

@@ -43,13 +43,13 @@ Feature folders contain their own `components`, `hooks`, `lib`, `model`, and `st
 | `/portfolio` | Entire page | Shared navigation controller only; the route has no Astro island. |
 | `/photography` | Catalog cards and optimized covers | Shared navigation controller only. |
 | `/photography/:catalogSlug` | Heading, metadata, selected photos, and gallery fallback HTML | One gallery island owns virtualization, motion, lightbox state, portals, and scroll restoration. |
-| `/post/:id` | Selected post data, canonical metadata, and island fallback HTML | One article island owns languages, pages, TOC, bookmarks, narration, audio, Markdown extensions, sharing, TikZ, math, and Giscus. |
+| `/post/:id` | Selected post data, canonical metadata, and island fallback HTML | One article island owns languages, pages, TOC, bookmarks, Markdown extensions, sharing, TikZ, math, and Giscus. |
 
 Every React island receives only the selected route record. Full post bodies, gallery catalogs, search data, Giscus, KaTeX, TikZ, and OneSignal are excluded from the home module graph.
 
 ## Content and asset pipeline
 
-`src/content.config.ts` defines and validates the built-in Astro posts collection. `src/lib/content/post-repository.ts` uses its entries to resolve the original Markdown and post-relative assets at build time. Dedicated parsing and path modules preserve the authoring and narration contracts. The repository and summary module supply ordered `PostRecord`, `PostPage`, and `PostSummary` objects to routes and features.
+`src/content.config.ts` defines and validates the built-in Astro posts collection. `src/lib/content/post-repository.ts` uses its entries to resolve the original Markdown and post-relative assets at build time. Dedicated parsing and path modules preserve the authoring contract. The repository and summary module supply ordered `PostRecord`, `PostPage`, and `PostSummary` objects to routes and features.
 
 `src/lib/content/post-reader.ts` sends the article island only the post metadata and its individual pages. The search index uses the concatenated body from the repository. The reader also requests native-resolution lossless WebP variants from Astro for the two opaque steganography specimens. The Markdown image component keeps the original PNG as the fallback, and the translucent cover uses PNG in every browser.
 
@@ -119,7 +119,7 @@ Astro renders the decorative cover in the initial article document. Its gradient
 
 The article island imports its primary renderer with the island entry so hydration preserves the server-rendered opening paragraphs. Markdown extensions such as math and interactive demos remain route-scoped async modules. Astro renders the English metadata, and the reader updates those same head elements when the language changes.
 
-Opening narration downloads the player module. The reader owns the floating panel and displays an M3E loading indicator until the controls are ready. Collapsing the panel during the download leaves the media source unattached. Once playback is available, keeping the source attached when the panel collapses preserves playback and position. The browser supplies duration and seeking for MP3 tracks, and WAV retains the file-header fallback.
+The reader assigns bookmark indices in rendered document order. Formatting, punctuation and code do not consume indices. A bookmark jump mounts the deferred blocks so it can locate the saved word. Switching pages or languages clears the jump request and restores progressive rendering.
 
 The compact table of contents separates pointer taps from drawer drags. Keyboard activation opens the drawer directly, and selecting an entry transfers focus to the article heading. After a jump, the controller briefly corrects heading placement if progressive content shifts the layout. Pointer, wheel, and keyboard scroll input end that correction.
 
@@ -132,7 +132,6 @@ The following values are deliberately stable:
 - OneSignal worker path and application configuration.
 - Giscus pathname mapping.
 - Bookmark key `ade-says:article-word-bookmarks:v1` and stored `wordIndex` values.
-- Narration token ordering and transcript indices.
 - Post folder contract `src/content/posts/<slug>/index.md`.
 - Existing public media paths and external links.
 

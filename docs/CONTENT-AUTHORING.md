@@ -8,13 +8,7 @@ Every article lives in its own slug directory:
 src/content/posts/<slug>/
 ├── index.md
 ├── banner.webp
-├── assets/
-├── audios/
-│   ├── en/full.mp3
-│   └── ar/full.mp3
-└── transcripts/
-    ├── en.json
-    └── ar.json
+└── assets/
 ```
 
 The `index.md` path is part of the notification workflow contract. Do not rename the main file or move posts outside `src/content/posts`.
@@ -35,10 +29,6 @@ tags: "topic-one, topic-two"
 thumbnail: "./banner.webp"
 pinned: true
 pinnedRank: 1
-audioEn: "./audios/en/full.mp3"
-audioAr: "./audios/ar/full.mp3"
-transcriptEn: "./transcripts/en.json"
-transcriptAr: "./transcripts/ar.json"
 ---
 ```
 
@@ -56,7 +46,7 @@ English content appears first.
 المحتوى العربي يأتي بعد الفاصل.
 ```
 
-The reader, narration tokenizer, headings, and bookmark indices depend on this delimiter and the resulting token order. Do not insert a second delimiter or change it to a heading.
+The reader, headings, and bookmark indices depend on this delimiter and the resulting token order. Do not insert a second delimiter or change it to a heading.
 
 ## Multi-page posts
 
@@ -83,7 +73,6 @@ Keep media relative to the Markdown page that references it. Nested page filenam
 - Fenced `html-live` blocks render in isolated interactive sandboxes. The optional first-line directive `<!-- sandbox-height: 500 -->` sets the initial frame height.
 - Fenced `tikz` blocks must be regenerated before commit with `npm run generate:tikz`.
 - Math uses the existing Remark/Rehype KaTeX pipeline.
-- Audio files and transcripts must remain language-aligned. Transcript word indices are also bookmark and seeking contracts.
 
 After adding or replacing article images, run:
 
@@ -106,6 +95,10 @@ When adding or changing photographs:
 5. Exercise the catalog and lightbox with `npm run test:e2e`.
 
 The gallery grid loads thumbnails only. The lightbox is the sole consumer of original image paths.
+
+## Article narration
+
+Follow the [Gemini narration guide](GEMINI-NARRATION.md) when adding or replacing English or Arabic audio. Record each language separately. A changed recording needs its own timing file even when the article text stays the same.
 
 ## Publishing checklist
 

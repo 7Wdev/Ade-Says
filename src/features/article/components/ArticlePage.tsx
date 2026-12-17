@@ -20,6 +20,7 @@ import { M3eSnackbar } from '@m3e/web/snackbar';
 
 import type FloatingAudioPlayer from './FloatingAudioPlayer';
 import ArticleRenderer from './ArticleRenderer';
+import { NARRATION_LABELS } from '../lib/narration-labels';
 import { NarrationLoading } from './NarrationLoading';
 import NavigationButton from '../../../components/navigation/NavigationButton';
 import PostDiscussion from './PostDiscussion';
@@ -65,10 +66,6 @@ function ArticlePage({ post }: ArticlePageProps) {
   const [pageSelection, setPageSelection] = useState({
     pageIndex: 0,
     postId: '',
-  });
-  const [narrationProgress, setNarrationProgress] = useState({
-    key: '',
-    wordIndex: null as number | null,
   });
   const [bookmarkGuideMode, setBookmarkGuideMode] = useState<'click' | 'tap'>('tap');
   const portalTarget = usePortalTarget();
@@ -133,21 +130,17 @@ function ArticlePage({ post }: ArticlePageProps) {
   const narrationTracks = useMemo<NarrationTrackMap>(() => ({
     en: post?.meta.audioEn
       ? {
-        content: enContent,
-        label: 'English narration',
         src: post.meta.audioEn,
         transcriptSrc: post.meta.transcriptEn,
       }
       : undefined,
     ar: post?.meta.audioAr
       ? {
-        content: arContent || enContent,
-        label: 'Arabic narration',
         src: post.meta.audioAr,
         transcriptSrc: post.meta.transcriptAr,
       }
       : undefined,
-  }), [arContent, enContent, post]);
+  }), [post]);
 
   const activeNarrationTrack = narrationTracks[lang];
   const narrationKey = `${post?.meta.id ?? 'missing'}:${activePage?.id ?? 'page'}:${lang}:${activeContent.length}`;
@@ -161,21 +154,17 @@ function ArticlePage({ post }: ArticlePageProps) {
     isOpen: isTocOpen,
     isReady: isTocReady,
     tocRef,
-  } = useArticleTocController({ lang, narrationKey });
+  } = useArticleTocController({ lang, bookmarkKey: narrationKey });
   const tocSourceHeadings = useMemo(
     () => extractArticleTocHeadings(activeContent),
     [activeContent],
   );
   const bookmarkKey = narrationKey;
   const activeBookmarkWord = bookmarks[bookmarkKey]?.wordIndex ?? null;
-  const activeNarrationWord = narrationProgress.key === narrationKey ? narrationProgress.wordIndex : null;
-  const articleNarration = useMemo(() => ({
-    activeWordIndex: activeNarrationWord,
-    enabled: Boolean(activeNarrationTrack?.src),
-  }), [activeNarrationTrack?.src, activeNarrationWord]);
   const articleBookmark = useMemo(() => ({
     activeWordIndex: activeBookmarkWord,
     onToggle: (wordIndex: number) => {
+      setBookmarkScrollRequest(0);
       setBookmarks((currentBookmarks) => {
         const currentBookmark = currentBookmarks[bookmarkKey];
         const nextBookmarks = { ...currentBookmarks };
@@ -240,6 +229,7 @@ function ArticlePage({ post }: ArticlePageProps) {
 
   const handleLanguageChange = useCallback((nextLang: 'en' | 'ar') => {
     if (nextLang === 'ar') setHasChangedLanguage(true);
+    setBookmarkScrollRequest(0);
     setLang(nextLang);
     setIsFabMenuOpen(false);
     closeToc();
@@ -258,10 +248,6 @@ function ArticlePage({ post }: ArticlePageProps) {
     handleLanguageChange('ar');
   }, [handleLanguageChange]);
 
-  const handleActiveNarrationWord = useCallback((wordIndex: number | null) => {
-    setNarrationProgress({ key: narrationKey, wordIndex });
-  }, [narrationKey]);
-
   const handleGoToBookmark = useCallback(() => {
     setIsFabMenuOpen(false);
 
@@ -277,6 +263,7 @@ function ArticlePage({ post }: ArticlePageProps) {
       return;
     }
 
+    setBookmarkScrollRequest(0);
     setPageSelection({
       pageIndex,
       postId: post.meta.id,
@@ -737,7 +724,6 @@ function ArticlePage({ post }: ArticlePageProps) {
               bookmark={articleBookmark}
               content={activeContent}
               lang={lang}
-              narration={articleNarration}
             />
           </div>
         </div>
@@ -775,7 +761,8 @@ function ArticlePage({ post }: ArticlePageProps) {
       {hasNarration && (AudioPlayer || isAudioExpandedVisible) && (
         <section
           aria-hidden={!isAudioExpandedVisible}
-          aria-label="Article narration"
+          aria-label={NARRATION_LABELS[lang].region}
+          lang={lang}
           className={`floating-audio-player ${isAudioExpandedVisible ? 'is-expanded' : 'is-collapsed'}`}
           inert={!isAudioExpandedVisible}
         >
@@ -784,7 +771,6 @@ function ArticlePage({ post }: ArticlePageProps) {
               expanded={isAudioExpandedVisible}
               key={narrationKey}
               lang={lang}
-              onActiveWordChange={handleActiveNarrationWord}
               onExpandedChange={handleAudioExpandedChange}
               onPlayingChange={handleAudioPlayingChange}
               tracks={narrationTracks}
@@ -797,4 +783,3 @@ function ArticlePage({ post }: ArticlePageProps) {
 }
 
 export default memo(ArticlePage);
-

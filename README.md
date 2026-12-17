@@ -31,7 +31,7 @@ npx playwright install chromium
 | `npm run preview` | Serve the production build locally. |
 | `npm run check` | Run Astro and TypeScript diagnostics. |
 | `npm run lint` | Enforce Astro, TypeScript, and React hook rules. |
-| `npm run test:unit` | Run deterministic content, search, SEO, narration, gallery, and clock tests. |
+| `npm run test:unit` | Run deterministic content, search, SEO, bookmark, gallery, and clock tests. |
 | `npm run test:e2e` | Build and exercise critical browser interactions. |
 | `npm run test:visual` | Build and compare the checked-in responsive screenshots. |
 | `npm run test:visual:update` | Rebuild every visual baseline after an approved visual change. |
@@ -44,7 +44,8 @@ npx playwright install chromium
 ## Documentation
 
 - [Architecture](docs/ARCHITECTURE.md) describes rendering boundaries, feature ownership, naming rules, and compatibility contracts.
-- [Content authoring](docs/CONTENT-AUTHORING.md) documents post folders, bilingual pages, media, transcripts, and generation steps.
+- [Content authoring](docs/CONTENT-AUTHORING.md) documents post folders, bilingual pages, media, and generation steps.
+- [Gemini narration guide](docs/GEMINI-NARRATION.md) walks authors and agents through Riko recording, bilingual pronunciation, synchronization and testing.
 - [Verification](docs/VERIFICATION.md) records the quality gates, visual matrix, route-isolation rules, and measured bundle reductions.
 
 ## Deployment

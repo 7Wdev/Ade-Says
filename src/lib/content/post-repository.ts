@@ -37,7 +37,7 @@ const rawPostFiles = import.meta.glob('../../content/posts/**/*.md', {
 }) as Record<string, string>;
 
 const postAssetUrls = import.meta.glob(
-  '../../content/posts/**/*.{avif,gif,jpeg,jpg,json,m4a,mp3,ogg,png,wav,webp}',
+  '../../content/posts/**/*.{avif,gif,jpeg,jpg,json,mp3,png,webp}',
   {
     query: '?url',
     import: 'default',
@@ -45,7 +45,6 @@ const postAssetUrls = import.meta.glob(
   },
 ) as Record<string, string>;
 
-const assetMetaKeys = ['audioEn', 'audioAr', 'thumbnail', 'transcriptEn', 'transcriptAr'] as const;
 const requiredPostFields = ['author', 'date', 'excerpt', 'title'] as const;
 
 function resolveArticleAssetInfo(value: string | undefined, markdownPath: string): ArticleAssetResolution {
@@ -61,10 +60,6 @@ function resolveArticleAssetInfo(value: string | undefined, markdownPath: string
     themeColor: metadata?.themeColor,
     url: assetPath ? postAssetUrls[assetPath] ?? value : value,
   };
-}
-
-function resolveArticleAsset(value: string | undefined, markdownPath: string) {
-  return resolveArticleAssetInfo(value, markdownPath).url;
 }
 
 function escapeHtmlAttribute(value: string) {
@@ -224,27 +219,15 @@ function createPostMeta(fields: Record<string, string>, articleId: string, markd
     excerpt: fields.excerpt || '',
   };
 
-  ([
-    'titleAr',
-    'excerptAr',
-    'audioEn',
-    'audioAr',
-    'transcriptEn',
-    'transcriptAr',
-    'thumbnail',
-  ] as const).forEach((key) => {
-    const value = fields[key];
+  if (fields.titleAr) meta.titleAr = fields.titleAr;
+  if (fields.excerptAr) meta.excerptAr = fields.excerptAr;
 
-    if (value) {
-      meta[key] = value;
-    }
-  });
-
-  assetMetaKeys.forEach((key) => {
-    meta[key] = resolveArticleAsset(meta[key], markdownPath);
-  });
+  for (const key of ['audioEn', 'audioAr', 'transcriptEn', 'transcriptAr'] as const) {
+    if (fields[key]) meta[key] = resolveArticleAssetInfo(fields[key], markdownPath).url;
+  }
 
   const thumbnailAsset = resolveArticleAssetInfo(fields.thumbnail, markdownPath);
+  meta.thumbnail = thumbnailAsset.url;
   if (thumbnailAsset.themeColor) {
     meta.thumbnailThemeColor = thumbnailAsset.themeColor;
   }
@@ -278,7 +261,6 @@ function createPost(articleId: string, files: ArticleMarkdownFile[]): PostRecord
 
   const pages = sortedFiles.map((file, index): PostPage => {
     const parsed = file === mainFile ? mainParsed : parseMarkdownDocument(file.rawContent);
-
     return {
       id: getPostPageId(file.filename),
       content: resolveMarkdownAssetReferences(parsed.content.trim(), file.path),
@@ -314,4 +296,3 @@ const articleFileGroups = (await getCollection('posts')).reduce((groups, entry) 
 export const allPosts: PostRecord[] = Array.from(articleFileGroups.entries())
   .map(([articleId, files]) => createPost(articleId, files))
   .sort((a, b) => new Date(b.meta.date).getTime() - new Date(a.meta.date).getTime());
-

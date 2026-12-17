@@ -9,6 +9,10 @@ pinned: true
 pinnedRank: 1
 tags: steganography, cryptography, images, experiment
 thumbnail: ./banner.webp
+audioEn: ./audios/en/full.mp3
+audioAr: ./audios/ar/full.mp3
+transcriptEn: ./transcripts/en.json
+transcriptAr: ./transcripts/ar.json
 ---
 
 I like **steganography** because it feels *sneaky in a very gentle way*.
@@ -1310,7 +1314,7 @@ The carrier photo above is not just a screenshot for the article. It really carr
 
 *من بعيد عينك بتخلط كل اشعة اللون الصغيرة وبتشوف صورة منسجمة. من قريب، الصورة بترجع مربعات صغيرة وخلف كل مربع أرقام.*
 
-أغلب الألوان الرقمية بتنحفظ في ثلاث قنوات لون: <span class="inline-red">أحمر</span>، <span class="inline-green">أخضر</span>، <span class="inline-blue">أزرق</span>. غالبا بنكتبهم <span class="inline-red">R</span><span class="inline-green">G</span><span class="inline-blue">B</span>. كل قناة هي رقم بحكي قديش في من هاللون الضوئي داخل البكسل.
+أغلب الألوان الرقمية بتنحفظ في ثلاث قنوات لون: <span class="inline-red">أحمر</span>، <span class="inline-green">أخضر</span>، <span class="inline-blue">أزرق</span>. غالبا بنكتبهم <bdi dir="ltr"><span class="inline-red">R</span><span class="inline-green">G</span><span class="inline-blue">B</span></bdi>. كل قناة هي رقم بحكي قديش في من هاللون الضوئي داخل البكسل.
 
 كل قناة عادة بتمشي من `0` لـ `255`. **صفر** يعني ما في من هاللون. `255` يعني هاذ الون متواجد بشدة (**ماكسيموم**). يعني البكسل الواحد هو ببساطة ثلاث قيم لون جنب بعض:
 

@@ -8,7 +8,7 @@ The standard non-browser release gate is:
 npm run verify
 ```
 
-It runs lint, 18 deterministic tests, Astro diagnostics, a production static build, bundle budgets, and home-route isolation checks. Run the browser suites separately after installing the required browsers.
+It runs lint, the unit suite, Astro diagnostics, a production static build, bundle budgets, and home-route isolation checks. Run the browser suites separately after installing the required browsers.
 
 ```bash
 npm run test:e2e
@@ -23,7 +23,7 @@ Unit tests cover:
 - Clock glyphs, minute rollover, watchdog alignment, and hand movement.
 - Background animation timing at 60, 90 and 120 Hz, pause and resume, pointer uploads, and field texture reuse.
 - Flat frontmatter, bilingual splitting, multi-page ordering, and asset resolution.
-- TOC extraction, narration mapping, audio duration, and bookmark compatibility.
+- TOC extraction and bookmark compatibility.
 - Responsive gallery geometry and repeated virtual items.
 - Stable, title-first, typo-tolerant search ranking and cache replacement.
 - Canonical, portfolio, structured SEO, and noindex metadata.
@@ -38,9 +38,10 @@ Playwright interaction tests cover:
 - OneSignal startup, cached returning status, token verification, dismissed and denied prompts, download retry, and unsubscribe across reloads and tabs.
 - Gallery thumbnail loading before and after a scroll, full-resolution loading feedback, lightbox scroll locking, and focus restoration after activation without focus.
 - One canonical link and one set of structured data per gallery or article, including after switching an article's language.
-- Article TOC readiness before interaction, language switching, audio, Giscus mapping, word bookmarks, and persisted indices.
+- Article TOC readiness before interaction, language switching, Giscus mapping, word bookmarks, and persisted indices.
 - Compact TOC opening by touch and keyboard, Escape focus restoration, and jumps to sections in both reading directions.
-- Narration code and media deferred until the player opens, collapse during loading, Arabic track selection, keyboard seeking, highlighting during playback, and playback retained when the player collapses.
+- Both languages expose reading actions only, and the inline RGB example reads left to right within Arabic prose.
+- Recovery when the first local font transfer to a sandbox fails.
 - Original palettes, navigation colors, and decorative cover masking in both published articles, with JavaScript enabled and disabled.
 - Each article preloads the same cover URL used by its CSS and transfers it once.
 - Server-rendered article text surviving mobile hydration and keyboard bookmark creation, restoration, and removal.
@@ -69,7 +70,7 @@ Screenshots are browser- and operating-system-specific. CI should use the same p
 
 The compatibility suite uses installed Chrome and Edge, Playwright Firefox and WebKit, and Pixel 7 and iPhone 15 emulation. Install the Playwright engines with `npx playwright install chromium firefox webkit`. It checks geometry and interactions across those profiles, with unmasked pixel checks for the home background and portrait. Playwright mobile emulation covers browser-engine behavior and viewport settings. Physical iOS, Android, and macOS still require device runs to verify their GPU compositors, native font fallbacks, and browser chrome.
 
-The Crete build passed all 74 compatibility checks in Ubuntu 26.04 under WSL2 with Playwright Chromium and Firefox. The local static test server supported HTTP byte ranges for the narration seeking check.
+The Crete build passed all 74 compatibility checks in Ubuntu 26.04 under WSL2 with Playwright Chromium and Firefox.
 
 The migration was also compared against the local React build and the public Vercel site in Windows Chrome at `1440`, `1024`, `768`, and `390` pixels. The homepage comparison additionally covered the six intermediate widths used by the snapshot suite. Those captures exposed mismatched body-font wrapping and widths in the photography and portfolio layouts. The restored geometry was confirmed against both references before refreshing the affected snapshots. Captures mask WebGL and disable animation. Gallery comparisons also wait for in-view thumbnail decoding. The live deployment and repository can evolve independently, so compare both references before treating a difference as a migration regression.
 
@@ -81,9 +82,9 @@ The migration baseline was reconstructed from the committed Vite SPA and measure
 
 | Route | Legacy initial JS | Astro initial JS | Reduction | Required reduction |
 | --- | ---: | ---: | ---: | ---: |
-| Home | 248.2 KiB gzip | 60.6 KiB gzip | 75.6% | 60% |
-| Blog before search | 237.2 KiB gzip | 86.9 KiB gzip | 63.4% | 60% |
-| Portfolio | 176.0 KiB gzip | 51.8 KiB gzip | 70.6% | 50% |
+| Home | 248.2 KiB gzip | 60.1 KiB gzip | 75.8% | 60% |
+| Blog before search | 237.2 KiB gzip | 86.2 KiB gzip | 63.6% | 60% |
+| Portfolio | 176.0 KiB gzip | 51.2 KiB gzip | 70.9% | 50% |
 
 `npm run check:bundle` rejects home dependencies on OneSignal, Giscus, the search endpoint, KaTeX, TikZ, article bodies, and photography catalog data. It also checks the home, blog, and portfolio HTML and stylesheets for article and gallery detail selectors.
 
@@ -138,10 +139,6 @@ Gallery details defer the 5.6 KiB gzip loading-indicator module until a photo op
 
 With reduced motion and a fresh browser context, Crete's first fold went from 9 thumbnail requests (486,262 bytes) to 3 (219,708 bytes) in Android Chrome emulation. Windows Chrome and Edge went from 4 thumbnails (142,052 bytes) to 2 (66,040 bytes). Scrolling still loads the new viewport's images using the original WebP thumbnails.
 
-Chromium previously transferred the first article's 197,900-byte English narration three times during startup. The revised preview transferred zero narration bytes before opening the player and made one 197,900-byte media request on opening.
-
-Deferring the narration controls reduced the article's statically imported JavaScript from 323,159 to 312,658 bytes gzip, measured by summing the compressed sizes of the initial modules.
-
 Removing the duplicate Markdown from the steganography reader payload reduced its initial HTML from 65,311 to 37,673 bytes gzip. The carrier and secret image together dropped from 683,530 to 343,954 bytes with lossless WebP. The translucent cover keeps PNG because Chromium's decoding paths round some partially transparent pixels differently.
 
 A build-time Markdown experiment was rolled back. On a cold Pixel 7 emulation profile with 4× CPU slowdown, 150 ms network latency, and 1.6 Mbps downstream, median steganography reader readiness improved from 4.87 s to 3.99 s. Switching to Arabic took 617 ms, up from 523 ms. The reader keeps its existing Markdown path to preserve the faster switch.
@@ -176,7 +173,7 @@ In a local Home → Blog keyboard activation, the previous build started the doc
 
 The desktop handoff uses one short-lived entry in session storage. Slow arrivals, history traversals and reduced motion skip the replay. If storage is unavailable the outgoing button still responds and the browser follows its link immediately. The mobile menu closes with the outgoing document. Internal entrances share a 220 ms duration. Direct visits keep the original entrance timings.
 
-The six-symbol homepage font uses 8,592 bytes compared with 32,812 bytes for the full site subset. Embedding small stylesheets eliminates three blocking CSS requests on home and increases its compressed HTML from about 21 to 32 KiB. Shared styles travel again on subsequent document requests. The larger article and math stylesheets remain separately cacheable. The browser can reuse the reader's local body font for sandbox demos without relying on Google Fonts availability.
+The five-symbol homepage font uses 6,912 bytes compared with 28,468 bytes for the full site subset. Embedding small stylesheets eliminates three blocking CSS requests on home and increases its compressed HTML from about 21 to 32 KiB. Shared styles travel again on subsequent document requests. The larger article and math stylesheets remain separately cacheable. The browser can reuse the reader's local body font for sandbox demos without relying on Google Fonts availability.
 
 In five alternating cold runs per build on a local gzip server, the Pixel 7 profile used 4× CPU slowdown, 150 ms latency and 1.6 Mbps downstream. The font and stylesheet changes brought median first contentful paint from 1.00 s to 0.75 s, largest contentful paint from 1.06 s to 1.00 s, and icon font completion from 997 ms to 526 ms. The homepage artwork finished at 4.18 s, down from 4.37 s. Layout shift was 0.017 in both builds.
 
@@ -195,6 +192,18 @@ WebKit fetched the page again after an ordinary speculative fetch. The navbar no
 Ten seconds of simulated display timestamps rounded to 0.1 ms previously produced 200, 250 and 266 background frames at 60, 90 and 120 Hz. Retaining the next frame deadline produced 300 frames at each rate. This increases draw calls on affected displays. The renderer reuses unchanged pointer uniforms and field textures. The simulation checks scheduling, not GPU throughput.
 
 Removing whitespace from the inline Topics shapes preserved all 4,200 coordinates. In Windows-hosted iPhone WebKit, removing image filters in a diagnostic run reduced the 95th-percentile frame interval for Art / Design expansion from 90 ms to 46 ms. Precomputing the inactive colors also reduced rendering time but changed the rounded edges. Neither experiment shipped. The full color, crop and zoom animations remain enabled.
+
+Two alternating runs in the Windows-hosted iPhone 15 WebKit profile covered all seven Topics expansions and a collapse. With strict containment on each mobile panel, median frame intervals fell from 88 and 89 ms to 82 and 84 ms. The 95th percentile fell from 101 and 100 ms to 98 and 99 ms. Settled screenshots matched at CSS pixel resolution in all eight states. Pixel 7 Chromium at 4× CPU slowdown maintained 17 ms intervals but containment changed its pixels, so the mobile rule is limited to browsers supporting the WebKit-prefixed hyphenation property. These results do not establish smooth motion on physical iPhones.
+
+Three cold homepage loads of the reading-only build on a local gzip server used the Pixel 7 Chromium profile with 4× CPU slowdown, 150 ms latency and 1.6 Mbps downstream. Median first contentful paint was 672 ms, LCP was 1,016 ms and CLS was 0.017. All seven Topics images decoded within the 8.5-second observation window in each run. The median sum of long-task time above 50 ms after first paint was 75 ms during that window. This fixed-window measurement is separate from Lighthouse TBT.
+
+### Topics proportions and portrait redraws
+
+Each expanded Material mask fits a centered square with the shorter dimension of its final panel. The photo fills that mask with a proportional center crop. The square reaches its final size with the 200 ms polygon morph. Flex expansion and the image zoom continue for 600 and 800 ms respectively. The title uses the final available width throughout the transition.
+
+The Topics compatibility suite checks all seven shapes at 320, 390, 768, 769, 1024, 1025, 1180 and 1440 pixels. It also exercises rapid changes, keyboard input and slow image delivery. All 30 Topics checks and six portrait checks passed across Chrome, Edge, Firefox, desktop WebKit, Android Chromium emulation and iPhone WebKit emulation. Ten existing homepage visual baselines passed without updates. The portrait test checks that ten resize events with unchanged dimensions produce zero extra WebGL draws when WebGL is available.
+
+In one alternating Windows-hosted iPhone 15 WebKit session, opening Photography, Art / Design, Economics and then collapsing produced median frame intervals of 76 and 81 ms with the previous sizing rules and 68 and 78 ms with the new rules. The respective 95th percentiles were 108 and 102 ms versus 101 and 105 ms. Other sessions varied substantially. Pixel 7 Chromium with 4× CPU slowdown measured 17 ms at the 95th percentile before and after. Physical Apple and Android device performance remains unverified.
 
 ## Deployment boundary
 

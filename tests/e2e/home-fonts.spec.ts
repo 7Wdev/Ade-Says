@@ -32,7 +32,7 @@ test('the homepage serves the symbols it uses in a smaller font', async ({ page,
   const homeFont = await readSymbolFont();
   expect(homeFont).toBeTruthy();
   const glyphs = await page.evaluate(async () => {
-    const names = new Set(['menu', 'close', 'arrow_forward', 'headphones', 'description', 'layers']);
+    const names = new Set(['menu', 'close', 'arrow_forward', 'description', 'layers']);
     const context = document.createElement('canvas').getContext('2d')!;
     const font = '400 24px "Material Symbols Rounded"';
     await document.fonts.load(font);

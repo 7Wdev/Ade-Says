@@ -12,6 +12,8 @@ dist
 dist-ssr
 .astro
 .cache
+/narration/**/*.wav
+/narration/**/*.mp3
 *.local
 
 # Editor directories and files

@@ -4,7 +4,6 @@ import { allPosts } from './post-repository';
 export type { PostSummary } from '../../types/content';
 
 export const allPostSummaries: PostSummary[] = allPosts.map((post) => ({
-  isListenable: Boolean(post.meta.audioEn || post.meta.audioAr),
   meta: post.meta,
   pageCount: post.pages.length,
 }));

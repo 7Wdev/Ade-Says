@@ -1,0 +1,38 @@
+The Trick: Merge Two Colors Into One Pixel.
+
+To hide a secret pixel hash, eight F, C five, six C inside a cover pixel hash, double F, C three, five nine, we do this:
+1. From each channel in the cover pixel, we clear the 4 quiet bits on the right.
+2. From each channel in the secret pixel, we take the 4 strong bits on the left.
+3. We place those 4 strong bits where the 4 quiet bits used to be in the cover.
+
+The result is a carrier pixel hash, F eight, double C, five six that looks extremely close to the cover pixel, but secretly carries the hidden data inside it.
+
+Let's see it as a diagram that shows the three channels together. The same trick happens inside every channel:
+
+Or for a deeper understanding, let's see how the process happens at the level of the colors' hex codes:
+
+You might tell me: but there is still a difference between the cover color and the color that ended up carrying the secret. And that is true, but the difference stays very slight. Remember that an image is made of a huge number of pixels, so this difference is almost negligible when we look at the whole picture. The nicest part is that the image does not become noisy, and it does not scream "there is a secret here". We only change a few small numbers, and bet that the eye will ignore them.
+
+Same Instinct, New Shapes.
+
+As you may have noticed over time, the carrier changed, but the instinct stayed the same.
+
+The digital version feels modern, but it is really an ancient habit wearing new clothes. Find a surface. Find the part people are trained not to question. Hide there.
+
+My Tiny Experiment.
+
+For the finale, I wanted the trick to stop being theoretical. So I took an ordinary street photo from my gallery: people walking, a clock tower, a yellow delivery truck, nothing suspicious. Then I made a black-and-white image that says SECRET. This is the image I hid:
+
+The next step was to make that loud image disappear into the street photo. Not by pasting it on top, but by burying it inside the photo's smallest color decisions.
+
+The move is almost ridiculously small. Each pixel in the secret image becomes one tiny decision: should the last bit of this color channel be zero or one? The visible color can only shift by one value out of 255, so the eye keeps seeing the same street. But the pixels are now carrying a second story under the surface.
+
+This is the core of the code I used to hide the image inside the image:
+
+We step through the pixels four entries at a time. If the red value in the secret image is greater than one hundred twenty seven, the secret bit is one. Otherwise, it’s zero. For red, green and blue, we clear the last bit using bitwise AND with hexadecimal F E, then insert the secret bit using bitwise OR. Alpha stays unchanged.
+
+The photo on the left is the innocent cover. The photo on the right is the carrier after the SECRET image has been hidden in its least significant bits. They look the same, which is exactly the point.
+
+Challenge: reveal it yourself.
+
+The carrier photo above is not just a screenshot for the article. It really carries the hidden image. It would be really fun and challenging to write the inverse script: read every pixel, take the least significant bit from one color channel with pixel dot R, bitwise AND one, and paint a new image white when the bit is one and black when it is zero, exactly reversing the technique we explained. If you did it right, the word should come back.

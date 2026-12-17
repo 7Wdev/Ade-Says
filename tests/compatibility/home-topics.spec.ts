@@ -1,6 +1,36 @@
 import { expect, test } from '@playwright/test';
 import sharp from 'sharp';
 
+test('expanded Topics keep the Material aspect ratio and titles inside the panel', async ({ page }) => {
+  await page.goto('/');
+  await page.addStyleTag({ content: '.immersive-gallery * { transition: none !important; }' });
+  await page.locator('.immersive-gallery').scrollIntoViewIfNeeded();
+  await page.evaluate(() => document.fonts.ready);
+  for (const width of [320, 390, 768, 769, 1024, 1025, 1180, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    const failures = await page.locator('.gallery-panel').evaluateAll(panels => {
+      const errors: string[] = [];
+      for (const panel of panels) {
+        const button = panel.querySelector('button')!;
+        button.click();
+        const box = panel.getBoundingClientRect();
+        const mask = panel.querySelector('.gallery-panel-mask')!.getBoundingClientRect();
+        const title = panel.querySelector('h3')!;
+        const label = title.getBoundingClientRect();
+        const side = Math.min(box.width, box.height);
+        if (!panel.hasAttribute('data-expanded') || Math.abs(mask.width - side) > 1 ||
+            Math.abs(mask.height - side) > 1 || Math.abs(mask.x * 2 + mask.width - box.left - box.right) > 2 ||
+            Math.abs(mask.y * 2 + mask.height - box.top - box.bottom) > 2 ||
+            getComputedStyle(panel.querySelector('img')!).objectFit !== 'cover' ||
+            title.scrollWidth > title.clientWidth + 1 || label.left < box.left || label.right > box.right ||
+            label.top < box.top || label.bottom > box.bottom) errors.push(title.textContent ?? '');
+      }
+      return errors;
+    });
+    expect(failures, 'viewport ' + width).toEqual([]);
+  }
+});
+
 test('Topics keeps a dark surface inside the animated crop during a slow download', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   const { promise: stalled, resolve: release } = Promise.withResolvers<void>();

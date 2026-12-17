@@ -19,14 +19,12 @@ export type ArticleChunk = {
   isHeadingOnly: boolean;
 };
 
-
 type MarkdownAtom = {
   content: string;
   estimatedHeight: number;
   isHeading: boolean;
   isHeavy: boolean;
 };
-
 
 export type ArticleWidthClass = 'compact' | 'regular' | 'wide';
 
@@ -47,7 +45,6 @@ export type ArticleIdleRenderState = {
   count: number;
   key: string;
 };
-
 
 function createChunkId(index: number, content: string, estimatedHeight: number) {
   let hash = 0;
@@ -405,21 +402,4 @@ export function getResponsiveChunkHeight(chunk: ArticleChunk, widthClass: Articl
   }
 
   return chunk.estimatedHeight;
-}
-
-export function getChunkIndexForWord(wordIndex: number | null, wordOffsets: number[], wordCounts: number[]) {
-  if (wordIndex === null) {
-    return -1;
-  }
-
-  for (let index = 0; index < wordOffsets.length; index += 1) {
-    const startIndex = wordOffsets[index];
-    const endIndex = startIndex + wordCounts[index];
-
-    if (wordIndex >= startIndex && wordIndex < endIndex) {
-      return index;
-    }
-  }
-
-  return -1;
 }

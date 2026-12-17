@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { getWavDuration, formatAudioTime } from '../src/features/article/lib/audio-duration.ts';
+import { isArticleWordToken, splitArticleTextTokens } from '../src/features/article/lib/article-words.ts';
 import {
   ARTICLE_BOOKMARK_STORAGE_KEY,
   readArticleBookmarks,
@@ -8,12 +8,6 @@ import {
 } from '../src/features/article/lib/article-bookmarks.ts';
 import { extractArticleTocHeadings } from '../src/features/article/lib/article-toc.ts';
 import { parseBilingualContent } from '../src/features/article/lib/bilingual-content.ts';
-import {
-  countNarrationWords,
-  createNarrationWordTimingsFromTranscript,
-  findActiveNarrationWord,
-  parseNarrationTranscript,
-} from '../src/features/article/lib/narration.ts';
 import {
   buildMasonryLayout,
   getColumnDurationMs,
@@ -63,33 +57,6 @@ function createPhoto(id, width, height) {
     thumbWidth: width,
     width,
   };
-}
-
-function createPcmWavDurationBuffer(durationSeconds, sampleRate = 8000) {
-  const blockAlign = 2;
-  const dataSize = durationSeconds * sampleRate * blockAlign;
-  const buffer = new ArrayBuffer(44 + dataSize);
-  const view = new DataView(buffer);
-  const writeAscii = (offset, value) => {
-    for (let index = 0; index < value.length; index += 1) {
-      view.setUint8(offset + index, value.charCodeAt(index));
-    }
-  };
-
-  writeAscii(0, 'RIFF');
-  view.setUint32(4, 36 + dataSize, true);
-  writeAscii(8, 'WAVE');
-  writeAscii(12, 'fmt ');
-  view.setUint32(16, 16, true);
-  view.setUint16(20, 1, true);
-  view.setUint16(22, 1, true);
-  view.setUint32(24, sampleRate, true);
-  view.setUint32(28, sampleRate * blockAlign, true);
-  view.setUint16(32, blockAlign, true);
-  view.setUint16(34, 16, true);
-  writeAscii(36, 'data');
-  view.setUint32(40, dataSize, true);
-  return buffer;
 }
 
 test('bilingual content keeps the authoring delimiter contract', () => {
@@ -175,22 +142,11 @@ test('bookmark persistence preserves the versioned key and valid word indices', 
   }
 });
 
-test('narration transcript mapping retains article word indices', () => {
-  const transcript = parseNarrationTranscript([
-    { text: 'Hello world', timestamp: [0, 2] },
-    { text: 'again', timestamp: [2, 3] },
-    { text: 'invalid', timestamp: ['no', 4] },
-  ]);
-  const timings = createNarrationWordTimingsFromTranscript(
-    transcript,
-    'en',
-    'Hello **world** again',
-    3,
-  );
-
-  assert.equal(countNarrationWords('Hello **world** again'), 3);
-  assert.deepEqual(timings.map((timing) => timing.wordIndex), [0, 1, 2]);
-  assert.equal(findActiveNarrationWord(timings, 2.5), 2);
+test('bookmark tokens preserve bilingual words, whitespace and punctuation', () => {
+  const text = 'مرحبا بالعَالَم، test-case 32!';
+  const tokens = splitArticleTextTokens(text);
+  assert.equal(tokens.join(''), text);
+  assert.deepEqual(tokens.filter(isArticleWordToken), ['مرحبا', 'بالعَالَم', 'test-case', '32']);
 });
 
 test('gallery layout preserves responsive columns and virtual repeats', () => {
@@ -262,10 +218,4 @@ test('SEO helpers emit canonical portfolio and noindex metadata', () => {
   assert.equal(portfolio.type, 'website');
   assert.equal(notFound.robots, 'noindex,follow');
   assert.equal(formatIsoDate('2026-04-18'), '2026-04-18T00:00:00.000Z');
-});
-
-test('WAV parsing and time formatting remain deterministic', () => {
-  assert.equal(getWavDuration(createPcmWavDurationBuffer(3)), 3);
-  assert.equal(getWavDuration(new ArrayBuffer(12)), 0);
-  assert.equal(formatAudioTime(65.9), '1:05');
 });

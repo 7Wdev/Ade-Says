@@ -1,7 +1,6 @@
 import {
   useCallback,
   useEffect,
-  useMemo,
   useRef,
   useState,
   type CSSProperties,
@@ -12,21 +11,9 @@ import {
 import type {
   NarrationLang,
   NarrationTrackMap,
-  NarrationTranscriptSegment,
-  NarrationWordTiming,
 } from '../../../types/narration';
-import {
-  createNarrationWordTimings,
-  createNarrationWordTimingsFromTranscript,
-  findActiveNarrationWord,
-  getNarrationTranscriptDuration,
-  hasOpenEndedNarrationSegment,
-  parseNarrationTranscript,
-} from '../lib/narration';
-import { getWavDuration } from '../lib/audio-duration';
+import { useNarrationCues } from './useNarrationCues';
 
-const EMPTY_NARRATION_TIMINGS: NarrationWordTiming[] = [];
-const EMPTY_NARRATION_TRANSCRIPT: NarrationTranscriptSegment[] = [];
 const SEEK_RESUME_DELAY_MS = 80;
 const KEYBOARD_SEEK_STEP_SECONDS = 1;
 const END_SEEK_MARGIN_SECONDS = 0.05;
@@ -34,7 +21,6 @@ const END_SEEK_MARGIN_SECONDS = 0.05;
 interface NarrationPlayerOptions {
   expanded: boolean;
   lang: NarrationLang;
-  onActiveWordChange: (wordIndex: number | null) => void;
   onExpandedChange: (expanded: boolean) => void;
   onPlayingChange?: (playing: boolean) => void;
   tracks: NarrationTrackMap;
@@ -44,13 +30,11 @@ interface NarrationPlayerOptions {
 export function useNarrationPlayer({
   expanded: isExpanded,
   lang,
-  onActiveWordChange,
   onExpandedChange,
   onPlayingChange,
   tracks,
 }: NarrationPlayerOptions) {
   const audioRef = useRef<HTMLAudioElement | null>(null);
-  const activeWordRef = useRef<number | null>(null);
   const committedSeekTimeRef = useRef(0);
   const progressControlRef = useRef<HTMLDivElement | null>(null);
   const seekInputRef = useRef<HTMLInputElement | null>(null);
@@ -65,11 +49,7 @@ export function useNarrationPlayer({
   const [isPlaying, setIsPlaying] = useState(false);
   const [hasOpenedPlayer, setHasOpenedPlayer] = useState(false);
   const [isScrubbing, setIsScrubbing] = useState(false);
-  const [transcriptData, setTranscriptData] = useState<{
-    src: string;
-    transcript: NarrationTranscriptSegment[];
-  } | null>(null);
-  const [error, setError] = useState('');
+  const [error, setError] = useState(false);
   const activeTrack = tracks[lang];
   const activeSrc = activeTrack?.src ?? '';
   if (isExpanded && !hasOpenedPlayer) setHasOpenedPlayer(true);
@@ -77,37 +57,8 @@ export function useNarrationPlayer({
   // Leave the source attached after collapsing so playback and position are retained.
   const mediaSrc = hasOpenedPlayer ? activeSrc : '';
   const activeTranscriptSrc = mediaSrc ? activeTrack?.transcriptSrc ?? '' : '';
-  const activeContent = activeTrack?.content ?? '';
-  const activeTranscript = transcriptData?.src === activeTranscriptSrc
-    ? transcriptData.transcript
-    : EMPTY_NARRATION_TRANSCRIPT;
-  const transcriptDuration = useMemo(
-    () => getNarrationTranscriptDuration(activeTranscript),
-    [activeTranscript],
-  );
-  const transcriptHasOpenEnd = useMemo(
-    () => hasOpenEndedNarrationSegment(activeTranscript),
-    [activeTranscript],
-  );
-  const effectiveDuration = transcriptHasOpenEnd
-    ? (duration > 0 ? duration : transcriptDuration)
-    : (transcriptDuration > 0 ? transcriptDuration : duration);
-  const activeTranscriptTimings = useMemo(
-    () => (
-      activeTranscript.length > 0
-        ? createNarrationWordTimingsFromTranscript(activeTranscript, lang, activeContent, effectiveDuration)
-        : EMPTY_NARRATION_TIMINGS
-    ),
-    [activeContent, activeTranscript, effectiveDuration, lang],
-  );
-  const timings = useMemo(
-    () => (
-      activeTranscriptTimings.length > 0
-        ? activeTranscriptTimings
-        : createNarrationWordTimings(activeContent, effectiveDuration, lang)
-    ),
-    [activeContent, activeTranscriptTimings, effectiveDuration, lang],
-  );
+  const effectiveDuration = duration;
+  const updateWordFromTime = useNarrationCues(activeTranscriptSrc, audioRef);
   const progress = effectiveDuration > 0 ? Math.min((currentTime / effectiveDuration) * 100, 100) : 0;
   const progressStyle = { '--audio-progress': `${progress}%` } as CSSProperties;
   const collapsePlayer = useCallback(() => onExpandedChange(false), [onExpandedChange]);
@@ -125,36 +76,6 @@ export function useNarrationPlayer({
   }, []);
 
   useEffect(() => {
-    if (!activeTranscriptSrc) {
-      return undefined;
-    }
-
-    const controller = new AbortController();
-
-    void fetch(activeTranscriptSrc, { signal: controller.signal })
-      .then((response) => (response.ok ? response.json() : null))
-      .then((transcriptJson: unknown) => {
-        if (controller.signal.aborted || !transcriptJson) {
-          return;
-        }
-
-        const transcript = parseNarrationTranscript(transcriptJson);
-
-        setTranscriptData({
-          src: activeTranscriptSrc,
-          transcript,
-        });
-      })
-      .catch(() => {
-        if (!controller.signal.aborted) {
-          setTranscriptData(null);
-        }
-      });
-
-    return () => controller.abort();
-  }, [activeTranscriptSrc]);
-
-  useEffect(() => {
     onPlayingChange?.(isPlaying);
   }, [isPlaying, onPlayingChange]);
 
@@ -162,48 +83,11 @@ export function useNarrationPlayer({
     onPlayingChange?.(false);
   }, [onPlayingChange]);
 
-  useEffect(() => {
-    // Browsers report MP3 and other supported formats through the media element.
-    if (!/\.wav(?:[?#]|$)|^data:audio\/(?:x-)?wav[;,]/i.test(mediaSrc)) {
-      return undefined;
-    }
-
-    const controller = new AbortController();
-
-    void fetch(mediaSrc, { signal: controller.signal })
-      .then((response) => (response.ok ? response.arrayBuffer() : null))
-      .then((buffer) => {
-        if (controller.signal.aborted || !buffer) {
-          return;
-        }
-
-        const wavDuration = getWavDuration(buffer);
-
-        if (wavDuration > 0) {
-          setDuration((currentDuration) => (
-            Math.abs(currentDuration - wavDuration) > 0.05 ? wavDuration : currentDuration
-          ));
-        }
-      })
-      .catch(() => undefined);
-
-    return () => controller.abort();
-  }, [mediaSrc]);
-
   useEffect(() => () => {
     if (seekResumeTimerRef.current !== null) {
       window.clearTimeout(seekResumeTimerRef.current);
     }
   }, []);
-
-  const updateWordFromTime = useCallback((time: number) => {
-    const nextWordIndex = findActiveNarrationWord(timings, time);
-
-    if (nextWordIndex !== activeWordRef.current) {
-      activeWordRef.current = nextWordIndex;
-      onActiveWordChange(nextWordIndex);
-    }
-  }, [onActiveWordChange, timings]);
 
   const getBoundedTime = useCallback((time: number) => {
     if (!Number.isFinite(time)) {
@@ -247,7 +131,6 @@ export function useNarrationPlayer({
 
   const syncToTime = useCallback((time: number) => {
     readAudioDuration();
-    activeWordRef.current = null;
     setCurrentTime(time);
     updateWordFromTime(time);
   }, [readAudioDuration, updateWordFromTime]);
@@ -275,11 +158,11 @@ export function useNarrationPlayer({
     }
 
     try {
-      setError('');
+      setError(false);
       await audio.play();
     } catch {
       setIsPlaying(false);
-      setError('Tap play again.');
+      setError(true);
     }
   }, [activeSrc]);
 
@@ -338,7 +221,6 @@ export function useNarrationPlayer({
       : boundedTime;
     const nextTime = Math.min(boundedTime, mediaEnd);
 
-    activeWordRef.current = null;
     setCurrentTime(nextTime);
     updateWordFromTime(nextTime);
     lastPreviewSeekTimeRef.current = nextTime;
@@ -490,9 +372,8 @@ export function useNarrationPlayer({
 
     setIsPlaying(false);
     setCurrentTime(0);
-    activeWordRef.current = null;
-    onActiveWordChange(null);
-  }, [onActiveWordChange]);
+    updateWordFromTime(-1);
+  }, [updateWordFromTime]);
 
   useEffect(() => {
     if (!isPlaying) {
@@ -526,7 +407,6 @@ export function useNarrationPlayer({
 
   return {
     activeSrc,
-    activeTrack,
     audioRef,
     collapsePlayer,
     currentTime,
@@ -552,4 +432,3 @@ export function useNarrationPlayer({
     togglePlayback,
   };
 }
-

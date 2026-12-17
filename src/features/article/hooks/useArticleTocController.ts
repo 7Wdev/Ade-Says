@@ -34,13 +34,13 @@ type ArticleTocDragState = {
 
 interface ArticleTocControllerOptions {
   lang: 'ar' | 'en';
-  narrationKey: string;
+  bookmarkKey: string;
 }
 
 /** Coordinates M3E TOC selection, article scrolling, and the responsive drawer gesture. */
 export function useArticleTocController({
   lang,
-  narrationKey,
+  bookmarkKey,
 }: ArticleTocControllerOptions) {
   const [isOpen, setIsOpen] = useState(false);
   const [isHandleArmed, setIsHandleArmed] = useState(false);
@@ -193,7 +193,7 @@ export function useArticleTocController({
       lastActiveHeading = activeHeading;
       if (!ready) {
         ready = true;
-        setReadyKey(narrationKey);
+        setReadyKey(bookmarkKey);
       }
 
       return true;
@@ -435,7 +435,7 @@ export function useArticleTocController({
         window.clearTimeout(scrollSettleTimer);
       }
     };
-  }, [close, narrationKey, tocElement]);
+  }, [close, bookmarkKey, tocElement]);
 
   const handleToggle = useCallback((event: ReactMouseEvent<HTMLElement>) => {
     if (toggleSuppressedRef.current) {
@@ -643,7 +643,7 @@ export function useArticleTocController({
     handleToggle,
     isHandleArmed,
     isOpen,
-    isReady: readyKey === narrationKey,
+    isReady: readyKey === bookmarkKey,
     tocRef,
   };
 }

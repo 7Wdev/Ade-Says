@@ -19,18 +19,15 @@ import '@m3e/web/divider';
 import '@m3e/web/toolbar';
 import { M3eSnackbar } from '@m3e/web/snackbar';
 
-import { isNarrationWordToken, splitNarrationTextTokens } from '../lib/narration';
+import { isArticleWordToken, splitArticleTextTokens } from '../lib/article-words';
 import { getLanguageLabel, normalizeCodeLanguage } from '../lib/code-highlighting';
 
 const TikZRenderer = lazy(() => import('./TikZRenderer'));
 const InteractiveSandbox = lazy(() => import('./InteractiveSandbox'));
 const AnimatedCodeBlock = lazy(() => import('./AnimatedCodeBlock'));
 const hexColorPattern = /^#(?:[\da-f]{3}|[\da-f]{6})$/i;
-export type NarrationRenderState = {
-  enabled: boolean;
-};
 
-type NarratedElementProps = HTMLAttributes<HTMLElement> & {
+type BookmarkElementProps = HTMLAttributes<HTMLElement> & {
   children?: ReactNode;
   node?: unknown;
 };
@@ -40,7 +37,7 @@ type MarkdownImageProps = ImgHTMLAttributes<HTMLImageElement> & {
   node?: unknown;
 };
 
-type NarratedTagName = 'p' | 'li' | 'h1' | 'h2' | 'h3' | 'h4' | 'h5' | 'h6' | 'blockquote';
+type BookmarkTagName = 'p' | 'li' | 'h1' | 'h2' | 'h3' | 'h4' | 'h5' | 'h6' | 'blockquote';
 
 function getDeclaredSandboxHeight(code: string) {
   const match = /<!--\s*sandbox-height:\s*(\d+)\s*-->/i.exec(code);
@@ -123,15 +120,15 @@ function CopyCodeButton({ code }: { code: string }) {
   );
 }
 
-function wrapNarrationText(text: string) {
-  return splitNarrationTextTokens(text).map((token, tokenIndex) => {
-    if (!isNarrationWordToken(token)) {
+function wrapArticleText(text: string) {
+  return splitArticleTextTokens(text).map((token, tokenIndex) => {
+    if (!isArticleWordToken(token)) {
       return token;
     }
 
     return (
       <span
-        className="narration-word"
+        className="article-word"
         key={tokenIndex}
       >
         {token}
@@ -140,7 +137,7 @@ function wrapNarrationText(text: string) {
   });
 }
 
-function shouldSkipNarrationWrap(element: ReactElement) {
+function shouldSkipArticleWrap(element: ReactElement) {
   return (
     element.type === 'code' ||
     element.type === 'pre' ||
@@ -149,13 +146,13 @@ function shouldSkipNarrationWrap(element: ReactElement) {
   );
 }
 
-function wrapNarrationNode(node: ReactNode, narration: NarrationRenderState): ReactNode {
+function wrapArticleNode(node: ReactNode): ReactNode {
   return Children.map(node, (child) => {
     if (typeof child === 'string') {
-      return wrapNarrationText(child);
+      return wrapArticleText(child);
     }
 
-    if (!isValidElement(child) || shouldSkipNarrationWrap(child)) {
+    if (!isValidElement(child) || shouldSkipArticleWrap(child)) {
       return child;
     }
 
@@ -166,18 +163,18 @@ function wrapNarrationNode(node: ReactNode, narration: NarrationRenderState): Re
     }
 
     return cloneElement(child as ReactElement<{ children?: ReactNode }>, {
-      children: wrapNarrationNode(childProps.children, narration),
+      children: wrapArticleNode(childProps.children),
     });
   });
 }
 
-function createNarratedElement(tagName: NarratedTagName, narration: NarrationRenderState) {
-  return function NarratedElement(props: NarratedElementProps) {
+function createBookmarkElement(tagName: BookmarkTagName) {
+  return function BookmarkElement(props: BookmarkElementProps) {
     const { children, node, ...rest } = props;
 
     void node;
 
-    return createElement(tagName, rest, wrapNarrationNode(children, narration));
+    return createElement(tagName, rest, wrapArticleNode(children));
   };
 }
 
@@ -208,7 +205,7 @@ function MarkdownImage({ alt = '', 'data-webp-src': webpSrc, node, ...props }: M
   ) : image;
 }
 
-export const markdownComponents = {
+const markdownComponents = {
   img: MarkdownImage,
   hr({ node, ...props }) {
     void node;
@@ -326,22 +323,15 @@ export const markdownComponents = {
   },
 } as Components;
 
-export function createMarkdownComponents(wordRendering?: NarrationRenderState): Components {
-  if (!wordRendering?.enabled) {
-    return markdownComponents;
-  }
-
-  return {
-    ...markdownComponents,
-    p: createNarratedElement('p', wordRendering),
-    li: createNarratedElement('li', wordRendering),
-    h1: createNarratedElement('h1', wordRendering),
-    h2: createNarratedElement('h2', wordRendering),
-    h3: createNarratedElement('h3', wordRendering),
-    h4: createNarratedElement('h4', wordRendering),
-    h5: createNarratedElement('h5', wordRendering),
-    h6: createNarratedElement('h6', wordRendering),
-    blockquote: createNarratedElement('blockquote', wordRendering),
-  };
-}
-
+export const bookmarkComponents: Components = {
+  ...markdownComponents,
+  p: createBookmarkElement('p'),
+  li: createBookmarkElement('li'),
+  h1: createBookmarkElement('h1'),
+  h2: createBookmarkElement('h2'),
+  h3: createBookmarkElement('h3'),
+  h4: createBookmarkElement('h4'),
+  h5: createBookmarkElement('h5'),
+  h6: createBookmarkElement('h6'),
+  blockquote: createBookmarkElement('blockquote'),
+};

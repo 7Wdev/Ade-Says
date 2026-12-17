@@ -164,13 +164,13 @@ for (const catalog of ['barcelona', 'freiburg-strassburg-colmar-munich', 'crete'
   });
 }
 
-test('article keeps language, bookmark, narration, and discussion contracts', async ({ page }) => {
+test('article keeps language, bookmark, and discussion contracts', async ({ page }) => {
   await page.goto('/post/01-my-first-post');
   await expect(page.getByRole('heading', { level: 1, name: 'My first post!' })).toBeVisible();
   await expect(page.locator('audio')).toHaveCount(0);
   await expect(page.locator('.giscus[data-post-id="01-my-first-post"]')).toBeAttached();
 
-  const firstWord = page.locator('.narration-word').first();
+  const firstWord = page.locator('.article-word').first();
   await firstWord.click({ clickCount: 3 });
   await expect(firstWord).toHaveAttribute('data-bookmark-state', /entering|active/);
   await expect.poll(() => page.evaluate(() => (

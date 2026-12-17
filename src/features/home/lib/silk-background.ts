@@ -199,17 +199,21 @@ export function mountSilkBackground(canvas: HTMLCanvasElement, {
   gl.uniform1f(uRotation, (rotation * Math.PI) / 180);
   gl.uniform1f(uNoiseIntensity, noiseIntensity);
 
-  const resize = () => {
+  // Mobile toolbar changes can fire window resize without resizing the portrait.
+  // The first draw still needs its uniforms even if the default buffer already fits.
+  let initialized = false;
+  const redraw = () => {
     const dpr = Math.min(window.devicePixelRatio || 1, 1.35);
     const width = Math.max(1, Math.round(canvas.clientWidth * dpr));
     const height = Math.max(1, Math.round(canvas.clientHeight * dpr));
 
-    if (canvas.width !== width || canvas.height !== height) {
-      canvas.width = width;
-      canvas.height = height;
-      gl.viewport(0, 0, width, height);
-    }
+    if (initialized && canvas.width === width && canvas.height === height) return;
+    if (canvas.width !== width) canvas.width = width;
+    if (canvas.height !== height) canvas.height = height;
+    gl.viewport(0, 0, width, height);
     gl.uniform2f(uResolution, width, height);
+    gl.drawArrays(gl.TRIANGLES, 0, 6);
+    initialized = true;
   };
 
   let animationFrame = 0;
@@ -247,10 +251,6 @@ export function mountSilkBackground(canvas: HTMLCanvasElement, {
     else stop();
   };
 
-  const redraw = () => {
-    resize();
-    gl.drawArrays(gl.TRIANGLES, 0, 6);
-  };
   const resizeObserver = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(redraw);
   resizeObserver?.observe(canvas);
   window.addEventListener('resize', redraw);

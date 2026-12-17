@@ -35,7 +35,7 @@ test('published articles preserve the original palette before and after hydratio
           await expect(hint).toHaveAttribute('href', new URL(coverUrl).pathname);
           await expect(hint).toHaveAttribute('fetchpriority', 'low');
           const theme = target.locator('.article-dynamic-theme');
-          if (target === page) await expect(target.locator('.article-content .narration-word').first()).toHaveAttribute('data-article-word-index', '0');
+          if (target === page) await expect(target.locator('.article-content .article-word').first()).toHaveAttribute('data-article-word-index', '0');
           await expect(theme).toHaveCSS('--md-sys-color-primary-container', primary);
           await expect(theme).toHaveCSS('--md-sys-color-secondary-container', secondary);
           await expect(target.locator('.navbar-toggle')).toHaveCSS('--md-sys-color-secondary-container', primary);

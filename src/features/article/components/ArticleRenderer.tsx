@@ -13,14 +13,11 @@ import {
   type PointerEvent as ReactPointerEvent,
 } from 'react';
 
-import type { ArticleNarrationState } from '../../../types/narration';
 import { ArticleMarkdownBlock } from './ArticleMarkdownBlock';
 import DeferredArticleBlock from './DeferredArticleBlock';
-import { countNarrationWords } from '../lib/narration';
 import {
   createArticleChunks,
   getArticleWidthClass,
-  getChunkIndexForWord,
   getInitialRenderCount,
   getResponsiveChunkHeight,
   scheduleArticleIdleRender,
@@ -29,8 +26,6 @@ import {
 } from '../lib/article-virtualization';
 import {
   applyBookmarkStyles,
-  applyNarrationIncrementally,
-  applyNarrationStyles,
   getArticleWord,
   getArticleWordFromEventTarget,
   getArticleWordFromPoint,
@@ -41,14 +36,13 @@ import {
 } from '../lib/article-word-dom';
 
 interface ArticleRendererProps {
-  bookmark?: {
+  bookmark: {
     activeWordIndex: number | null;
     onToggle: (wordIndex: number) => void;
     scrollRequest: number;
   };
   content: string;
   lang: 'en' | 'ar';
-  narration?: ArticleNarrationState;
 }
 
 const ARTICLE_TOUCH_TRIPLE_TAP_DELAY = 520;
@@ -61,7 +55,7 @@ type ArticleTapState = {
   wordIndex: number | null;
 };
 
-function ArticleRenderer({ bookmark, content, lang, narration }: ArticleRendererProps) {
+function ArticleRenderer({ bookmark, content, lang }: ArticleRendererProps) {
   const chunks = useMemo(() => createArticleChunks(content), [content]);
   const rootRef = useRef<HTMLDivElement>(null);
   const bookmarkInstructionsId = useId();
@@ -78,29 +72,12 @@ function ArticleRenderer({ bookmark, content, lang, narration }: ArticleRenderer
   const idleRenderCount = idleRenderState.key === articleRenderKey
     ? Math.max(idleRenderState.count, initialRenderCount)
     : initialRenderCount;
-  const wordRenderingEnabled = Boolean(narration?.enabled || bookmark);
-  const { wordCounts, wordOffsets } = useMemo(() => {
-    let offset = 0;
-    const wordCounts: number[] = [];
-    const wordOffsets: number[] = [];
-    for (const { content } of chunks) {
-      const count = countNarrationWords(content);
-      wordCounts.push(count);
-      wordOffsets.push(offset);
-      offset += count;
-    }
-    return { wordCounts, wordOffsets };
-  }, [chunks]);
-  const bookmarkedWordIndex = bookmark?.activeWordIndex ?? null;
-  const scrollTargetChunkIndex = bookmark?.scrollRequest
-    ? getChunkIndexForWord(bookmarkedWordIndex, wordOffsets, wordCounts)
-    : -1;
-  const renderedVirtualCount = scrollTargetChunkIndex >= 0
-    ? Math.max(idleRenderCount, bookmark?.scrollRequest ? chunks.length : scrollTargetChunkIndex + 1)
+  const bookmarkedWordIndex = bookmark.activeWordIndex;
+  // A jump needs the complete DOM order, including words in deferred Markdown blocks.
+  const renderedVirtualCount = bookmark.scrollRequest && bookmarkedWordIndex !== null
+    ? chunks.length
     : idleRenderCount;
   const shouldVirtualize = chunks.length > 1;
-  const previousActiveWordRef = useRef<number | null>(null);
-  const activeWordRef = useRef<number | null>(null);
   const bookmarkEntryTimersRef = useRef<number[]>([]);
   const bookmarkCleanupTimersRef = useRef<number[]>([]);
   const bookmarkMarkerRemovalTimerRef = useRef<number | null>(null);
@@ -143,8 +120,6 @@ function ArticleRenderer({ bookmark, content, lang, narration }: ArticleRenderer
   }, [content]);
 
   useEffect(() => {
-    previousActiveWordRef.current = null;
-    activeWordRef.current = null;
     pendingBookmarkEntryWordRef.current = null;
     touchTapStateRef.current = {
       count: 0,
@@ -219,10 +194,6 @@ function ArticleRenderer({ bookmark, content, lang, narration }: ArticleRenderer
   }, [clearBookmarkMarkerRemoval]);
 
   const toggleBookmarkedWord = useCallback((word: HTMLElement) => {
-    if (!bookmark) {
-      return false;
-    }
-
     const wordIndex = getArticleWordIndex(word);
     if (wordIndex === null) {
       return false;
@@ -245,7 +216,7 @@ function ArticleRenderer({ bookmark, content, lang, narration }: ArticleRenderer
   }, []);
 
   const handleArticlePointerUp = useCallback((event: ReactPointerEvent<HTMLDivElement>) => {
-    if (!bookmark || event.pointerType === 'mouse') {
+    if (event.pointerType === 'mouse') {
       return;
     }
 
@@ -297,14 +268,14 @@ function ArticleRenderer({ bookmark, content, lang, narration }: ArticleRenderer
       suppressClickUntilRef.current = Date.now() + ARTICLE_TOUCH_CLICK_SUPPRESSION;
       toggleBookmarkedWord(word);
     }
-  }, [bookmark, toggleBookmarkedWord]);
+  }, [toggleBookmarkedWord]);
 
   const handleArticleClick = useCallback((event: ReactMouseEvent<HTMLDivElement>) => {
     if (Date.now() < suppressClickUntilRef.current) {
       return;
     }
 
-    if (event.detail !== 3 || !bookmark) {
+    if (event.detail !== 3) {
       return;
     }
 
@@ -326,11 +297,11 @@ function ArticleRenderer({ bookmark, content, lang, narration }: ArticleRenderer
     }
 
     event.preventDefault();
-  }, [bookmark, toggleBookmarkedWord]);
+  }, [toggleBookmarkedWord]);
 
   const handleBookmarkKeys = useCallback((event: ReactKeyboardEvent<HTMLDivElement>) => {
     const root = rootRef.current;
-    if (!root || !bookmark || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    if (!root || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
 
     const currentWord = getArticleWordFromEventTarget(root, event.target);
     if (!currentWord && event.target !== root) return;
@@ -345,7 +316,7 @@ function ArticleRenderer({ bookmark, content, lang, narration }: ArticleRenderer
     normalizeArticleWordIndexes(root);
     const currentIndex = currentWord ? getArticleWordIndex(currentWord) : null;
     const nextWord = currentIndex === null
-      ? root.querySelector<HTMLElement>('.narration-word')
+      ? root.querySelector<HTMLElement>('.article-word')
       : getArticleWord(root, currentIndex + (forward ? 1 : -1));
     if (!nextWord) return;
 
@@ -353,19 +324,15 @@ function ArticleRenderer({ bookmark, content, lang, narration }: ArticleRenderer
     nextWord.tabIndex = -1;
     nextWord.focus();
     event.preventDefault();
-  }, [bookmark, lang, toggleBookmarkedWord]);
+  }, [lang, toggleBookmarkedWord]);
 
   useEffect(() => {
-    if (!wordRenderingEnabled || !bookmark) {
-      return undefined;
-    }
-
     const root = rootRef.current;
     if (!root) {
       return undefined;
     }
 
-    applyBookmarkStyles(
+    const refreshBookmarks = () => applyBookmarkStyles(
       root,
       bookmarkedWordIndex,
       scheduleBookmarkEntryCompletion,
@@ -373,37 +340,24 @@ function ArticleRenderer({ bookmark, content, lang, narration }: ArticleRenderer
       shouldAnimateBookmarkEntry,
     );
 
+    refreshBookmarks();
+    if (typeof MutationObserver === 'undefined') return;
     const observer = new MutationObserver((mutations) => {
-      if (mutations.some((mutation) => mutation.addedNodes.length > 0)) {
-        applyBookmarkStyles(
-          root,
-          bookmarkedWordIndex,
-          scheduleBookmarkEntryCompletion,
-          scheduleBookmarkCleanup,
-          shouldAnimateBookmarkEntry,
-        );
-      }
+      if (mutations.some((mutation) => mutation.addedNodes.length > 0)) refreshBookmarks();
     });
 
     observer.observe(root, { childList: true, subtree: true });
 
     return () => observer.disconnect();
   }, [
-    bookmark,
     bookmarkedWordIndex,
+    content,
     scheduleBookmarkCleanup,
     scheduleBookmarkEntryCompletion,
     shouldAnimateBookmarkEntry,
-    wordRenderingEnabled,
   ]);
 
   useLayoutEffect(() => {
-    if (!wordRenderingEnabled || !bookmark) {
-      const removalFrame = window.requestAnimationFrame(scheduleBookmarkMarkerRemoval);
-
-      return () => window.cancelAnimationFrame(removalFrame);
-    }
-
     if (bookmarkedWordIndex === null) {
       const removalFrame = window.requestAnimationFrame(scheduleBookmarkMarkerRemoval);
 
@@ -472,12 +426,14 @@ function ArticleRenderer({ bookmark, content, lang, narration }: ArticleRenderer
 
     requestBookmarkMarkerUpdate();
 
-    observer = new MutationObserver((mutations) => {
-      if (mutations.some((mutation) => mutation.addedNodes.length > 0 || mutation.removedNodes.length > 0)) {
-        requestBookmarkMarkerUpdate();
-      }
-    });
-    observer.observe(root, { childList: true, subtree: true });
+    if (typeof MutationObserver !== 'undefined') {
+      observer = new MutationObserver((mutations) => {
+        if (mutations.some((mutation) => mutation.addedNodes.length > 0 || mutation.removedNodes.length > 0)) {
+          requestBookmarkMarkerUpdate();
+        }
+      });
+      observer.observe(root, { childList: true, subtree: true });
+    }
 
     if (typeof ResizeObserver !== 'undefined') {
       resizeObserver = new ResizeObserver(requestBookmarkMarkerUpdate);
@@ -503,16 +459,14 @@ function ArticleRenderer({ bookmark, content, lang, narration }: ArticleRenderer
       window.removeEventListener('resize', requestBookmarkMarkerUpdate);
     };
   }, [
-    bookmark,
     bookmarkedWordIndex,
     clearBookmarkMarkerRemoval,
     renderedVirtualCount,
     scheduleBookmarkMarkerRemoval,
-    wordRenderingEnabled,
   ]);
 
   useLayoutEffect(() => {
-    if (!bookmark?.scrollRequest || bookmarkedWordIndex === null) {
+    if (!bookmark.scrollRequest || bookmarkedWordIndex === null) {
       return undefined;
     }
 
@@ -549,7 +503,7 @@ function ArticleRenderer({ bookmark, content, lang, narration }: ArticleRenderer
       return true;
     };
     const frame = window.requestAnimationFrame(() => {
-      if (scrollToBookmark()) {
+      if (scrollToBookmark() || typeof MutationObserver === 'undefined') {
         return;
       }
 
@@ -576,7 +530,7 @@ function ArticleRenderer({ bookmark, content, lang, narration }: ArticleRenderer
         window.clearTimeout(observerTimer);
       }
     };
-  }, [bookmark?.scrollRequest, bookmarkedWordIndex, renderedVirtualCount]);
+  }, [bookmark.scrollRequest, bookmarkedWordIndex, renderedVirtualCount]);
 
   useEffect(() => {
     if (!shouldVirtualize || idleRenderCount >= chunks.length) {
@@ -616,38 +570,6 @@ function ArticleRenderer({ bookmark, content, lang, narration }: ArticleRenderer
     };
   }, [articleRenderKey, chunks.length, idleRenderCount, initialRenderCount, shouldVirtualize]);
 
-  useEffect(() => {
-    if (!narration?.enabled) return;
-
-    const root = rootRef.current;
-    if (!root) return;
-
-    const activeIndex = narration.activeWordIndex;
-    applyNarrationIncrementally(root, previousActiveWordRef.current, activeIndex);
-    previousActiveWordRef.current = activeIndex;
-    activeWordRef.current = activeIndex;
-  }, [narration?.activeWordIndex, narration?.enabled]);
-
-  useEffect(() => {
-    if (!narration?.enabled) return;
-
-    const root = rootRef.current;
-    if (!root) return;
-
-    applyNarrationStyles(root, activeWordRef.current);
-
-    const observer = new MutationObserver((mutations) => {
-      if (mutations.some((mutation) => mutation.addedNodes.length > 0)) {
-        applyNarrationStyles(root, activeWordRef.current);
-      }
-    });
-
-    observer.observe(root, { childList: true, subtree: true });
-
-    return () => observer.disconnect();
-  }, [narration?.enabled]);
-
-
   const bookmarkMarkerNode = bookmarkMarker ? (
     <span
       aria-hidden="true"
@@ -661,7 +583,7 @@ function ArticleRenderer({ bookmark, content, lang, narration }: ArticleRenderer
     </span>
   ) : null;
 
-  const bookmarkInstructions = bookmark && (
+  const bookmarkInstructions = (
     <span id={bookmarkInstructionsId} className="sr-only">
       {lang === 'ar'
         ? 'استخدم السهمين للتنقل بين الكلمات، واضغط Enter أو مفتاح المسافة لوضع إشارة مرجعية أو إزالتها.'
@@ -670,13 +592,13 @@ function ArticleRenderer({ bookmark, content, lang, narration }: ArticleRenderer
   );
 
   const readerProps = {
-    'aria-describedby': bookmark ? bookmarkInstructionsId : undefined,
+    'aria-describedby': bookmarkInstructionsId,
     className: 'virtual-article',
     onClick: handleArticleClick,
     onKeyDown: handleBookmarkKeys,
     onPointerUp: handleArticlePointerUp,
     ref: rootRef,
-    tabIndex: bookmark ? 0 : undefined,
+    tabIndex: 0,
   };
 
   if (shouldVirtualize) {
@@ -693,9 +615,6 @@ function ArticleRenderer({ bookmark, content, lang, narration }: ArticleRenderer
                 <ArticleMarkdownBlock
                   content={chunk.content}
                   hasMath={chunk.hasMath}
-                  narration={narration}
-                  wordRenderingEnabled={wordRenderingEnabled}
-                  wordOffset={wordOffsets[index]}
                 />
               </div>
             );
@@ -710,9 +629,6 @@ function ArticleRenderer({ bookmark, content, lang, narration }: ArticleRenderer
               <ArticleMarkdownBlock
                 content={chunk.content}
                 hasMath={chunk.hasMath}
-                narration={narration}
-                wordRenderingEnabled={wordRenderingEnabled}
-                wordOffset={wordOffsets[index]}
               />
             </DeferredArticleBlock>
           );
@@ -728,15 +644,9 @@ function ArticleRenderer({ bookmark, content, lang, narration }: ArticleRenderer
       <ArticleMarkdownBlock
         content={content}
         hasMath={chunks[0]?.hasMath ?? false}
-        narration={narration}
-        wordRenderingEnabled={wordRenderingEnabled}
-        wordOffset={0}
       />
     </div>
   );
 }
 
 export default memo(ArticleRenderer);
-
-
-

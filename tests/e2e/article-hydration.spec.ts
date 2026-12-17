@@ -24,8 +24,8 @@ for (const [slug, openingWord] of [
     });
 
     const response = await page.goto(`/post/${slug}`);
-    expect(await response?.text()).toContain(`<span class="narration-word">${openingWord}</span>`);
-    await expect(page.locator('.article-content .narration-word').first()).toHaveAttribute('data-article-word-index', '0');
+    expect(await response?.text()).toContain(`<span class="article-word">${openingWord}</span>`);
+    await expect(page.locator('.article-content .article-word').first()).toHaveAttribute('data-article-word-index', '0');
     await expect(page.locator('html')).not.toHaveAttribute('data-reader-replaced');
   });
 }
@@ -35,7 +35,7 @@ test('keyboard readers can add, restore, and remove a word bookmark', async ({ p
   await page.goto('/post/01-my-first-post');
 
   const reader = page.locator('.virtual-article');
-  const word = reader.locator('.narration-word').first();
+  const word = reader.locator('.article-word').first();
   await expect(word).toHaveAttribute('data-article-word-index', '0');
   await reader.focus();
   await page.keyboard.press('ArrowRight');

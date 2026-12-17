@@ -1,19 +1,40 @@
 import { expect, test } from '@playwright/test';
 import { mockThirdParties } from '../helpers/browser-fixtures';
 
+test('a saved word in the last virtual block survives a reload and an early jump', async ({ page }) => {
+  await mockThirdParties(page);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/post/02-steganography');
+  const reader = page.locator('.virtual-article');
+  const ending = reader.locator('p').filter({ hasText: 'the word should come back' });
+  const word = ending.locator('.article-word').last();
+  await expect(word).toHaveText('back');
+  await expect(reader.locator('.article-block-skeleton')).toHaveCount(0);
+  await expect(reader.locator('.katex').first()).toBeVisible();
+  await word.click({ clickCount: 3 });
+  await expect(word).toHaveAttribute('data-bookmark-state', /entering|active/);
+  const index = await word.getAttribute('data-article-word-index');
+  await page.goto('/post/02-steganography', { waitUntil: 'domcontentloaded' });
+  await page.getByRole('button', { name: 'Article actions' }).click();
+  await page.locator('.article-share-menu-item.is-bookmark').click();
+  await expect(word).toHaveAttribute('data-bookmark-state', 'active');
+  await expect(word).toHaveAttribute('data-article-word-index', index!);
+  await expect(word).toBeInViewport();
+});
+
 test('bookmark navigation reuses word positions until article content changes', async ({ page }) => {
   await mockThirdParties(page);
   await page.goto('/post/02-steganography');
   const reader = page.locator('.virtual-article');
-  const words = reader.locator('.narration-word');
+  const words = reader.locator('.article-word');
   await expect(words.first()).toHaveAttribute('data-article-word-index', '0');
 
-  // Count full-reader scans independently from per-block narration setup.
+  // Count full-reader scans independently from per-block bookmark indexing.
   await reader.evaluate((element) => {
     const queryAll = element.querySelectorAll.bind(element);
     element.dataset.wordScans = '0';
     element.querySelectorAll = ((selector: string) => {
-      if (selector === '.narration-word') {
+      if (selector === '.article-word') {
         element.dataset.wordScans = String(Number(element.dataset.wordScans) + 1);
       }
       return queryAll(selector);

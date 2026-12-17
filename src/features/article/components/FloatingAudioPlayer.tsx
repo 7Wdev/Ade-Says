@@ -2,13 +2,13 @@ import { memo } from 'react';
 import '@m3e/web/progress-indicator';
 
 import type { NarrationLang, NarrationTrackMap } from '../../../types/narration';
+import { NARRATION_LABELS } from '../lib/narration-labels';
 import { formatAudioTime } from '../lib/audio-duration';
 import { useNarrationPlayer } from '../hooks/useNarrationPlayer';
 
 type FloatingAudioPlayerProps = {
   expanded: boolean;
   lang: NarrationLang;
-  onActiveWordChange: (wordIndex: number | null) => void;
   onExpandedChange: (expanded: boolean) => void;
   onPlayingChange?: (playing: boolean) => void;
   tracks: NarrationTrackMap;
@@ -17,14 +17,12 @@ type FloatingAudioPlayerProps = {
 function FloatingAudioPlayer({
   expanded,
   lang,
-  onActiveWordChange,
   onExpandedChange,
   onPlayingChange,
   tracks,
 }: FloatingAudioPlayerProps) {
   const {
     activeSrc,
-    activeTrack,
     audioRef,
     collapsePlayer,
     currentTime,
@@ -51,12 +49,12 @@ function FloatingAudioPlayer({
   } = useNarrationPlayer({
     expanded,
     lang,
-    onActiveWordChange,
     onExpandedChange,
     onPlayingChange,
     tracks,
   });
 
+  const labels = NARRATION_LABELS[lang];
   if (!activeSrc) {
     return null;
   }
@@ -73,14 +71,14 @@ function FloatingAudioPlayer({
         onPlay={handlePlay}
         onSeeked={handleSeeked}
         onTimeUpdate={handleTimeUpdate}
-        preload={mediaSrc ? 'auto' : 'none'}
+        preload="metadata"
         ref={audioRef}
         src={mediaSrc || undefined}
       />
 
-      <div className="floating-audio-main">
+      <div className="floating-audio-main" dir={lang === 'ar' ? 'rtl' : 'ltr'}>
         <m3e-icon-button
-          aria-label={isPlaying ? 'Pause narration' : 'Play narration'}
+          aria-label={isPlaying ? labels.pause : labels.play}
           className="audio-play-button"
           onClick={togglePlayback}
           size="small"
@@ -96,12 +94,12 @@ function FloatingAudioPlayer({
         </m3e-icon-button>
 
         <div className="audio-copy">
-          <span className="audio-kicker">Listen along</span>
-          <strong>{activeTrack?.label ?? 'Narration'}</strong>
+          <span className="audio-kicker">{labels.heading}</span>
+          <strong>{labels.language}</strong>
         </div>
 
         <m3e-icon-button
-          aria-label="Collapse narration player"
+          aria-label={labels.collapse}
           className="audio-close-button"
           onClick={collapsePlayer}
           size="extra-small"
@@ -112,7 +110,7 @@ function FloatingAudioPlayer({
         </m3e-icon-button>
       </div>
 
-      <div className="audio-progress-row">
+      <div className="audio-progress-row" dir="ltr">
         <span>{formatAudioTime(currentTime)}</span>
         <div
           className={`audio-progress-control${isScrubbing ? ' is-scrubbing' : ''}`}
@@ -124,7 +122,7 @@ function FloatingAudioPlayer({
           ref={progressControlRef}
           style={progressStyle}
         >
-          <span className="sr-only">Narration position</span>
+          <span className="sr-only">{labels.position}</span>
           <m3e-linear-progress-indicator
             aria-hidden="true"
             className="audio-progress-indicator"
@@ -133,7 +131,7 @@ function FloatingAudioPlayer({
             variant="wavy"
           />
           <input
-            aria-label="Narration position"
+            aria-label={labels.position}
             max={effectiveDuration || 0}
             min="0"
             onChange={handleSeekInput}
@@ -151,11 +149,9 @@ function FloatingAudioPlayer({
         <span>{formatAudioTime(effectiveDuration)}</span>
       </div>
 
-      {error && <p className="audio-error" role="status">{error}</p>}
+      {error && <p className="audio-error" role="status">{labels.retry}</p>}
     </>
   );
 }
 
 export default memo(FloatingAudioPlayer);
-
-

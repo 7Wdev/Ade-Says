@@ -1,0 +1,29 @@
+Steganography, The Art of Hiding a Whisper Inside a Picture!
+
+I like steganography because it feels sneaky in a very gentle way.
+
+Cryptography says: "I have a message, but you cannot read it." Steganography says: "Message? What message?" It is the art of hiding the existence of the message itself. Not a locked box, exactly. More like a note folded into the wallpaper.
+
+The little color story that started this article is beautifully simple: one pixel is yellow, another pixel is green, and if we borrow only the tiny parts of the green pixel that the eye barely notices, the yellow still looks yellow. But the green leaves a trace. Quiet, but there.
+
+That is the whole mood of steganography. The secret does not shout. It just moves into the least suspicious place in the room.
+
+A Short History of Hiding in Plain Sight.
+
+The Message "Under the Surface".
+
+One of the oldest stories in history is the story of the Greek ruler Histiaeus, who was trapped and wanted to send a secret message for a military revolt. What did he do? He brought his trusted servant, shaved his head completely, and tattooed the message on his scalp! He waited a few weeks until the hair grew back and covered the tattoo, then sent him off. The messenger passed through all the guards and checkpoints like an ordinary traveler carrying no paper at all. The message was not encrypted. It was literally hidden "under the surface".
+
+Secrets Hidden in Knitting Stitches.
+
+And if we want a less ancient example, during World War Two, spies, especially women, used knitting to hide dangerous military messages and details about train movements! You would look at the sweater or shawl and think it was just a normal piece of clothing, but the type of stitch and its order formed Morse code. The secret was hiding in the middle of the room, visible to everyone, but no one suspected it.
+
+The Paper That Changes Its Mind.
+
+Then, of course, came the era of invisible inks: lemon juice, hidden ink, and chemicals. All those little activities we used to do as kids, getting excited when a blank page suddenly changed and gave away its secret when we exposed it to heat or certain kinds of light. All of these were ways of hiding information without realizing it.
+
+The Digital Age: Hiding Inside "Noise".
+
+And when we entered the age of computers, technology opened doors to new places where we could hide messages: noise.
+
+The digital images we see every day are full of extremely fine details and color gradients. To the computer, an image is just numbers, but our eyes interpret them as colors. That is why today we can hide information inside a digital image, and that is what we are going to explore today.

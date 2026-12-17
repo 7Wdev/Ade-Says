@@ -237,6 +237,7 @@ function InteractiveSandboxFrame({ code }: InteractiveSandboxProps) {
   }, [clearHeightTimers]);
 
   useEffect(() => {
+    let retriedFont = false;
     const handleMessage = (event: MessageEvent) => {
       const iframeWindow = iframeRef.current?.contentWindow;
       if (!iframeWindow || event.source !== iframeWindow) {
@@ -244,6 +245,11 @@ function InteractiveSandboxFrame({ code }: InteractiveSandboxProps) {
       }
 
       const data = event.data;
+      if (!retriedFont && data?.type === 'interactive-sandbox:request-font') {
+        retriedFont = true;
+        void sendSandboxFont(iframeWindow);
+        return;
+      }
       if (
         !data ||
         typeof data !== 'object' ||

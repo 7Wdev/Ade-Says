@@ -40,7 +40,6 @@ export type PostSummaryMeta = Omit<PostMeta, 'tags'> & {
 };
 
 export interface PostSummary {
-  readonly isListenable: boolean;
   readonly meta: PostSummaryMeta;
   readonly pageCount: number;
 }

@@ -35,6 +35,12 @@ test('portrait clips the animated silk to its silhouette and keeps the photo vis
     }));
     expect(size.width).toBeCloseTo(Math.round(size.maskWidth * size.deviceScale), 0);
     expect(size.height).toBeCloseTo(Math.round(size.maskHeight * size.deviceScale), 0);
+    const unchanged = await canvas.evaluate((element: HTMLCanvasElement) => {
+      element.dataset.webglFrame = 'idle';
+      for (let i = 0; i < 10; i++) window.dispatchEvent(new Event('resize'));
+      return element.dataset.webglFrame;
+    });
+    expect(unchanged).toBe('idle');
   }
 
   const { data, info } = await sharp(await portrait.screenshot()).removeAlpha().raw().toBuffer({

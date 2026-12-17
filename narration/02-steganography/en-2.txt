@@ -1,0 +1,43 @@
+Pixels and Hex Without the Headache.
+
+A pixel is one tiny spot of color in a digital image. More precisely, it is the smallest part of the image that the computer can point to and give a color. A photo is just a huge grid of these tiny spots. One pixel alone does not say much, but when millions of pixels sit next to each other, your eye blends them into a face, a street, a sky, or a cat doing something suspicious.
+
+From far away, your eye blends all those tiny color decisions into one smooth image. Up close, the picture turns back into little squares with numbers behind them.
+
+Most digital colors are stored as three color channels: red, green, and blue. You will often see that written as R G B. Each channel is a number that says how much of that color of light is in the pixel.
+
+Each channel usually goes from zero to two hundred fifty five. Zero means none of that color. two hundred fifty five means that channel is fully on. So one pixel is simply three channel values sitting next to each other:
+
+Hex is the same color written in a shorter format. Hex counts zero through nine, then the letter A through the letter F, so one color channel fits into two hex digits from zero zero to double F.
+
+Start with decimal R G B values: two hundred fifty five, one hundred ninety five, and eighty nine.
+
+Turn each channel into a two-digit hex pair: two hundred fifty five becomes double F, one hundred ninety five becomes C three, eighty nine becomes five nine.
+
+Then place the three pairs side by side and add the hash sign: hash, double F, C three, five nine.
+
+That is all hash, double R, double G, double B means: one pair for red, one for green, and one for blue.
+
+You do not need to calculate it in your head every time. The only important idea here is this: each color channel has a loud part and a quiet part. Steganography likes the quiet part.
+
+Here is a more playful way to see it. Move around the pixel field. The big hex code updates from the square under the lens, and the bit rows show how every color channel is really eight little on or off decisions.
+
+How To Hide A Pixel Inside A Pixel!
+
+As we said, every pixel is made of three variables: red, green, blue. And we describe each variable with a number from zero to two hundred fifty five.
+Inside the computer, that number is stored as 8 bits. A bit is simply a binary slot that stores either zero or one.
+
+That means an R G B pixel contains 3 bytes in total: one byte for red, one byte for green, and one byte for blue. And each byte is made of 8 bits. So in this trick, we are not taking four bytes from a channel, because each channel is already just one byte. What we actually take is 4 strong bits from each channel.
+
+The question here is: do all bits have the same importance?
+
+Let's touch the math for a moment, but don't worry, it is not complicated. Bits work on powers of 2 (that is, two to the power of x).
+The first bit (from the right) is worth two to the power of zero equals one, the next is two to the power of one equals two, and so on until we reach the eighth bit, which is worth two to the seventh power equals one hundred twenty eight.
+
+In the table, from left to right, the exponents run from seven down to zero. The values are one hundred twenty eight, sixty four, thirty two, sixteen, eight, four, two, and one.
+
+If we split the 8 bits into two halves:
+The Strong Half (Most Significant Bits): These are the 4 bits on the left. Their values are the big numbers (one hundred twenty eight, sixty four, thirty two and sixteen). This half is what mainly defines the identity of the color.
+The Quiet Half (Least Significant Bits): These are the 4 bits on the right. Their values are very small (eight, four, two and one). If we add them all up, they give us only fifteen out of the full two hundred fifty five! That means their effect on the color does not go beyond about six percent, so changing them creates such a tiny difference that the human eye usually cannot notice it.
+
+In other words, the quiet half (the 4 weak bits) can be treated as empty space or a "secret room" that we can use.

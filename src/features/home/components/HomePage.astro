@@ -143,7 +143,7 @@ const pinnedCards = pinnedPostSummaries.map((post, index) => {
                   <span class="pinned-badge">Pinned</span>
                   <h3>{post.meta.title}</h3>
                   {featured && <p>{post.meta.excerpt}</p>}
-                  <EditorialArticleMetadata isListenable={post.isListenable} pageCount={post.pageCount} />
+                  <EditorialArticleMetadata pageCount={post.pageCount} />
                 </div>
                 <div class="card-footer">
                   <span>{post.meta.date}</span>

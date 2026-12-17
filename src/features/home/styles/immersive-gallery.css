@@ -60,15 +60,21 @@
 }
 
 .immersive-gallery {
+  --topic-gap: 16px;
+  --shape-motion: var(--md-sys-motion-spring-slow-effects, 200ms ease);
+  container-type: size;
   display: flex;
   width: 100%;
   max-width: 1350px;
   height: 680px;
-  gap: 16px;
+  gap: var(--topic-gap);
   padding: 0 24px;
 }
 
 .gallery-panel {
+  /* The expanded panel gets six of twelve flex shares after the six gaps. */
+  --expanded-width: calc(50cqw - 3 * var(--topic-gap));
+  --artwork-size: min(var(--expanded-width), 100cqh);
   position: relative;
   flex: 1;
   border-radius: 32px;
@@ -82,12 +88,13 @@
 
 .gallery-panel-shape {
   position: absolute;
-  inset: calc(-9.375% - 1px);
-  display: block;
-  width: auto;
-  height: auto;
-  aspect-ratio: auto;
-  transition: inset var(--md-sys-motion-spring-default-spatial);
+  /* Symmetric overscan keeps the collapsed crop centered even when larger than its panel. */
+  inset: -100%;
+  margin: auto;
+  width: calc(118.75% + 2px);
+  height: calc(118.75% + 2px);
+  /* Finish sizing when the polygon morph ends, even if flex is still moving. */
+  transition: width var(--shape-motion), height var(--shape-motion);
 }
 
 .gallery-panel-mask {
@@ -96,7 +103,7 @@
   overflow: clip;
   width: 100%;
   height: 100%;
-  transition: clip-path var(--md-sys-motion-spring-slow-effects, 300ms cubic-bezier(0.34, 0.88, 0.34, 1));
+  transition: clip-path var(--shape-motion);
 }
 
 /* Back the moving image on the mask itself. Remove the backing color at
@@ -130,7 +137,8 @@
 }
 
 .gallery-panel[data-expanded] .gallery-panel-shape {
-  inset: -1px;
+  width: var(--artwork-size);
+  height: var(--artwork-size);
 }
 
 .gallery-img {
@@ -199,9 +207,10 @@
 
 .gallery-panel-title-wrapper {
   position: absolute;
-  bottom: 40px;
+  bottom: calc((100% - var(--artwork-size)) / 2 + 40px);
   left: 40px;
-  right: 40px;
+  /* Lay out the title once at its final width during the flex animation. */
+  width: calc(var(--expanded-width) - 80px);
   display: flex;
   align-items: baseline;
   gap: 16px;
@@ -227,14 +236,15 @@
 
 .gallery-panel-title {
   font-family: var(--md-sys-typescale-display-font);
-  font-size: 64px;
+  font-size: min(64px, calc(7.5cqw - 26px));
   font-weight: 900;
   font-style: italic;
   color: var(--panel-color);
   letter-spacing: -2px;
   text-shadow: 0 8px 24px rgba(0, 0, 0, 0.6);
   line-height: 1.05;
-  word-wrap: break-word;
+  min-width: 0;
+  overflow-wrap: anywhere;
   transition: color var(--md-sys-motion-spring-default-effects);
 }
 
@@ -243,7 +253,7 @@
     height: 450px;
   }
   .gallery-panel-title {
-    font-size: 48px;
+    font-size: min(48px, calc(7.5cqw - 26px));
   }
 }
 
@@ -252,6 +262,20 @@
     flex-direction: column;
     height: 800px;
   }
+
+  .gallery-panel {
+    --expanded-width: 100cqw;
+    --artwork-size: min(100cqw, 50cqh - 3 * var(--topic-gap));
+  }
+
+  /* Limit WebKit's relayout during a flex resize. Chromium rasterizes the
+     clipped images differently when the panel becomes a containing block. */
+  @supports (-webkit-hyphens: auto) {
+    .gallery-panel {
+      contain: strict;
+    }
+  }
+
   .gallery-panel-title-vertical {
     bottom: 50%;
     left: 32px;
@@ -265,8 +289,8 @@
   }
   .gallery-panel-title-wrapper {
     bottom: 50%;
-    left: 32px;
-    right: 32px;
+    left: calc((100% - var(--artwork-size)) / 2 + 32px);
+    width: calc(var(--artwork-size) - 64px);
     transform: translateY(50%) translateX(-30px);
     align-items: flex-start;
   }
@@ -274,7 +298,7 @@
     transform: translateY(50%) translateX(0);
   }
   .gallery-panel-title {
-    font-size: 36px;
+    font-size: min(36px, calc(15cqw - 16px));
   }
   .gallery-panel-number {
     font-size: 18px;
