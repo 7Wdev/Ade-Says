@@ -1,9 +1,7 @@
 import {
   memo,
-  useCallback,
   useEffect,
   useMemo,
-  useRef,
   useState,
   type CSSProperties,
 } from 'react';
@@ -18,6 +16,7 @@ import {
   type VirtualMasonryItem,
 } from '../lib/gallery-layout';
 import { observeGalleryThumbnail } from '../lib/gallery-thumbnail-loading';
+import { usePhotoLoad } from '../hooks/usePhotoLoad';
 import {
   useColumnMotionFreeze,
   useElementMetrics,
@@ -28,6 +27,7 @@ import {
 
 const VIRTUAL_OVERSCAN_MIN = 1600;
 const VIRTUAL_OVERSCAN_VIEWPORT_MULTIPLIER = 1.35;
+const SCROLL_THRESHOLD = VIRTUAL_OVERSCAN_MIN / 4;
 
 type GalleryTileStyle = CSSProperties & Record<`--${string}`, string | number>;
 type GalleryColumnStyle = CSSProperties & Record<`--${string}`, string | number>;
@@ -48,28 +48,32 @@ const GallerySkeleton = memo(function GallerySkeleton() {
 });
 
 interface PhotoTileProps {
+  readonly visible: boolean;
   readonly item: MasonryItem;
   readonly onOpenPhoto: OpenPhoto;
   readonly top: number;
 }
 
 const PhotoTile = memo(function PhotoTile({
+  visible,
   item,
   onOpenPhoto,
   top,
 }: PhotoTileProps) {
-  const [loaded, setLoaded] = useState(false);
-  const [requestPriority, setRequestPriority] = useState<'high' | 'low' | null>(null);
+  const [requestPriority, setRequestPriority] = useState<'high' | 'low' | null>(visible ? 'high' : null);
   // Tiles mount after the client measures the frame. Older browsers use native lazy loading.
   const nativeLoading = typeof IntersectionObserver === 'undefined';
-  const imageRef = useRef<HTMLImageElement>(null);
-  const handleTileLoaded = useCallback(() => setLoaded(true), []);
+  const requested = nativeLoading || requestPriority !== null;
+  const { attempt, status, imageRef, onLoad, onError } = usePhotoLoad(requested, true);
   useEffect(() => {
     const image = imageRef.current;
-    if (!image || nativeLoading) return;
+    if (!image || requested) return;
 
     return observeGalleryThumbnail(image, (visible) => setRequestPriority(visible ? 'high' : 'low'));
-  }, [nativeLoading]);
+  }, [imageRef, requested]);
+
+  // A transformed column can enter the viewport without an observer notification.
+  if (visible && requestPriority !== 'high') setRequestPriority('high');
   const style = useMemo<GalleryTileStyle>(() => ({
     top,
     left: 0,
@@ -86,19 +90,20 @@ const PhotoTile = memo(function PhotoTile({
       style={style}
       type="button"
     >
-      <span className={`gallery-photo-motion${loaded ? ' is-loaded' : ''}`}>
+      <span className={`gallery-photo-motion is-${status}`}>
         <span className="gallery-photo-skeleton" aria-hidden="true" />
         <img
+          key={attempt}
+          ref={imageRef}
+          onLoad={onLoad}
+          onError={onError}
           alt={item.photo.alt}
           className="gallery-photo-image"
           decoding="async"
           fetchPriority={requestPriority ?? undefined}
           height={item.photo.thumbHeight}
           loading={nativeLoading ? 'lazy' : 'eager'}
-          onError={handleTileLoaded}
-          onLoad={handleTileLoaded}
-          ref={imageRef}
-          src={nativeLoading || requestPriority ? item.photo.thumbSrc : undefined}
+          src={requested ? item.photo.thumbSrc : undefined}
           width={item.photo.thumbWidth}
         />
       </span>
@@ -107,6 +112,8 @@ const PhotoTile = memo(function PhotoTile({
 });
 
 interface PhotoColumnProps {
+  readonly viewportTop: number;
+  readonly viewportBottom: number;
   readonly column: MasonryColumn;
   readonly durationMs: number;
   readonly motionTime: number;
@@ -115,6 +122,8 @@ interface PhotoColumnProps {
 }
 
 const PhotoColumn = memo(function PhotoColumn({
+  viewportTop,
+  viewportBottom,
   column,
   durationMs,
   motionTime,
@@ -139,6 +148,8 @@ const PhotoColumn = memo(function PhotoColumn({
       <div className={`gallery-column-track gallery-motion-${column.direction}`} style={trackStyle}>
         {virtualItems.map((virtualItem) => (
           <PhotoTile
+            visible={virtualItem.projectedTop < viewportBottom
+              && virtualItem.projectedTop + virtualItem.item.height > viewportTop}
             item={virtualItem.item}
             key={`${virtualItem.key}-${Math.round(column.height)}-${Math.round(column.width)}`}
             onOpenPhoto={onOpenPhoto}
@@ -158,7 +169,7 @@ interface PhotoMasonryProps {
 /** Renders the continuously moving, viewport-virtualized photo grid. */
 function PhotoMasonry({ photos, onOpenPhoto }: PhotoMasonryProps) {
   const [containerRef, containerMetrics] = useElementMetrics<HTMLDivElement>();
-  const { scrollY, viewportHeight } = useWindowMetrics(VIRTUAL_OVERSCAN_MIN / 4);
+  const { scrollY, viewportHeight } = useWindowMetrics(SCROLL_THRESHOLD);
   const scrollMotionFrozen = useColumnMotionFreeze();
   const reducedMotion = useReducedMotionPreference();
   const motionTime = useMotionTimeline(scrollMotionFrozen || reducedMotion);
@@ -170,8 +181,10 @@ function PhotoMasonry({ photos, onOpenPhoto }: PhotoMasonryProps) {
     VIRTUAL_OVERSCAN_MIN,
     viewportHeight * VIRTUAL_OVERSCAN_VIEWPORT_MULTIPLIER,
   );
-  const visibleTop = scrollY - containerMetrics.pageTop - virtualOverscan;
-  const visibleBottom = scrollY + viewportHeight - containerMetrics.pageTop + virtualOverscan;
+  const viewportTop = scrollY - containerMetrics.pageTop;
+  const viewportBottom = viewportTop + viewportHeight;
+  const visibleTop = viewportTop - virtualOverscan;
+  const visibleBottom = viewportBottom + virtualOverscan;
   const visibleColumns = useMemo(() => (
     layout.columns.map((column) => {
       const durationMs = getColumnDurationMs(column.height);
@@ -200,6 +213,8 @@ function PhotoMasonry({ photos, onOpenPhoto }: PhotoMasonryProps) {
         >
           {visibleColumns.map(({ column, durationMs, virtualItems }) => (
             <PhotoColumn
+              viewportTop={viewportTop - SCROLL_THRESHOLD}
+              viewportBottom={viewportBottom + SCROLL_THRESHOLD}
               column={column}
               durationMs={durationMs}
               key={`${column.index}-${Math.round(column.height)}-${Math.round(column.width)}`}

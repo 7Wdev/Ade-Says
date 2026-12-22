@@ -38,8 +38,6 @@ import {
   writeArticleBookmarks,
   type ArticleBookmarkStore,
 } from '../lib/article-bookmarks';
-import { extractArticleTocHeadings } from '../lib/article-toc';
-import { parseBilingualContent } from '../lib/bilingual-content';
 import { copyTextToClipboard } from '../lib/clipboard';
 import { ARTICLE_LANGUAGE_LABELS } from '../model/article-languages';
 import '../styles/article.css';
@@ -121,12 +119,7 @@ function ArticlePage({ post }: ArticlePageProps) {
     : 0;
   const activePage = post?.pages[selectedPageIndex];
 
-  const { ar: arContent, en: enContent } = useMemo(
-    () => parseBilingualContent(activePage?.content ?? ''),
-    [activePage],
-  );
-
-  const activeContent = lang === 'en' ? enContent : (arContent || enContent);
+  const activeContent = activePage?.[lang] ?? activePage?.en;
   const narrationTracks = useMemo<NarrationTrackMap>(() => ({
     en: post?.meta.audioEn
       ? {
@@ -143,7 +136,7 @@ function ArticlePage({ post }: ArticlePageProps) {
   }), [post]);
 
   const activeNarrationTrack = narrationTracks[lang];
-  const narrationKey = `${post?.meta.id ?? 'missing'}:${activePage?.id ?? 'page'}:${lang}:${activeContent.length}`;
+  const narrationKey = `${post?.meta.id ?? 'missing'}:${activePage?.id ?? 'page'}:${lang}:${activeContent?.length ?? 0}`;
   const {
     close: closeToc,
     finishDrag: finishTocDrag,
@@ -155,10 +148,7 @@ function ArticlePage({ post }: ArticlePageProps) {
     isReady: isTocReady,
     tocRef,
   } = useArticleTocController({ lang, bookmarkKey: narrationKey });
-  const tocSourceHeadings = useMemo(
-    () => extractArticleTocHeadings(activeContent),
-    [activeContent],
-  );
+  const tocSourceHeadings = activeContent?.headings ?? [];
   const bookmarkKey = narrationKey;
   const activeBookmarkWord = bookmarks[bookmarkKey]?.wordIndex ?? null;
   const articleBookmark = useMemo(() => ({
@@ -245,6 +235,12 @@ function ArticlePage({ post }: ArticlePageProps) {
   }, [handleLanguageChange]);
 
   const showArabic = useCallback(() => {
+    // Start the Arabic subset while React prepares the translated blocks.
+    // A failed font transfer must never block switching to the fallback face.
+    const family = getComputedStyle(document.documentElement).getPropertyValue('--font-arabic');
+    if (family && document.fonts?.load) {
+      void document.fonts.load(`400 18px ${family}`, ARTICLE_LANGUAGE_LABELS.ar).catch(() => undefined);
+    }
     handleLanguageChange('ar');
   }, [handleLanguageChange]);
 
@@ -453,7 +449,7 @@ function ArticlePage({ post }: ArticlePageProps) {
       )
   ), [lang, post]);
 
-  if (!post) {
+  if (!post || !activeContent) {
     return (
       <div className="not-found">
         <ClientSeoMetadata meta={seoMeta} />
@@ -722,7 +718,7 @@ function ArticlePage({ post }: ArticlePageProps) {
           <div className="article-content" dir={lang === 'ar' ? 'rtl' : 'ltr'} id="article-page-content">
             <ArticleRenderer
               bookmark={articleBookmark}
-              content={activeContent}
+              chunks={activeContent.blocks}
               lang={lang}
             />
           </div>

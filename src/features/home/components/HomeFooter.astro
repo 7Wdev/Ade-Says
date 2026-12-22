@@ -40,7 +40,7 @@ const FOOTER_SHAPES = [
 ] as const;
 ---
 
-<footer class="home-footer">
+<footer class="home-footer" data-pixel-cover>
   <div class="home-footer-inner">
     <div class="footer-top">
       <div class="footer-brand">
@@ -77,11 +77,3 @@ const FOOTER_SHAPES = [
     </div>
   </div>
 </footer>
-
-<script>
-  import '@m3e/web/divider';
-  import { connectVisibleHomeEffect } from '../lib/visible-home-effect';
-
-  const footer = document.querySelector('.home-footer');
-  if (footer) connectVisibleHomeEffect(footer, () => import('@m3e/web/shape'), () => undefined);
-</script>

@@ -1,5 +1,6 @@
 ---
 import ArticleCover from '../../features/article/components/ArticleCover.astro';
+import mathStyles from 'katex/dist/katex.min.css?url';
 import ArticlePage from '../../features/article/components/ArticlePage';
 import SiteLayout from '../../layouts/SiteLayout.astro';
 import { buildPostSeo } from '../../lib/seo/seo-metadata';
@@ -22,9 +23,11 @@ interface Props {
 const { post } = Astro.props;
 const metadata = buildPostSeo(post, 'en');
 const reader = await buildPostReader(post);
+const hasMath = reader.pages.some(page => page.en.hasMath || page.ar?.hasMath);
 ---
 
 <SiteLayout articleId={post.meta.id} metadata={metadata} section="blog">
+  {hasMath && <link rel="stylesheet" href={mathStyles} slot="preload" />}
   {post.meta.thumbnail && (
     <link as="image" fetchpriority="low" href={post.meta.thumbnail} rel="preload" slot="preload" />
   )}

@@ -3,20 +3,16 @@ import {
   useCallback,
   useEffect,
   useLayoutEffect,
-  useMemo,
   useRef,
   useState,
-  type CSSProperties,
   type MouseEvent as ReactMouseEvent,
-  type SyntheticEvent,
 } from 'react';
 import { createPortal } from 'react-dom';
 import { usePortalTarget } from '../../../lib/client/usePortalTarget';
 import type { PhotoAsset } from '../../../types/photography';
+import { PhotoLightboxStage } from './PhotoLightboxStage';
 
 const LIGHTBOX_EXIT_MS = 280;
-
-type LightboxStageStyle = CSSProperties & Record<`--${string}`, string | number>;
 
 interface PhotoLightboxProps {
   readonly photo: PhotoAsset | null;
@@ -29,7 +25,6 @@ function PhotoLightbox({ photo, onClose, onRestoreFocus }: PhotoLightboxProps) {
   const portalTarget = usePortalTarget();
   const [closing, setClosing] = useState(false);
   const [displayedPhoto, setDisplayedPhoto] = useState(photo);
-  const [loadedPhotoId, setLoadedPhotoId] = useState<string | null>(null);
   const panelRef = useRef<HTMLDivElement | null>(null);
   const currentPhoto = photo ?? displayedPhoto;
   const currentPhotoId = currentPhoto?.id ?? null;
@@ -54,10 +49,6 @@ function PhotoLightbox({ photo, onClose, onRestoreFocus }: PhotoLightboxProps) {
     setClosing(true);
   }
 
-  if (currentPhoto && loadedPhotoId && loadedPhotoId !== currentPhoto.id) {
-    setLoadedPhotoId(null);
-  }
-
   useEffect(() => {
     if (!closing || photo || !displayedPhoto) {
       return undefined;
@@ -66,13 +57,10 @@ function PhotoLightbox({ photo, onClose, onRestoreFocus }: PhotoLightboxProps) {
     const timer = window.setTimeout(() => {
       setDisplayedPhoto(null);
       setClosing(false);
-      setLoadedPhotoId(null);
     }, LIGHTBOX_EXIT_MS);
 
     return () => window.clearTimeout(timer);
   }, [closing, displayedPhoto, photo]);
-
-  const loaded = currentPhoto ? loadedPhotoId === currentPhoto.id : false;
 
   useLayoutEffect(() => {
     if (!currentPhoto) {
@@ -188,34 +176,6 @@ function PhotoLightbox({ photo, onClose, onRestoreFocus }: PhotoLightboxProps) {
     }
   }, [onClose]);
 
-  const handleImageLoaded = useCallback((event: SyntheticEvent<HTMLImageElement>) => {
-    const image = event.currentTarget;
-    const loadedId = image.dataset.photoId;
-
-    if (!loadedId) {
-      return;
-    }
-
-    const revealImage = () => {
-      if (currentPhotoId === loadedId) {
-        window.requestAnimationFrame(() => setLoadedPhotoId(loadedId));
-      }
-    };
-
-    if (typeof image.decode === 'function') {
-      void image.decode().then(revealImage, revealImage);
-      return;
-    }
-
-    revealImage();
-  }, [currentPhotoId]);
-
-  const stageStyle = useMemo<LightboxStageStyle | undefined>(() => (
-    currentPhoto
-      ? { '--photo-aspect': currentPhoto.width / currentPhoto.height }
-      : undefined
-  ), [currentPhoto]);
-
   if (!currentPhoto || !portalTarget) {
     return null;
   }
@@ -240,33 +200,7 @@ function PhotoLightbox({ photo, onClose, onRestoreFocus }: PhotoLightboxProps) {
           <m3e-icon filled name="close" variant="rounded" />
         </m3e-icon-button>
 
-        <figure className={`photo-lightbox-stage${loaded ? ' is-loaded' : ''}`} style={stageStyle}>
-          <img
-            alt=""
-            aria-hidden="true"
-            className="photo-lightbox-preview"
-            decoding="async"
-            height={currentPhoto.thumbHeight}
-            src={currentPhoto.thumbSrc}
-            width={currentPhoto.thumbWidth}
-          />
-          <span className={`photo-lightbox-loader${loaded ? ' is-hidden' : ''}`} aria-hidden="true">
-            <m3e-loading-indicator aria-label="Loading full resolution photo" variant="contained" />
-          </span>
-          <img
-            alt={currentPhoto.alt}
-            className={`photo-lightbox-image${loaded ? ' is-loaded' : ''}`}
-            data-photo-id={currentPhoto.id}
-            decoding="async"
-            fetchPriority="high"
-            height={currentPhoto.height}
-            loading="eager"
-            onError={handleImageLoaded}
-            onLoad={handleImageLoaded}
-            src={currentPhoto.originalSrc}
-            width={currentPhoto.width}
-          />
-        </figure>
+        <PhotoLightboxStage key={currentPhoto.id} photo={currentPhoto} />
       </div>
     </div>,
     portalTarget,

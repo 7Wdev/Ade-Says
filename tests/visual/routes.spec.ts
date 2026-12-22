@@ -52,6 +52,7 @@ test('Russian greeting uses the reviewed display face', async ({ page }) => {
 
   const greeting = page.locator('.greeting-word');
   await greeting.evaluate(async (element) => {
+    element.setAttribute('lang', 'ru');
     element.textContent = 'Привет';
     const styles = getComputedStyle(element);
     const primaryFamily = styles.fontFamily.split(',')[0]?.trim();

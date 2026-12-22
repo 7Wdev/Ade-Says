@@ -28,6 +28,7 @@ export interface MasonryLayout {
 }
 
 export interface VirtualMasonryItem {
+  readonly projectedTop: number;
   readonly item: MasonryItem;
   readonly key: string;
   readonly top: number;
@@ -137,6 +138,7 @@ export function getVirtualColumnItems(
       const item = column.items[index];
       if (item.top + signedOffset + cycleOffset > visibleBottom) break;
       virtualItems.push({
+        projectedTop: item.top + signedOffset + cycleOffset,
         item,
         key: `${item.photo.id}-${repeat}`,
         top: item.top + cycleOffset,

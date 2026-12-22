@@ -1,20 +1,6 @@
-import {
-  lazy,
-  memo,
-  Suspense,
-} from 'react';
-import ReactMarkdown from 'react-markdown';
-import rehypeRaw from 'rehype-raw';
+import { createElement, memo, type ElementType, type ReactNode } from 'react';
+import type { ReaderNode } from '../../../types/article-reader';
 import { bookmarkComponents } from './ArticleMarkdownComponents';
-import PageLoading from './PageLoading';
-
-const MathArticleRenderer = lazy(() => import('./MathArticleRenderer'));
-const rehypePlugins = [rehypeRaw];
-
-interface ArticleMarkdownBlockProps {
-  content: string;
-  hasMath: boolean;
-}
 
 export const ArticleBlockSkeleton = memo(function ArticleBlockSkeleton({
   estimatedHeight,
@@ -35,22 +21,16 @@ export const ArticleBlockSkeleton = memo(function ArticleBlockSkeleton({
   );
 });
 
-/** Renders a plain or math-enabled Markdown chunk with bookmark targets. */
-export const ArticleMarkdownBlock = memo(function ArticleMarkdownBlock({
-  content,
-  hasMath,
-}: ArticleMarkdownBlockProps) {
-  if (hasMath) {
-    return (
-      <Suspense fallback={<PageLoading label="Loading article" />}>
-        <MathArticleRenderer content={content} />
-      </Suspense>
-    );
-  }
+/** Recreate elements only when their virtual block mounts. Single text children stay strings. */
+function renderNode(node: ReaderNode, key: number): ReactNode {
+  if (typeof node === 'string') return node;
+  const [tag, attributes, children] = node;
+  const component = Object.hasOwn(bookmarkComponents, tag)
+    ? bookmarkComponents[tag as keyof typeof bookmarkComponents] ?? tag
+    : tag;
+  return createElement(component as ElementType, { ...attributes, key }, ...children.map(renderNode));
+}
 
-  return (
-    <ReactMarkdown components={bookmarkComponents} rehypePlugins={rehypePlugins}>
-      {content}
-    </ReactMarkdown>
-  );
+export const ArticleMarkdownBlock = memo(function ArticleMarkdownBlock({ nodes }: { nodes: ReaderNode[] }) {
+  return nodes.map(renderNode);
 });

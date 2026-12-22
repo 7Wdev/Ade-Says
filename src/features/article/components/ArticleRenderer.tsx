@@ -14,12 +14,11 @@ import {
 } from 'react';
 
 import { ArticleMarkdownBlock } from './ArticleMarkdownBlock';
+import type { ReaderBlock } from '../../../types/article-reader';
 import DeferredArticleBlock from './DeferredArticleBlock';
 import {
-  createArticleChunks,
   getArticleWidthClass,
   getInitialRenderCount,
-  getResponsiveChunkHeight,
   scheduleArticleIdleRender,
   type ArticleIdleRenderState,
   type ArticleWidthClass,
@@ -41,7 +40,7 @@ interface ArticleRendererProps {
     onToggle: (wordIndex: number) => void;
     scrollRequest: number;
   };
-  content: string;
+  chunks: ReaderBlock[];
   lang: 'en' | 'ar';
 }
 
@@ -55,8 +54,7 @@ type ArticleTapState = {
   wordIndex: number | null;
 };
 
-function ArticleRenderer({ bookmark, content, lang }: ArticleRendererProps) {
-  const chunks = useMemo(() => createArticleChunks(content), [content]);
+function ArticleRenderer({ bookmark, chunks, lang }: ArticleRendererProps) {
   const rootRef = useRef<HTMLDivElement>(null);
   const bookmarkInstructionsId = useId();
   // Hydration starts from the server layout. The layout effect measures the reader before paint.
@@ -117,7 +115,7 @@ function ArticleRenderer({ bookmark, content, lang }: ArticleRendererProps) {
       resizeObserver.disconnect();
       window.removeEventListener('resize', updateWidthClass);
     };
-  }, [content]);
+  }, [chunks]);
 
   useEffect(() => {
     pendingBookmarkEntryWordRef.current = null;
@@ -127,7 +125,7 @@ function ArticleRenderer({ bookmark, content, lang }: ArticleRendererProps) {
       wordIndex: null,
     };
     suppressClickUntilRef.current = 0;
-  }, [content]);
+  }, [chunks]);
 
   useEffect(() => () => {
     for (const timer of bookmarkEntryTimersRef.current) {
@@ -351,7 +349,7 @@ function ArticleRenderer({ bookmark, content, lang }: ArticleRendererProps) {
     return () => observer.disconnect();
   }, [
     bookmarkedWordIndex,
-    content,
+    chunks,
     scheduleBookmarkCleanup,
     scheduleBookmarkEntryCompletion,
     shouldAnimateBookmarkEntry,
@@ -607,15 +605,12 @@ function ArticleRenderer({ bookmark, content, lang }: ArticleRendererProps) {
         {bookmarkInstructions}
         {bookmarkMarkerNode}
         {chunks.map((chunk, index) => {
-          const estimatedHeight = getResponsiveChunkHeight(chunk, articleWidthClass);
+          const estimatedHeight = chunk.heights[articleWidthClass];
 
           if (index < initialRenderCount || chunk.isHeadingOnly) {
             return (
               <div className="lazy-article-block" key={chunk.id}>
-                <ArticleMarkdownBlock
-                  content={chunk.content}
-                  hasMath={chunk.hasMath}
-                />
+                <ArticleMarkdownBlock nodes={chunk.nodes} />
               </div>
             );
           }
@@ -626,10 +621,7 @@ function ArticleRenderer({ bookmark, content, lang }: ArticleRendererProps) {
               key={chunk.id}
               renderNow={index < renderedVirtualCount}
             >
-              <ArticleMarkdownBlock
-                content={chunk.content}
-                hasMath={chunk.hasMath}
-              />
+              <ArticleMarkdownBlock nodes={chunk.nodes} />
             </DeferredArticleBlock>
           );
         })}
@@ -641,10 +633,7 @@ function ArticleRenderer({ bookmark, content, lang }: ArticleRendererProps) {
     <div {...readerProps}>
       {bookmarkInstructions}
       {bookmarkMarkerNode}
-      <ArticleMarkdownBlock
-        content={content}
-        hasMath={chunks[0]?.hasMath ?? false}
-      />
+      <ArticleMarkdownBlock nodes={chunks[0].nodes} />
     </div>
   );
 }

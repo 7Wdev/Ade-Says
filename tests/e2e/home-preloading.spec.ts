@@ -2,8 +2,16 @@ import { expect, test } from '@playwright/test';
 
 test('home artwork and below-the-fold modules warm without a scroll', async ({ page }) => {
   const paths = new Set<string>();
-  page.on('request', (request) => paths.add(new URL(request.url()).pathname));
+  const imageRequests: string[] = [];
+  page.on('request', (request) => {
+    const path = new URL(request.url()).pathname;
+    paths.add(path);
+    if (request.resourceType() === 'image') imageRequests.push(path);
+  });
   await page.goto('/');
+  const portrait = await page.locator('.developer-bio-photo image').first().getAttribute('href');
+  expect(imageRequests.filter(path => path === portrait)).toHaveLength(1);
+  await expect(page.locator('head link[rel="preload"][as="image"][fetchpriority="low"]')).toHaveAttribute('href', portrait!);
   await expect.poll(() => [...paths].filter((path) => /^\/uq\/[a-g]\.webp$/.test(path))).toHaveLength(7);
   const cardImages = await page.locator('.editorial-card .card-thumbnail').evaluateAll((images) => (
     images.map((image) => new URL((image as HTMLImageElement).src).pathname)

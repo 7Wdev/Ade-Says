@@ -101,10 +101,14 @@ test('shows an upgraded indicator while a full-resolution photo loads', async ({
     await expect(loader).toBeVisible();
     await expect(indicator).toBeVisible();
     await expect.poll(() => indicator.evaluate((element) => Boolean(element.shadowRoot))).toBe(true);
+    await expect(loader).toBeHidden();
+    await expect(page.locator('.photo-lightbox-preview')).toHaveCSS('filter', 'none');
+    await expect(page.locator('.photo-lightbox-preview')).toHaveCSS('opacity', '1');
   } finally {
     originalRequestGate.release();
   }
 
   await expect(loader).toHaveClass(/\bis-hidden\b/);
+  await expect(page.locator('.photo-lightbox-image')).toHaveCSS('opacity', '1');
   expect(originalRequests).toHaveLength(1);
 });

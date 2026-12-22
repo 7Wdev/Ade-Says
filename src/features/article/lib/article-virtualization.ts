@@ -342,11 +342,11 @@ export function createArticleChunks(content: string): ArticleChunk[] {
   }];
 }
 
-export function getInitialRenderCount(chunks: ArticleChunk[], widthClass: ArticleWidthClass) {
+export function getInitialRenderCount(chunks: { heights: Record<ArticleWidthClass, number> }[], widthClass: ArticleWidthClass) {
   let estimatedHeight = 0;
 
   for (let index = 0; index < chunks.length; index += 1) {
-    estimatedHeight += getResponsiveChunkHeight(chunks[index], widthClass);
+    estimatedHeight += chunks[index].heights[widthClass];
 
     if (index >= 1 && estimatedHeight >= ARTICLE_INITIAL_RENDER_HEIGHT) {
       return index + 1;

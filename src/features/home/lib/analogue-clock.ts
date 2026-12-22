@@ -9,7 +9,6 @@ import {
   type HandPair,
 } from '../model/analogue-clock-model';
 
-const SECOND_MS = 1_000;
 const MINUTE_MS = 60_000;
 const TIMER_SLOP_MS = 16;
 const HAND_SETTLE_MS = clockHandMotionDurationMs + 40;
@@ -140,7 +139,9 @@ export function connectAnalogueClock(clock: HTMLTimeElement) {
       lastOffset = offset;
     }
 
-    updateTimer = window.setTimeout(update, getAlignedTimerDelay(timestamp, SECOND_MS, TIMER_SLOP_MS));
+    // Both the hands and accessible label display minutes. Align each wakeup
+    // to wall time so a late frame never shifts the following minute.
+    updateTimer = window.setTimeout(update, getAlignedTimerDelay(timestamp, MINUTE_MS, TIMER_SLOP_MS));
   };
 
   window.requestAnimationFrame(() => update(true));

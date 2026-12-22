@@ -54,7 +54,7 @@ test('home WebGL recovers if the rendering worker fails to load', async ({ page 
   await expectSparsePixels(page);
 });
 
-test('the pixel background leaves the compositor while Topics fully covers it', async ({ page }) => {
+test('the pixel background pauses behind opaque sections and resumes on partial exposure', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 650 });
   await page.addInitScript(() => {
     const post = Worker.prototype.postMessage;
@@ -74,18 +74,38 @@ test('the pixel background leaves the compositor while Topics fully covers it', 
   const usesWorker = await canvas.getAttribute('data-pixel-renderer') === 'worker';
   if (usesWorker) await expect(page.locator('html')).toHaveAttribute('data-pixel-playing', 'true');
 
-  await page.locator('[data-pixel-cover]').evaluate((section) => {
+  const topics = page.locator('.immersive-gallery-section');
+  await topics.evaluate((section) => {
     window.scrollBy({ top: section.getBoundingClientRect().top - 24, behavior: 'instant' });
   });
   await expect(surface).toHaveCSS('visibility', 'visible');
 
-  await page.locator('[data-pixel-cover]').evaluate((section) => {
+  await topics.evaluate((section) => {
     window.scrollBy({ top: section.getBoundingClientRect().top + 10, behavior: 'instant' });
   });
   await expect(surface).toHaveCSS('visibility', 'hidden');
   if (usesWorker) await expect(page.locator('html')).toHaveAttribute('data-pixel-playing', 'false');
 
-  await page.locator('[data-pixel-cover]').evaluate((section) => {
+  await page.evaluate(() => window.scrollTo({ top: document.body.scrollHeight, behavior: 'instant' }));
+  await expect.poll(() => page.locator('.home-footer').evaluate(footer => footer.getBoundingClientRect().top)).toBeLessThan(0);
+  await expect(surface).toHaveCSS('visibility', 'hidden');
+  if (usesWorker) await expect(page.locator('html')).toHaveAttribute('data-pixel-playing', 'false');
+
+  await page.locator('.home-footer').evaluate((footer) => {
+    window.scrollBy({ top: footer.getBoundingClientRect().top - 32, behavior: 'instant' });
+  });
+  await expect(surface).toHaveCSS('visibility', 'visible');
+  if (usesWorker) await expect(page.locator('html')).toHaveAttribute('data-pixel-playing', 'true');
+
+  await page.evaluate(() => window.scrollTo({ top: document.body.scrollHeight, behavior: 'instant' }));
+  await expect(surface).toHaveCSS('visibility', 'hidden');
+  if (usesWorker) await expect(page.locator('html')).toHaveAttribute('data-pixel-playing', 'false');
+
+  await topics.evaluate((section) => {
+    window.scrollBy({ top: section.getBoundingClientRect().top + 10, behavior: 'instant' });
+  });
+  await expect(surface).toHaveCSS('visibility', 'hidden');
+  await topics.evaluate((section) => {
     (section as HTMLElement).style.setProperty('opacity', '0.5', 'important');
     window.dispatchEvent(new Event('scroll'));
   });

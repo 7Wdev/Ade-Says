@@ -1,5 +1,6 @@
 ---
 import HomePage from '../features/home/components/HomePage.astro';
+import portrait from '../assets/dev.webp';
 import SiteLayout from '../layouts/SiteLayout.astro';
 import { allPosts } from '../lib/content/post-repository';
 import { buildHomeSeo, resolvePostSeoImage } from '../lib/seo/seo-metadata';
@@ -8,5 +9,6 @@ const metadata = buildHomeSeo(resolvePostSeoImage(allPosts[0]?.meta));
 ---
 
 <SiteLayout metadata={metadata} section="home">
+  <link slot="preload" rel="preload" as="image" href={portrait.src} fetchpriority="low" />
   <HomePage />
 </SiteLayout>

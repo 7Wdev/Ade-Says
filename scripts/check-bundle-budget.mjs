@@ -185,6 +185,19 @@ function formatKilobytes(bytes) {
 const analyses = ROUTE_BUDGETS.map(analyzeRoute);
 const failures = [];
 
+// Bound the parser savings on both a prose page and a math-heavy page. Count
+// HTML separately because it now carries compiled elements for both languages.
+for (const [slug, maxHtml] of [['01-my-first-post', 20_000], ['02-steganography', 60_000]]) {
+  const reader = analyzeRoute({ htmlPath: join('post', slug, 'index.html') });
+  if (!reader.javascriptModules.some(path => path.includes('ArticlePage.'))) {
+    failures.push(`${slug} reader entry missing from the module graph.`);
+  }
+  if (reader.javascriptGzipBytes > 245_000 || reader.htmlGzipBytes > maxHtml) {
+    failures.push(`${slug} exceeds its article JavaScript or HTML budget.`);
+  }
+  process.stdout.write(`${slug} HTML ${formatKilobytes(reader.htmlGzipBytes)} | initial JS ${formatKilobytes(reader.javascriptGzipBytes)}\n`);
+}
+
 for (const analysis of analyses) {
   const legacyReduction = 1 - (
     analysis.javascriptGzipBytes / analysis.legacyInitialJavaScriptGzipBytes

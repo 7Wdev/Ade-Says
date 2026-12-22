@@ -1,6 +1,37 @@
 import { expect, test } from '@playwright/test';
 import { mockThirdParties } from '../helpers/browser-fixtures';
 
+test('delayed article photos keep the same framed dimensions through decoding', async ({ page }) => {
+  await mockThirdParties(page);
+  const { promise, resolve } = Promise.withResolvers<void>();
+  await page.route(/\/_astro\/(pixels|rgb-phone-subpixels|hidden-source|cover|carrier-lsb)\./, async route => {
+    await promise;
+    await route.continue();
+  });
+  const images = page.locator('.virtual-article img');
+  const dimensions = () => images.evaluateAll(nodes => nodes.map(node => {
+    const { width, height } = node.getBoundingClientRect();
+    return [width, height];
+  }));
+  try {
+    await page.goto('/post/02-steganography', { waitUntil: 'domcontentloaded' });
+    await expect(images).toHaveCount(5);
+    await images.evaluateAll(nodes => nodes.forEach(node => { (node as HTMLImageElement).loading = 'eager'; }));
+    await page.evaluate(() => document.fonts.ready);
+    expect(await images.evaluateAll(nodes => nodes.every(node => !(node as HTMLImageElement).naturalWidth))).toBe(true);
+    const before = await dimensions();
+    resolve();
+    await images.evaluateAll(nodes => Promise.all(nodes.map(node => (node as HTMLImageElement).decode())));
+    const after = await dimensions();
+    before.forEach(([width, height], index) => {
+      expect(Math.abs(width - after[index][0])).toBeLessThan(1);
+      expect(Math.abs(height - after[index][1])).toBeLessThan(1);
+    });
+  } finally {
+    resolve();
+  }
+});
+
 test('the mobile article header reserves its space before M3E upgrades', async ({ browser, page, baseURL }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.emulateMedia({ reducedMotion: 'reduce' });

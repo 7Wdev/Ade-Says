@@ -1,3 +1,5 @@
+import type { ReaderDocument } from './article-reader';
+
 export interface PostMeta {
   id: string;
   title: string;
@@ -33,7 +35,13 @@ export interface PostRecord {
 }
 
 /** The reader uses each page independently. The concatenated body serves full-text search. */
-export type PostReaderRecord = Pick<PostRecord, 'meta' | 'pages'>;
+export interface PostReaderRecord {
+  meta: PostMeta;
+  pages: Array<Pick<PostPage, 'id' | 'label' | 'labelAr'> & {
+    en: ReaderDocument;
+    ar?: ReaderDocument;
+  }>;
+}
 
 export type PostSummaryMeta = Omit<PostMeta, 'tags'> & {
   readonly tags?: readonly string[];

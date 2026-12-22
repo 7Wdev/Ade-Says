@@ -37,6 +37,7 @@ Playwright interaction tests cover:
 - Lazy search loading plus upgraded M3E pending, title, full-text, typo, and empty states.
 - OneSignal startup, cached returning status, token verification, dismissed and denied prompts, download retry, and unsubscribe across reloads and tabs.
 - Gallery thumbnail loading before and after a scroll, full-resolution loading feedback, lightbox scroll locking, and focus restoration after activation without focus.
+- Gallery recovery with suppressed intersection and load callbacks, a stalled decode promise, an interrupted WebP request, delayed originals, and a failed original followed by reopening. Check that loaded tiles have no active skeleton animations and the lightbox removes its indicator.
 - One canonical link and one set of structured data per gallery or article, including after switching an article's language.
 - Article TOC readiness before interaction, language switching, Giscus mapping, word bookmarks, and persisted indices.
 - Compact TOC opening by touch and keyboard, Escape focus restoration, and jumps to sections in both reading directions.
@@ -141,7 +142,7 @@ With reduced motion and a fresh browser context, Crete's first fold went from 9 
 
 Removing the duplicate Markdown from the steganography reader payload reduced its initial HTML from 65,311 to 37,673 bytes gzip. The carrier and secret image together dropped from 683,530 to 343,954 bytes with lossless WebP. The translucent cover keeps PNG because Chromium's decoding paths round some partially transparent pixels differently.
 
-A build-time Markdown experiment was rolled back. On a cold Pixel 7 emulation profile with 4× CPU slowdown, 150 ms network latency, and 1.6 Mbps downstream, median steganography reader readiness improved from 4.87 s to 3.99 s. Switching to Arabic took 617 ms, up from 523 ms. The reader keeps its existing Markdown path to preserve the faster switch.
+An earlier build-time Markdown experiment was rolled back. On a cold Pixel 7 emulation profile with 4× CPU slowdown, 150 ms network latency, and 1.6 Mbps downstream, median steganography reader readiness improved from 4.87 s to 3.99 s. Switching to Arabic took 617 ms, up from 523 ms. The later compiled reader is measured separately below.
 
 On that profile, five cold-cache runs per build showed median first paint at 1.20 s before and 1.18 s after reusing the bookmark indexes. Reader readiness was about 4.98 s in both builds. Median largest paint varied from 3.38 s to 3.42 s across the two builds. After the article loaded, a burst of 48 arrow-key events took 129 ms before and 39 ms after. The number of full word scans during that burst fell from 48 to zero.
 
@@ -204,6 +205,39 @@ Each expanded Material mask fits a centered square with the shorter dimension of
 The Topics compatibility suite checks all seven shapes at 320, 390, 768, 769, 1024, 1025, 1180 and 1440 pixels. It also exercises rapid changes, keyboard input and slow image delivery. All 30 Topics checks and six portrait checks passed across Chrome, Edge, Firefox, desktop WebKit, Android Chromium emulation and iPhone WebKit emulation. Ten existing homepage visual baselines passed without updates. The portrait test checks that ten resize events with unchanged dimensions produce zero extra WebGL draws when WebGL is available.
 
 In one alternating Windows-hosted iPhone 15 WebKit session, opening Photography, Art / Design, Economics and then collapsing produced median frame intervals of 76 and 81 ms with the previous sizing rules and 68 and 78 ms with the new rules. The respective 95th percentiles were 108 and 102 ms versus 101 and 105 ms. Other sessions varied substantially. Pixel 7 Chromium with 4× CPU slowdown measured 17 ms at the 95th percentile before and after. Physical Apple and Android device performance remains unverified.
+
+### Background rendering at the footer
+
+The mobile footer can fill the viewport. To measure draw calls, the test session forced the main-thread WebGL fallback, scrolled past the portrait and clock to the bottom, waited one second, then counted calls to `drawArrays` for 3.2 seconds. Pixel 7 Chromium went from 192 background calls to zero and iPhone 15 WebKit went from 186 to zero. The offscreen silk canvas already made zero calls. The compatibility tests separately check worker playback messages, rapid jumps between sections and partial exposure of the background.
+
+### Homepage startup
+
+Local Astro preview measurements used Pixel 7 Chromium emulation, disabled HTTP caching, 150 ms latency, 200,000 bytes per second downstream and 90,000 upstream. Three navigations per build measured time from navigation start to `customElements.whenDefined('m3e-button')`. The median moved from 2,122 ms to 1,878 ms. This measures component registration, not first paint or the time a native link becomes usable. The number of JavaScript resource entries at load fell from 18 to 13. The portrait finished at a median of 3,642 ms, previously 3,710 ms.
+
+### Greeting font comparison
+
+The homepage measures all greetings at startup. Russian now requests 2,736 bytes of italic Playfair Display instead of 23,352 bytes of Cyrillic. Keep the normal display stack after the greeting subset in CSS. The subset alone changed vertical positioning despite identical word widths. With the complete stack, captures of the greeting at 390 and 1440 CSS pixels matched the original pixels in Chromium, Firefox and WebKit. The proposed Hebrew subset still changed rendering at 1440 pixels, so the full Hebrew face remains in use.
+
+The six browser profiles passed all 36 greeting and Topics checks. All 13 homepage visual comparisons passed against unchanged baselines. The Russian visual test sets the language attribute used by the rotating greeting.
+
+### Compiled article reader
+
+The comparison build used the source at `483d8af` with the same installed dependencies. With third parties blocked, a 390 px Chromium viewport and both languages visited, the sum of gzip-compressed local JavaScript responses fell from 311,992 to 223,031 bytes on the first post and from 396,633 to 226,544 bytes on Steganography. The corresponding gzip HTML sizes rose from 15,732 to 15,830 and from 43,034 to 51,480 bytes. This measurement includes code requested during reading and excludes inline scripts. The bundle budget separately counts the static entry graph and executable inline scripts.
+
+All 3,207 sampled elements in the two bilingual readers retained their tag, classes, text and bookmark index. After image decoding and font loading at 390 px, each of Chromium, Firefox and WebKit matched its previous Steganography build within one CSS pixel for the widths, heights and horizontal positions of 1,698 English and 1,314 Arabic elements. The delayed-image test holds back five photos, checks the reserved boxes and then verifies their decoded dimensions. The test covers a Firefox shift that could move the last word during a triple-click.
+
+Three cold runs per build in the order previous, current, current, previous, previous, current used a local gzip server and Pixel 7 Chromium with 4× CPU slowdown, 150 ms latency and 1.6 Mbps downstream. The Steganography medians were as follows.
+
+| Measurement | Previous | Compiled |
+| --- | ---: | ---: |
+| First contentful paint | 992 ms | 1,004 ms |
+| Largest contentful paint before switching | 3,212 ms | 2,100 ms |
+| First indexed English word | 4,145 ms | 3,715 ms |
+| Arabic selection to first indexed word and next frame | 303 ms | 303 ms |
+| Arabic selection to document fonts ready | 1,422 ms | 1,448 ms |
+| Layout shift before switching | 0.034 | 0.034 |
+
+The small differences in first paint and font completion fall within the observed run ranges. The Arabic prose font starts on selection. Chromium, Firefox and WebKit each requested it zero times in English and once in total through Arabic, English and Arabic switches. The six-profile suite passed 411 checks with three existing modifier-click skips. All 29 visual baselines passed. After the final font request adjustment, all 78 focused reader checks passed.
 
 ## Deployment boundary
 

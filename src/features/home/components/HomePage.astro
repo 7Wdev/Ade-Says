@@ -167,11 +167,7 @@ const pinnedCards = pinnedPostSummaries.map((post, index) => {
 </div>
 
 <script>
-  import { scheduleHomeWarmup } from '../lib/home-warmup';
+  import { prepareHomeEffects } from '../lib/home-effects';
 
-  scheduleHomeWarmup(() => {
-    for (const image of document.querySelectorAll<HTMLImageElement>('.home-container img[loading="lazy"]')) {
-      image.loading = 'eager';
-    }
-  });
+  prepareHomeEffects();
 </script>

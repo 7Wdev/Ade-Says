@@ -43,7 +43,7 @@ Feature folders contain their own `components`, `hooks`, `lib`, `model`, and `st
 | `/portfolio` | Entire page | Shared navigation controller only; the route has no Astro island. |
 | `/photography` | Catalog cards and optimized covers | Shared navigation controller only. |
 | `/photography/:catalogSlug` | Heading, metadata, selected photos, and gallery fallback HTML | One gallery island owns virtualization, motion, lightbox state, portals, and scroll restoration. |
-| `/post/:id` | Selected post data, canonical metadata, and island fallback HTML | One article island owns languages, pages, TOC, bookmarks, Markdown extensions, sharing, TikZ, math, and Giscus. |
+| `/post/:id` | Compiled bilingual blocks, math markup, canonical metadata and opening paragraphs | One article island owns languages, pages, progressive rendering, TOC, bookmarks, narration, sharing, interactive examples and Giscus. |
 
 Every React island receives only the selected route record. Full post bodies, gallery catalogs, search data, Giscus, KaTeX, TikZ, and OneSignal are excluded from the home module graph.
 
@@ -67,7 +67,11 @@ Astro's image pipeline handles imported source images. Photography thumbnails re
 
 The home Topics gallery emits Material's generated clip polygons at build time, preserving the original crop on the first paint and throughout the CSS morph. The footer warms the shape module after the hero has painted. Vercel uses immutable caching for hashed Astro assets and one-hour freshness with background revalidation for the Topics images. HTML and the OneSignal worker use the deployment defaults.
 
-The gallery mounts a buffer of virtual tiles around the viewport. One intersection observer starts thumbnail downloads within 360 CSS pixels of the viewport and gives visible thumbnails priority. Browsers without the observer use native lazy loading. The lightbox records the tile that opened it so focus returns to that tile even when pointer activation leaves focus elsewhere. If resizing removes the tile, focus returns to the gallery frame.
+The gallery projects each tile's position from the column animation timeline. It requests visible thumbnails immediately with a buffer for the distance between scroll updates. A shared intersection observer also watches the actual moving tiles within 360 CSS pixels of the viewport. Browsers without the observer use native lazy loading. Vercel serves WebP thumbnails with one hour of freshness and a day of background revalidation.
+
+`usePhotoLoad` checks pending images on mount and page restoration, then backs off between checks if the browser misses a load event. A failed thumbnail gets one retry. Settled thumbnails stop both skeleton animations. Only the lightbox requests an original. Its load event reveals the image without waiting on a separate decode promise. After 1.8 seconds, or on error, the overlay fades out and the preview loses its blur. A late original still replaces it. Each photo has a separate keyed stage so an earlier request cannot reveal a different photo.
+
+The lightbox records the tile that opened it so focus returns to that tile even when pointer activation leaves focus elsewhere. If resizing removes the tile, focus returns to the gallery frame.
 
 ## Search architecture
 
@@ -109,15 +113,19 @@ Primary navbar links have server-rendered pill geometry and colors while M3E reg
 
 Visible article cards warm their destination documents. The article and archive use a short entrance fade for internal visits when the browser skips the native crossfade. Browser Back restores the previous position, and the reader's Back to Blog action reuses the archive entry when available. The archive stores a scroll offset for browsers that need to rebuild the previous document. Reduced motion uses immediate native navigation.
 
-The homepage pixel effect calculates the noise and pointer ripples once per cell, then composites the squares at the canvas resolution. The browser transfers the canvas to a worker when it supports worker WebGL. A failed startup replaces the transferred canvas and starts the same renderer on the main thread. Both paths use the same animation clock, resize logic, and shaders. Playback pauses while the opaque Topics section completely covers the canvas.
+The homepage pixel effect calculates the noise and pointer ripples once per cell, then composites the squares at the canvas resolution. The browser transfers the canvas to a worker when it supports worker WebGL. A failed startup replaces the transferred canvas and starts the same renderer on the main thread. Both paths use the same animation clock, resize logic, and shaders. Playback pauses while Topics or the footer fully covers the canvas. Only sections with an opaque background across their entire rectangle may use `data-pixel-cover`. One observer tracks nearby sections and one animation frame checks their bounds after scrolling.
 
 The Topics gallery uses the same artwork and M3E shapes for all input methods. A single image per card keeps the full expansion, silhouette, crop, color, and title animations while removing the second filtered surface on touch. Buttons expose the expanded state to keyboard and assistive-technology users.
 
-Astro renders the clock's 24 faces with their placeholder hands. Home warms below-the-fold images and the clock and portrait modules after load. The clock and portrait effects start when visible. The clock controller updates the same elements and the accessible local time. It shares the digit and shortest-path model with the unit tests, updates on second boundaries, and resynchronizes after visibility, focus, or page restoration changes.
+The document head starts the navigation modules before the page-specific scripts. The modules execute after parsing. The homepage preloads the shared SVG portrait image at low priority so it can download alongside the page without taking priority over navigation.
+
+`home-effects.ts` coordinates the portrait, clock, footer and artwork from a single startup module. Each effect still loads independently. Astro renders the clock's 24 faces with their placeholder hands. Home warms below-the-fold images and the clock and portrait modules after load. The clock and portrait effects start when visible. The clock controller updates the same elements and the accessible local time. It shares the digit and shortest-path model with the unit tests, updates on minute boundaries, and resynchronizes after visibility, focus, or page restoration changes.
 
 Astro renders the decorative cover in the initial article document. Its gradient mask, center crop, and entrance motion live with the cover component. The two migrated articles declare their original Material color tokens in `published-article-palettes.css`. The tokens apply to the reader and menu from the first paint and to the TOC when it opens. New articles use the cover-derived theme.
 
-The article island imports its primary renderer with the island entry so hydration preserves the server-rendered opening paragraphs. Markdown extensions such as math and interactive demos remain route-scoped async modules. Astro renders the English metadata, and the reader updates those same head elements when the language changes.
+`compile-article.ts` runs the Markdown, raw HTML and KaTeX pipeline at build time. It serializes native elements, React attributes and text as compact tuples, with heading descriptors and estimated block heights for each width class. The original language-specific source length stays in the document because it forms part of the bookmark key. Only posts with math link the KaTeX stylesheet.
+
+The article island reconstructs React elements as each virtual block mounts. The same renderer produces the opening HTML during the static build and hydrates it in the browser. Interactive demos, code highlighting, TikZ and narration still load independently. Astro renders the English metadata, and the reader updates those same head elements when the language changes.
 
 The reader assigns bookmark indices in rendered document order. Formatting, punctuation and code do not consume indices. A bookmark jump mounts the deferred blocks so it can locate the saved word. Switching pages or languages clears the jump request and restores progressive rendering.
 

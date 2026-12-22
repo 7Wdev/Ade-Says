@@ -16,6 +16,7 @@ import type { Components } from 'react-markdown';
 import '@m3e/web/card';
 import '@m3e/web/chips';
 import '@m3e/web/divider';
+import '@m3e/web/loading-indicator';
 import '@m3e/web/toolbar';
 import { M3eSnackbar } from '@m3e/web/snackbar';
 
@@ -188,9 +189,17 @@ function getLanguageFromClassName(className: unknown) {
 function MarkdownImage({ alt = '', 'data-webp-src': webpSrc, node, ...props }: MarkdownImageProps) {
   void node;
 
+  const width = Number(props.width);
+  const height = Number(props.height);
+  const dimensions = width > 0 && height > 0 ? {
+    '--article-image-width': `${width}px`,
+    aspectRatio: `auto ${width} / ${height}`,
+  } : undefined;
   const image = (
     <img
       {...props}
+      data-intrinsic-size={dimensions ? '' : undefined}
+      style={dimensions ? { ...dimensions, ...props.style } : props.style}
       alt={alt}
       decoding={props.decoding ?? 'async'}
       loading={props.loading ?? 'lazy'}
@@ -217,7 +226,7 @@ const markdownComponents = {
 
     const language = getLanguageFromClassName(className);
     const codeString = String(children).replace(/\n$/, '');
-    const isBlock = Boolean((node?.position && codeString.includes('\n')) || language);
+    const isBlock = Boolean(codeString.includes('\n') || language);
 
     if (language === 'tikz') {
       return (
@@ -269,29 +278,17 @@ const markdownComponents = {
     );
   },
   pre({ children, node, ...props }) {
-    if (
-      node &&
-      node.children &&
-      node.children.length === 1 &&
-      node.children[0].type === 'element' &&
-      node.children[0].tagName === 'code'
-    ) {
-      const codeNode = node.children[0];
-      if (codeNode.properties && codeNode.properties.className) {
-        const language = getLanguageFromClassName(codeNode.properties.className);
+    void node;
+    if (isValidElement<{ className?: string; children?: ReactNode }>(children) && children.type === markdownComponents.code) {
+      if (children.props.className) {
+        const language = getLanguageFromClassName(children.props.className);
         if (language === 'html-live' || language === 'tikz') {
           return <>{children}</>;
         }
 
         if (language) {
           const normalizedLanguage = normalizeCodeLanguage(language);
-          let rawCode = '';
-          if (isValidElement(children)) {
-            const childProps = (children as ReactElement<{ children?: unknown }>).props;
-            if (typeof childProps.children === 'string') {
-              rawCode = childProps.children;
-            }
-          }
+          const rawCode = typeof children.props.children === 'string' ? children.props.children : '';
 
           return (
             <m3e-card

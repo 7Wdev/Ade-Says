@@ -83,8 +83,22 @@ const navigationItems: Array<{
     {article && <Font cssVariable="--font-arabic-language-label" />}
     {home && <Font cssVariable="--font-arabic-greeting" />}
     {home && <Font cssVariable="--font-hebrew" />}
+    {home && <Font cssVariable="--font-russian-greeting" />}
     <MaterialSymbolsFont fontVariable={home ? '--font-home-symbols' : '--font-symbols'} />
     <SeoMetadata metadata={metadata} />
+    <script>
+      import { installNavbarLinks } from '../components/navigation/navbar-links';
+      import { installTooltipSuppression } from '../lib/client/tooltip-suppression';
+
+      installTooltipSuppression();
+      installNavbarLinks();
+    </script>
+    <script>
+      import '@m3e/web/button';
+      import '@m3e/web/button-group';
+      import '@m3e/web/icon';
+      import '@m3e/web/icon-button';
+    </script>
     <slot name="preload" />
   </head>
   <body>
@@ -153,18 +167,5 @@ const navigationItems: Array<{
     <slot name="backdrop" />
 
     <MobileMenuController />
-    <script>
-      import { installNavbarLinks } from '../components/navigation/navbar-links';
-      import { installTooltipSuppression } from '../lib/client/tooltip-suppression';
-
-      installTooltipSuppression();
-      installNavbarLinks();
-    </script>
-    <script>
-      import '@m3e/web/button';
-      import '@m3e/web/button-group';
-      import '@m3e/web/icon';
-      import '@m3e/web/icon-button';
-    </script>
   </body>
 </html>

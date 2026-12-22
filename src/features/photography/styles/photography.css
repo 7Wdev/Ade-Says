@@ -339,7 +339,6 @@
 }
 
 .gallery-photo-skeleton,
-.photo-lightbox-image.is-loading,
 .gallery-skeleton-tile {
   background:
     linear-gradient(
@@ -352,6 +351,10 @@
   background-size:
     220% 100%,
     100% 100%;
+}
+
+.gallery-photo-motion.is-pending .gallery-photo-skeleton,
+.gallery-skeleton-tile {
   animation:
     shimmer 1.4s linear infinite,
     skeletonPulse 1.4s ease-in-out infinite;
@@ -361,10 +364,11 @@
   position: absolute;
   inset: 0;
   opacity: 1;
-  transition: opacity 0.35s ease;
+  transition: opacity 0.35s ease, visibility 0s linear 0.35s;
 }
 
-.gallery-photo-motion.is-loaded .gallery-photo-skeleton {
+.gallery-photo-motion:not(.is-pending) .gallery-photo-skeleton {
+  visibility: hidden;
   opacity: 0;
 }
 
@@ -519,6 +523,12 @@
 
 .photo-lightbox-stage.is-loaded .photo-lightbox-preview {
   opacity: 0;
+}
+
+.photo-lightbox-stage.is-preview .photo-lightbox-preview {
+  opacity: 1;
+  filter: none;
+  transform: none;
 }
 
 .photo-lightbox-loader {

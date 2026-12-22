@@ -67,7 +67,8 @@ export async function mountPixelBlast(canvas: HTMLCanvasElement) {
   let visibilityFrame = 0;
   let viewport: Viewport;
   let target = canvas;
-  const cover = canvas.closest('.home-container')?.querySelector<HTMLElement>('[data-pixel-cover]');
+  const covers = canvas.closest('.home-container')?.querySelectorAll<HTMLElement>('[data-pixel-cover]') ?? [];
+  const nearbyCovers = new Set<Element>();
   const surface = canvas.parentElement;
 
   const measure = () => {
@@ -100,15 +101,21 @@ export async function mountPixelBlast(canvas: HTMLCanvasElement) {
   const syncPlayback = () => activeRenderer.setRunning(!reducedMotion.matches && !document.hidden && isIntersecting && !covered);
   const updateCover = () => {
     visibilityFrame = 0;
-    if (!cover) return;
-    const bounds = cover.getBoundingClientRect();
+    if (!nearbyCovers.size && !covered) return;
     const viewport = document.documentElement;
     const pixelBounds = target.getBoundingClientRect();
-    const nextCovered = bounds.top <= Math.max(pixelBounds.top, 0)
-      && bounds.bottom >= Math.min(pixelBounds.bottom, viewport.clientHeight)
-      && bounds.left <= Math.max(pixelBounds.left, 0)
-      && bounds.right >= Math.min(pixelBounds.right, viewport.clientWidth)
-      && getComputedStyle(cover).opacity === '1';
+    let nextCovered = false;
+    for (const cover of nearbyCovers) {
+      const bounds = cover.getBoundingClientRect();
+      if (bounds.top <= Math.max(pixelBounds.top, 0)
+          && bounds.bottom >= Math.min(pixelBounds.bottom, viewport.clientHeight)
+          && bounds.left <= Math.max(pixelBounds.left, 0)
+          && bounds.right >= Math.min(pixelBounds.right, viewport.clientWidth)
+          && getComputedStyle(cover).opacity === '1') {
+        nextCovered = true;
+        break;
+      }
+    }
     if (nextCovered === covered) return;
     covered = nextCovered;
     // A paused WebGL canvas can still be composited behind the opaque section.
@@ -116,10 +123,9 @@ export async function mountPixelBlast(canvas: HTMLCanvasElement) {
     syncPlayback();
   };
   const scheduleCoverUpdate = () => { visibilityFrame ||= window.requestAnimationFrame(updateCover); };
-  // Only measure coverage while Topics is near the viewport. Keep the scroll
-  // fallback for browsers without observers, including restored history entries.
-  const trackCover = (nearby: boolean) => {
-    if (nearby) window.addEventListener('scroll', scheduleCoverUpdate, { passive: true });
+  // A single delivery can include both an exit and an entry during a fast scroll.
+  const trackCovers = () => {
+    if (nearbyCovers.size) window.addEventListener('scroll', scheduleCoverUpdate, { passive: true });
     else window.removeEventListener('scroll', scheduleCoverUpdate);
     scheduleCoverUpdate();
   };
@@ -145,18 +151,23 @@ export async function mountPixelBlast(canvas: HTMLCanvasElement) {
   window.addEventListener('resize', resize);
   window.addEventListener('pointerdown', pointer, { passive: true });
   let coverObserver: IntersectionObserver | undefined;
-  if (cover) {
+  if (covers.length) {
     if (typeof IntersectionObserver === 'undefined') {
-      trackCover(true);
+      covers.forEach(cover => nearbyCovers.add(cover));
+      trackCovers();
     } else {
       coverObserver = new IntersectionObserver((entries) => {
-        trackCover(entries[entries.length - 1].isIntersecting);
+        for (const entry of entries) {
+          if (entry.isIntersecting) nearbyCovers.add(entry.target);
+          else nearbyCovers.delete(entry.target);
+        }
+        trackCovers();
       }, { rootMargin: '256px 0px' });
-      coverObserver.observe(cover);
+      covers.forEach(cover => coverObserver?.observe(cover));
     }
     window.addEventListener('resize', scheduleCoverUpdate);
     window.addEventListener('pageshow', scheduleCoverUpdate);
-    cover.addEventListener('animationend', scheduleCoverUpdate);
+    covers.forEach(cover => cover.addEventListener('animationend', scheduleCoverUpdate));
     scheduleCoverUpdate();
   }
   document.addEventListener('visibilitychange', syncPlayback);
@@ -174,7 +185,7 @@ export async function mountPixelBlast(canvas: HTMLCanvasElement) {
     window.removeEventListener('scroll', scheduleCoverUpdate);
     window.removeEventListener('resize', scheduleCoverUpdate);
     window.removeEventListener('pageshow', scheduleCoverUpdate);
-    cover?.removeEventListener('animationend', scheduleCoverUpdate);
+    covers.forEach(cover => cover.removeEventListener('animationend', scheduleCoverUpdate));
     surface?.removeAttribute('data-pixel-occluded');
     document.removeEventListener('visibilitychange', syncPlayback);
     reducedMotion.removeEventListener('change', syncPlayback);

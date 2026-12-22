@@ -74,6 +74,13 @@ test("aligned watchdog delays never drift and land just after a second boundary"
   }
 });
 
+test("minute updates stay aligned after late frames and midnight", () => {
+  for (const timestamp of [0, 59_999, 60_016, 86_399_999, 86_400_010]) {
+    const delay = getAlignedTimerDelay(timestamp, 60_000, 16);
+    assert.equal(timestamp + delay, (Math.floor(timestamp / 60_000) + 1) * 60_000 + 16);
+  }
+});
+
 test("all hand targets take a mathematically shortest equivalent route", () => {
   const targets = [0, 90, 180, 225, 270];
 

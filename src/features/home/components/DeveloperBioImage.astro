@@ -33,26 +33,3 @@ const portraitImage = {
     <image {...portraitImage} clip-path="url(#portrait-photo-head)" />
   </svg>
 </div>
-
-<script>
-  import { connectVisibleHomeEffect } from '../lib/visible-home-effect';
-
-  const canvas = document.querySelector<HTMLCanvasElement>('[data-portrait-silk]');
-  const portrait = canvas?.closest('.developer-bio-image');
-  if (canvas && portrait) {
-    connectVisibleHomeEffect(portrait, () => import('../lib/silk-background'), ({ mountSilkBackground }) => {
-      const cleanup = mountSilkBackground(canvas, {
-        color: '#34A853',
-        noiseIntensity: 0.7,
-        rotation: 30,
-        scale: 2,
-        speed: 4,
-      });
-      if (cleanup) {
-        window.addEventListener('pagehide', (event) => {
-          if (!event.persisted) cleanup();
-        });
-      }
-    });
-  }
-</script>

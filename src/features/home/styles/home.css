@@ -162,6 +162,12 @@
   letter-spacing: 0;
 }
 
+.greeting-measure-word[lang="ru"],
+.greeting-word[lang="ru"] {
+  /* Keep the display face's space metrics for the line box around the Cyrillic subset. */
+  font-family: var(--font-russian-greeting), var(--font-display);
+}
+
 .greeting-measure-word[lang="he"],
 .greeting-word[lang="he"] {
   direction: rtl;

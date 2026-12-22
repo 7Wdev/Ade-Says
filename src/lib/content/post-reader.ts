@@ -1,5 +1,7 @@
 import type { ImageMetadata } from 'astro';
 import { getImage } from 'astro:assets';
+import { parseBilingualContent } from '../../features/article/lib/bilingual-content';
+import { compileArticle } from './compile-article';
 import type { PostReaderRecord, PostRecord } from '../../types/content';
 
 // Chromium rounds translucent PNG and WebP pixels differently. Use native-resolution
@@ -24,12 +26,13 @@ export async function buildPostReader({ meta, pages }: PostRecord): Promise<Post
 
   return {
     meta,
-    pages: variants.size === 0 ? pages : pages.map((page) => ({
-      ...page,
-      content: page.content.replace(/<img\b[^>]*?\ssrc=(["'])([^"']+)\1/gi, (tag, _quote, src: string) => {
+    pages: pages.map(({ id, label, labelAr, content }) => {
+      const markup = content.replace(/<img\b[^>]*?\ssrc=(["'])([^"']+)\1/gi, (tag, _quote, src: string) => {
         const variant = variants.get(src);
         return variant ? `${tag} data-webp-src="${variant}"` : tag;
-      }),
-    })),
+      });
+      const { en, ar } = parseBilingualContent(markup);
+      return { id, label, labelAr, en: compileArticle(en), ar: ar ? compileArticle(ar) : undefined };
+    }),
   };
 }

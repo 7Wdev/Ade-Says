@@ -3,7 +3,11 @@ import { defineConfig, fontProviders } from 'astro/config';
 import { ARTICLE_LANGUAGE_LABELS } from './src/features/article/model/article-languages.ts';
 import { GREETINGS } from './src/features/home/model/greetings.ts';
 
-const arabicGreetingGlyphs = GREETINGS.filter(({ lang }) => lang === 'ar').flatMap(({ text }) => [...text]);
+/** Keep each greeting's shaping tables and variable weights while requesting only its characters. */
+function greetingOptions(language) {
+  const glyphs = GREETINGS.filter(({ lang }) => lang === language).flatMap(({ text }) => [...text]);
+  return { experimental: { glyphs } };
+}
 const robotoFlex = {
   name: 'Roboto Flex',
   options: {
@@ -107,11 +111,7 @@ export default defineConfig({
       cssVariable: '--font-arabic-greeting',
       fallbacks: ['sans-serif'],
       name: 'Noto Sans Arabic',
-      options: {
-        experimental: {
-          glyphs: arabicGreetingGlyphs,
-        },
-      },
+      options: greetingOptions('ar'),
       provider: fontProviders.google(),
       styles: ['normal'],
       subsets: ['arabic'],
@@ -125,6 +125,16 @@ export default defineConfig({
       styles: ['normal'],
       subsets: ['hebrew', 'latin'],
       weights: ['300 900'],
+    },
+    {
+      cssVariable: '--font-russian-greeting',
+      fallbacks: [],
+      name: 'Playfair Display',
+      options: greetingOptions('ru'),
+      provider: fontProviders.google(),
+      styles: ['italic'],
+      subsets: ['cyrillic'],
+      weights: ['400 900'],
     },
     {
       ...materialSymbols,

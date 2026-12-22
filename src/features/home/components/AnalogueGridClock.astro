@@ -29,15 +29,3 @@ import '../styles/analogue-grid-clock.css';
     </time>
   </div>
 </section>
-
-<script>
-  import { connectVisibleHomeEffect } from '../lib/visible-home-effect';
-
-  const section = document.querySelector('.home-clock-section');
-  const clock = section?.querySelector('time');
-  if (section && clock) {
-    connectVisibleHomeEffect(section, () => import('../lib/analogue-clock'), ({ connectAnalogueClock }) => {
-      connectAnalogueClock(clock);
-    });
-  }
-</script>
