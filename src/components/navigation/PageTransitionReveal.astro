@@ -4,11 +4,12 @@ interface Props {
   firstView: string;
   /** Faces that this page draws in its first screen. */
   fonts: readonly string[];
-  /** Faces that any page draws in its first screen. See font-warmup.ts. */
+  /** Faces and pictures that any page draws in its first screen. See asset-warmup.ts. */
   siteFonts: readonly string[];
+  siteImages: readonly string[];
 }
 
-const { firstView, fonts, siteFonts } = Astro.props;
+const { firstView, fonts, siteFonts, siteImages } = Astro.props;
 ---
 
 <script
@@ -16,6 +17,7 @@ const { firstView, fonts, siteFonts } = Astro.props;
   data-first-view={firstView}
   data-fonts={fonts.join(' ')}
   data-site-fonts={siteFonts.join(' ')}
+  data-site-images={siteImages.join(' ')}
 >
   // Replace the nested entrances with one fade. If a browser declines the native
   // transition, the destination still fades in when opened from the site.

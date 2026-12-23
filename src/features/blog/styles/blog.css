@@ -37,7 +37,6 @@
 .blog-search-bar:not(:defined) .blog-search-input {
   flex: 1 1 auto;
   min-width: 0;
-  margin-inline-start: 4px;
   padding: 0;
   border: 0;
   background: transparent;
@@ -46,6 +45,11 @@
   font-weight: var(--md-sys-typescale-body-large-font-weight);
   line-height: var(--md-sys-typescale-body-large-line-height);
   letter-spacing: var(--md-sys-typescale-body-large-tracking);
+}
+
+.blog-search-bar:not(:defined) .blog-search-input::placeholder {
+  color: var(--m3e-search-bar-supporting-text-color);
+  opacity: 1;
 }
 
 .blog-results-count {

@@ -20,6 +20,9 @@ const EDITORIAL_COLORS = [
   'mag-color-teal',
   'mag-color-glass',
 ] as const;
+
+/** Enough to fill the tallest phone. These appear with their card instead of after it. */
+const FIRST_SCREEN_CARDS = 3;
 ---
 
 <section class="page-shell blog-page">
@@ -54,9 +57,9 @@ const EDITORIAL_COLORS = [
             <img
               alt=""
               class="card-thumbnail"
-              decoding="async"
+              decoding={index < FIRST_SCREEN_CARDS ? 'sync' : 'async'}
               fetchpriority={index === 0 ? 'high' : undefined}
-              loading={index === 0 ? 'eager' : 'lazy'}
+              loading={index < FIRST_SCREEN_CARDS ? 'eager' : 'lazy'}
               src={post.meta.thumbnail}
             />
           )}

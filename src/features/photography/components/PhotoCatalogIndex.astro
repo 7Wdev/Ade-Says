@@ -2,6 +2,7 @@
 import type { PhotoCatalog } from '../../../types/photography';
 import BackLink from '../../../components/navigation/BackLink.astro';
 import { EDITORIAL_PALETTE } from '../../../styles/editorial-palette';
+import { getCatalogCover } from '../lib/catalog-cover';
 import '../styles/photography.css';
 
 interface Props {
@@ -9,8 +10,8 @@ interface Props {
 }
 
 const { catalogs } = Astro.props;
-const getCatalogCover = (catalog: PhotoCatalog) =>
-  catalog.photos.find((photo) => photo.id === catalog.coverPhotoId) ?? catalog.photos[0];
+/** One row on a wide screen. These appear with their card instead of after it. */
+const FIRST_SCREEN_COVERS = 3;
 ---
 
 <section class="page-shell photography-page photo-catalog-index">
@@ -40,10 +41,10 @@ const getCatalogCover = (catalog: PhotoCatalog) =>
               <img
                 alt=""
                 class="photo-catalog-cover"
-                decoding="async"
+                decoding={index < FIRST_SCREEN_COVERS ? 'sync' : 'async'}
                 fetchpriority={index === 0 ? 'high' : 'low'}
                 height={coverPhoto.thumbHeight}
-                loading={index === 0 ? 'eager' : 'lazy'}
+                loading={index < FIRST_SCREEN_COVERS ? 'eager' : 'lazy'}
                 src={coverPhoto.thumbSrc}
                 width={coverPhoto.thumbWidth}
               />

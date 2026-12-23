@@ -1,15 +1,17 @@
 ---
 import PhotoCatalogIndex from '../../features/photography/components/PhotoCatalogIndex.astro';
+import { getCatalogCover, PLASTIC_WRAP } from '../../features/photography/lib/catalog-cover';
 import { photoCatalogs } from '../../generated/photo-catalogs';
 import SiteLayout from '../../layouts/SiteLayout.astro';
 import { buildPhotographySeo } from '../../lib/seo/seo-metadata';
 
 const firstCatalog = photoCatalogs[0];
-const cover = firstCatalog?.photos.find((photo) => photo.id === firstCatalog.coverPhotoId)
-  ?? firstCatalog?.photos[0];
+const cover = firstCatalog && getCatalogCover(firstCatalog);
 const metadata = buildPhotographySeo(cover?.originalSrc);
 ---
 
 <SiteLayout metadata={metadata} section="photography">
+  {/* The stylesheet asks for the film only after layout, long after the covers. */}
+  <link as="image" fetchpriority="high" href={PLASTIC_WRAP} rel="preload" slot="preload" />
   <PhotoCatalogIndex catalogs={photoCatalogs} />
 </SiteLayout>
