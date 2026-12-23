@@ -8,7 +8,6 @@ import {
   useRef,
   useState,
 } from 'react';
-import { createPortal } from 'react-dom';
 import '@m3e/web/chips';
 import '@m3e/web/divider';
 import '@m3e/web/fab';
@@ -29,7 +28,7 @@ import type { NarrationTrackMap } from '../../../types/narration';
 import ClientSeoMetadata from '../../../components/seo/ClientSeoMetadata';
 import { buildNotFoundSeo, buildPostSeo } from '../../../lib/seo/seo-metadata';
 import NotificationButton from '../../../components/notifications/NotificationButton';
-import { usePortalTarget } from '../../../lib/client/usePortalTarget';
+import { useHydrated } from '../../../lib/client/useHydrated';
 import { useArticleThemeColor } from '../hooks/useArticleThemeColor';
 import { useArticleTocController } from '../hooks/useArticleTocController';
 import {
@@ -66,7 +65,7 @@ function ArticlePage({ post }: ArticlePageProps) {
     postId: '',
   });
   const [bookmarkGuideMode, setBookmarkGuideMode] = useState<'click' | 'tap'>('tap');
-  const portalTarget = usePortalTarget();
+  const isHydrated = useHydrated();
   const articleThemeRef = useRef<M3eThemeElement | null>(null);
   const shareResetTimeoutRef = useRef<number | null>(null);
   const shareStackRef = useRef<HTMLDivElement | null>(null);
@@ -149,6 +148,9 @@ function ArticlePage({ post }: ArticlePageProps) {
     tocRef,
   } = useArticleTocController({ lang, bookmarkKey: narrationKey });
   const tocSourceHeadings = activeContent?.headings ?? [];
+  // The handle is part of the first paint. Its list still has to be measured after hydration.
+  const [initialNarrationKey] = useState(narrationKey);
+  const isTocHandleReady = narrationKey === initialNarrationKey && tocSourceHeadings.length > 0;
   const bookmarkKey = narrationKey;
   const activeBookmarkWord = bookmarks[bookmarkKey]?.wordIndex ?? null;
   const articleBookmark = useMemo(() => ({
@@ -356,6 +358,11 @@ function ArticlePage({ post }: ArticlePageProps) {
     }
   }, []);
 
+  // Lets [id].astro repeat a tap that arrived before these handlers existed.
+  useEffect(() => {
+    document.dispatchEvent(new Event('ade:article-ready'));
+  }, []);
+
   useEffect(() => {
     writeArticleBookmarks(bookmarks);
   }, [bookmarks]);
@@ -464,8 +471,8 @@ function ArticlePage({ post }: ArticlePageProps) {
   return (
     <>
       {hasChangedLanguage && <ClientSeoMetadata meta={seoMeta} />}
-      {portalTarget && createPortal(
-        <div className="article-floating-actions">
+      <div className="article-floating-actions">
+        {isHydrated && (
           <div
             className="article-bookmark-toast"
             dir={lang === 'ar' ? 'rtl' : 'ltr'}
@@ -498,109 +505,108 @@ function ArticlePage({ post }: ArticlePageProps) {
               />
             </span>
           </div>
-          <div
-            className={`article-share-stack${isAudioExpandedVisible ? ' is-hidden' : ''}`}
-            data-lang={lang}
-            ref={shareStackRef}
-          >
-            {!isAudioFabMode && (
-              <div
-                aria-hidden={isFabMenuVisible ? undefined : 'true'}
-                aria-label={articleActionsLabel}
-                className={`article-share-menu${isFabMenuVisible ? ' is-open' : ''}`}
-                id={shareMenuId}
-                onClick={() => setIsFabMenuOpen(false)}
-                role="menu"
-              >
-                {hasNarration && (
-                  <m3e-fab-menu-item
-                    className="article-share-menu-item is-narration"
-                    onClick={handleOpenAudio}
-                  >
-                    <m3e-icon aria-hidden="true" filled name="headphones" slot="icon" variant="rounded" />
-                    {audioMenuLabel}
-                  </m3e-fab-menu-item>
-                )}
-                <NotificationButton lang={lang} />
+        )}
+        <div
+          className={`article-share-stack${isAudioExpandedVisible ? ' is-hidden' : ''}`}
+          data-lang={lang}
+          ref={shareStackRef}
+        >
+          {isHydrated && !isAudioFabMode && (
+            <div
+              aria-hidden={isFabMenuVisible ? undefined : 'true'}
+              aria-label={articleActionsLabel}
+              className={`article-share-menu${isFabMenuVisible ? ' is-open' : ''}`}
+              id={shareMenuId}
+              onClick={() => setIsFabMenuOpen(false)}
+              role="menu"
+            >
+              {hasNarration && (
                 <m3e-fab-menu-item
-                  aria-disabled={activeBookmarkWord === null ? 'true' : 'false'}
-                  className={`article-share-menu-item is-bookmark${activeBookmarkWord === null ? ' is-disabled' : ''}`}
-                  disabled={activeBookmarkWord === null}
-                  onClick={handleGoToBookmark}
+                  className="article-share-menu-item is-narration"
+                  onClick={handleOpenAudio}
                 >
-                  <m3e-icon aria-hidden="true" filled name="bookmark" slot="icon" variant="rounded" />
-                  {bookmarkMenuLabel}
+                  <m3e-icon aria-hidden="true" filled name="headphones" slot="icon" variant="rounded" />
+                  {audioMenuLabel}
                 </m3e-fab-menu-item>
-                {canUseNativeShare && (
-                  <m3e-fab-menu-item
-                    className="article-share-menu-item is-share"
-                    onClick={handleNativeShare}
-                  >
-                    <m3e-icon aria-hidden="true" filled name="ios_share" slot="icon" variant="rounded" />
-                    {nativeShareLabel}
-                  </m3e-fab-menu-item>
-                )}
+              )}
+              <NotificationButton lang={lang} />
+              <m3e-fab-menu-item
+                aria-disabled={activeBookmarkWord === null ? 'true' : 'false'}
+                className={`article-share-menu-item is-bookmark${activeBookmarkWord === null ? ' is-disabled' : ''}`}
+                disabled={activeBookmarkWord === null}
+                onClick={handleGoToBookmark}
+              >
+                <m3e-icon aria-hidden="true" filled name="bookmark" slot="icon" variant="rounded" />
+                {bookmarkMenuLabel}
+              </m3e-fab-menu-item>
+              {canUseNativeShare && (
                 <m3e-fab-menu-item
-                  className="article-share-menu-item is-copy-link"
-                  onClick={handleCopyLink}
+                  className="article-share-menu-item is-share"
+                  onClick={handleNativeShare}
                 >
-                  <m3e-icon aria-hidden="true" filled name="link" slot="icon" variant="rounded" />
-                  {copyLinkLabel}
+                  <m3e-icon aria-hidden="true" filled name="ios_share" slot="icon" variant="rounded" />
+                  {nativeShareLabel}
                 </m3e-fab-menu-item>
-              </div>
-            )}
-            {isAudioFabMode ? (
-              <m3e-fab
-                aria-label={audioFabAriaLabel}
-                className="article-share-fab is-audio-mode"
-                lowered
-                onClick={handleOpenAudio}
-                size="small"
-                variant="primary"
+              )}
+              <m3e-fab-menu-item
+                className="article-share-menu-item is-copy-link"
+                onClick={handleCopyLink}
               >
-                <m3e-icon aria-hidden="true" filled name="graphic_eq" variant="rounded" />
-              </m3e-fab>
-            ) : (
-              <m3e-fab
-                aria-controls={shareMenuId}
-                aria-expanded={isFabMenuVisible ? 'true' : 'false'}
-                aria-haspopup="menu"
-                aria-label={isFabMenuVisible ? closeFabAriaLabel : shareFabAriaLabel}
-                className={`article-share-fab${isFabMenuVisible ? ' is-menu-open' : ''}${shareStatus !== 'idle' ? ` is-${shareStatus}` : ''}`}
-                lowered
-                onClick={handleFabMenuToggle}
-                size="small"
-                variant={shareStatus === 'error' ? 'tertiary' : 'primary'}
-              >
-                <m3e-icon
-                  aria-hidden="true"
-                  filled
-                  name={shareStatus === 'copied'
-                    ? 'check'
-                    : shareStatus === 'error'
-                      ? 'error'
-                      : isFabMenuVisible
-                        ? 'close'
-                        : 'tune'}
-                  variant="rounded"
-                />
-              </m3e-fab>
-            )}
-          </div>
-        </div>,
-        portalTarget
-      )}
-      {portalTarget && createPortal(
-        <div className="article-toc-theme-portal">
-          <m3e-theme
-            color={articleThemeColor}
-            contrast="standard"
-            motion="expressive"
-            scheme="dark"
-            strong-focus
-            variant="content"
-          >
-          <div
+                <m3e-icon aria-hidden="true" filled name="link" slot="icon" variant="rounded" />
+                {copyLinkLabel}
+              </m3e-fab-menu-item>
+            </div>
+          )}
+          {isAudioFabMode ? (
+            <m3e-fab
+              aria-label={audioFabAriaLabel}
+              className="article-share-fab is-audio-mode"
+              lowered
+              onClick={handleOpenAudio}
+              size="small"
+              variant="primary"
+            >
+              <m3e-icon aria-hidden="true" filled name="graphic_eq" variant="rounded" />
+            </m3e-fab>
+          ) : (
+            <m3e-fab
+              aria-controls={shareMenuId}
+              aria-expanded={isFabMenuVisible ? 'true' : 'false'}
+              aria-haspopup="menu"
+              aria-label={isFabMenuVisible ? closeFabAriaLabel : shareFabAriaLabel}
+              className={`article-share-fab${isFabMenuVisible ? ' is-menu-open' : ''}${shareStatus !== 'idle' ? ` is-${shareStatus}` : ''}`}
+              data-early-tap=""
+              lowered
+              onClick={handleFabMenuToggle}
+              size="small"
+              variant={shareStatus === 'error' ? 'tertiary' : 'primary'}
+            >
+              <m3e-icon
+                aria-hidden="true"
+                filled
+                name={shareStatus === 'copied'
+                  ? 'check'
+                  : shareStatus === 'error'
+                    ? 'error'
+                    : isFabMenuVisible
+                      ? 'close'
+                      : 'tune'}
+                variant="rounded"
+              />
+            </m3e-fab>
+          )}
+        </div>
+      </div>
+      <div className="article-toc-theme-portal">
+        <m3e-theme
+          color={articleThemeColor}
+          contrast="standard"
+          motion="expressive"
+          scheme="dark"
+          strong-focus
+          variant="content"
+        >
+          {isHydrated && <div
             aria-hidden="true"
             className="article-toc-source"
             id="article-toc-source"
@@ -611,7 +617,7 @@ function ArticlePage({ post }: ArticlePageProps) {
               { key: `${heading.level}:${index}:${heading.label}` },
               heading.label,
             ))}
-          </div>
+          </div>}
           <div
             aria-hidden="true"
             className={`article-toc-scrim${isTocOpen ? ' is-open' : ''}`}
@@ -619,7 +625,7 @@ function ArticlePage({ post }: ArticlePageProps) {
           />
           <aside
             aria-label={lang === 'ar' ? '\u062c\u062f\u0648\u0644 \u0645\u062d\u062a\u0648\u064a\u0627\u062a \u0627\u0644\u0645\u0642\u0627\u0644' : 'Article table of contents'}
-            className={`article-toc-rail${isTocOpen ? ' is-open' : ''}${isTocReady ? ' is-ready' : ''}`}
+            className={`article-toc-rail${isTocOpen ? ' is-open' : ''}${isTocReady ? ' is-ready' : isTocHandleReady ? ' is-handle-ready' : ''}`}
             dir={lang === 'ar' ? 'rtl' : 'ltr'}
             onPointerCancel={(event) => finishTocDrag(event, true)}
             onPointerDown={handleTocPointerDown}
@@ -636,6 +642,7 @@ function ArticlePage({ post }: ArticlePageProps) {
                     ? 'Open table of contents'
                     : 'Pull out table of contents handle'}
                 className="article-toc-toggle"
+                data-early-tap=""
                 onClick={handleTocToggle}
                 size="small"
                 variant="tonal"
@@ -650,7 +657,7 @@ function ArticlePage({ post }: ArticlePageProps) {
                 />
               </m3e-icon-button>
             </div>
-            <m3e-toc
+            {isHydrated && <m3e-toc
               aria-label={lang === 'ar' ? '\u062c\u062f\u0648\u0644 \u0645\u062d\u062a\u0648\u064a\u0627\u062a \u0627\u0644\u0645\u0642\u0627\u0644' : 'Article table of contents'}
               className="article-toc"
               for="article-toc-source"
@@ -662,12 +669,10 @@ function ArticlePage({ post }: ArticlePageProps) {
             >
               <span slot="overline">{lang === 'ar' ? '\u0641\u064a \u0647\u0630\u0647 \u0627\u0644\u0635\u0641\u062d\u0629' : 'On this page'}</span>
               <span slot="title">{lang === 'ar' ? '\u0627\u0644\u0645\u062d\u062a\u0648\u064a\u0627\u062a' : 'Contents'}</span>
-            </m3e-toc>
+            </m3e-toc>}
           </aside>
-          </m3e-theme>
-        </div>,
-        portalTarget
-      )}
+        </m3e-theme>
+      </div>
       <m3e-theme
         className="article-dynamic-theme"
         color={articleThemeColor}
@@ -688,8 +693,8 @@ function ArticlePage({ post }: ArticlePageProps) {
           </m3e-button>
           <div className="article-toolbar-actions">
             <m3e-segmented-button aria-label="Article language" className="lang-switcher">
-              <m3e-button-segment checked={lang === 'en'} onClick={showEnglish} value="en">{ARTICLE_LANGUAGE_LABELS.en}</m3e-button-segment>
-              <m3e-button-segment checked={lang === 'ar'} className="arabic-text" lang="ar" onClick={showArabic} value="ar">{ARTICLE_LANGUAGE_LABELS.ar}</m3e-button-segment>
+              <m3e-button-segment checked={lang === 'en'} data-early-tap="" onClick={showEnglish} value="en">{ARTICLE_LANGUAGE_LABELS.en}</m3e-button-segment>
+              <m3e-button-segment checked={lang === 'ar'} className="arabic-text" data-early-tap="" lang="ar" onClick={showArabic} value="ar">{ARTICLE_LANGUAGE_LABELS.ar}</m3e-button-segment>
             </m3e-segmented-button>
           </div>
         </div>

@@ -82,7 +82,7 @@
   block-size: var(--m3e-chip-container-height, 32px);
   padding-inline: var(--m3e-chip-padding-start, 1rem) var(--m3e-chip-padding-end, 1rem);
   border-radius: var(--m3e-chip-container-shape, 0.5rem);
-  outline: 1px solid var(--md-sys-color-outline);
+  outline: 1px solid var(--md-sys-color-outline-variant);
   outline-offset: -1px;
   color: var(--m3e-chip-label-text-color);
   font-size: var(--m3e-chip-label-text-font-size);
@@ -94,4 +94,62 @@
 .article-header-divider:not(:defined) {
   block-size: var(--m3e-divider-thickness, 1px);
   background-color: var(--md-sys-color-outline-variant);
+}
+
+/* The hint next to the button is taller, and the row is centered on it. */
+@media (max-width: 768px), (hover: none) and (pointer: coarse) {
+  .article-floating-actions {
+    min-block-size: 3.5rem;
+  }
+}
+
+@media (max-width: 620px) {
+  .article-floating-actions {
+    min-block-size: 3.25rem;
+  }
+}
+
+/* The floating controls belong to the first paint too, so they use the finished sizes and colors. */
+:is(.article-share-fab, .article-toc-toggle):not(:defined) {
+  place-items: center;
+  cursor: pointer;
+}
+
+.article-share-fab:not(:defined) {
+  display: grid;
+  inline-size: 48px;
+  block-size: 48px;
+  border-radius: var(--article-share-fab-shape);
+  background: var(--md-sys-color-primary);
+  box-shadow: 0 2px 6px 2px rgba(0, 0, 0, 0.15), 0 1px 2px rgba(0, 0, 0, 0.3);
+  color: var(--md-sys-color-on-primary);
+}
+
+:is(.article-share-fab, .article-toc-toggle) m3e-icon:not(:defined)::before {
+  display: block;
+  content: attr(name);
+  font: 24px / 1 var(--font-symbols);
+  font-variation-settings: "FILL" 1;
+}
+
+.article-share-fab m3e-icon:not(:defined)::before {
+  font-size: 22px;
+}
+
+@media (max-width: 1359px) {
+  .article-toc-toggle:not(:defined) {
+    display: grid;
+    inline-size: 40px;
+    block-size: 40px;
+    border-radius: var(--md-sys-shape-corner-full);
+    background: var(--article-toc-handle-color);
+    color: var(--md-sys-color-on-primary-container);
+  }
+
+  /* The drawer rests outside the viewport, so its handle can appear before its list is measured. */
+  .article-toc-rail.is-handle-ready {
+    visibility: visible;
+    opacity: 1;
+    pointer-events: auto;
+  }
 }

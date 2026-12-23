@@ -31,6 +31,18 @@ const hasMath = reader.pages.some(page => page.en.hasMath || page.ar?.hasMath);
   {post.meta.thumbnail && (
     <link as="image" fetchpriority="low" href={post.meta.thumbnail} rel="preload" slot="preload" />
   )}
+  <script is:inline>
+    // The controls are visible before they work. Repeat the last early tap once they do.
+    (() => {
+      let pressed;
+      const remember = (event) => { pressed = event.target.closest('[data-early-tap]') ?? pressed; };
+      document.addEventListener('click', remember, true);
+      document.addEventListener('ade:article-ready', () => {
+        document.removeEventListener('click', remember, true);
+        pressed?.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, composed: true, detail: 1 }));
+      }, { once: true });
+    })();
+  </script>
   {post.meta.thumbnail && <ArticleCover slot="backdrop" src={post.meta.thumbnail} />}
   <ArticlePage post={reader} client:load />
 </SiteLayout>

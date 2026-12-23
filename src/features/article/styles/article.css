@@ -787,6 +787,8 @@
     bottom: auto;
     z-index: 1;
     flex: 0 0 auto;
+    /* Stay on the right before the hint next to it exists. */
+    margin-inline-start: auto;
   }
 
   .article-bookmark-toast {

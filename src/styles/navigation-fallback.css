@@ -43,7 +43,7 @@ m3e-button:defined .navigation-fallback-link {
   align-items: center;
   gap: 8px;
   height: var(--m3e-button-small-container-height, 40px);
-  padding-inline: 16px 20px;
+  padding-inline: 20px;
   border-radius: var(--md-sys-shape-corner-full);
   background: var(--md-sys-color-secondary-container);
   color: var(--md-sys-color-on-secondary-container);
@@ -94,10 +94,6 @@ m3e-button:defined .navigation-fallback-link {
   .navbar-toggle:not(:defined) {
     background: var(--md-sys-color-secondary-container);
     color: var(--md-sys-color-on-secondary-container);
-  }
-
-  .navbar-article .navbar-toggle:not(:defined) {
-    border-radius: var(--md-sys-shape-corner-small);
   }
 
   .mobile-close-btn:not(:defined) {
