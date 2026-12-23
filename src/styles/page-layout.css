@@ -82,11 +82,11 @@
 }
 
 /* Even lines read better than a last line with a single word. Narrow phones have too few words
-   on a line for that. */
+   on a line for that. Headings stay out of this: Chromium lays balanced text out twice, and while
+   the core face is still loading, that also downloads the full one. */
 @media (min-width: 380px) {
   .hero-subtitle,
-  .page-heading :is(h1, p),
-  .section-heading-row h2 {
+  .page-heading p {
     text-wrap: balance;
   }
 }

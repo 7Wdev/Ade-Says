@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { mockThirdParties } from '../helpers/browser-fixtures';
 
 test('the greeting rotates before external modules arrive and pauses offscreen', async ({ page }) => {
   const { promise, resolve } = Promise.withResolvers<void>();
@@ -92,4 +93,32 @@ test('Russian greeting resolves to the self-hosted italic Playfair face', async 
       weight: '400 900',
     }),
   ]));
+});
+
+test('slowly arriving fonts do not pull in the full families', async ({ browser, browserName }) => {
+  test.skip(browserName !== 'chromium', 'Other engines choose the faces of a stack differently.');
+  const requestedFonts = async (route: string, slow: boolean) => {
+    const context = await browser.newContext({ viewport: { width: 412, height: 839 } });
+    const page = await context.newPage();
+    await mockThirdParties(page);
+    const fonts = new Set<string>();
+    page.on('request', (request) => {
+      if (request.resourceType() === 'font') fonts.add(request.url());
+    });
+    if (slow) {
+      const session = await context.newCDPSession(page);
+      await session.send('Network.enable');
+      await session.send('Network.emulateNetworkConditions', {
+        offline: false, latency: 150, downloadThroughput: 200_000, uploadThroughput: 100_000,
+      });
+    }
+    // The idle warm-up starts after the load event and fetches other faces on purpose.
+    await page.addInitScript(() => { window.requestIdleCallback = () => 0; });
+    await page.goto(route);
+    await context.close();
+    return [...fonts].sort();
+  };
+  for (const route of ['/blog', '/photography', '/post/01-my-first-post', '/portfolio']) {
+    expect(await requestedFonts(route, true), route).toEqual(await requestedFonts(route, false));
+  }
 });
