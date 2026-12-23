@@ -93,11 +93,19 @@ An empty query returns the original article order. Ranking changes require regre
 
 The archive and article subscription controls share a OneSignal loader and controller. Returning visitors with push permission initialize the SDK immediately. Other visits warm it on interaction or idle. The controller uses a browser-local display hint before the SDK is ready and reconciles it against permission, opt-in state, and the push token when available. OneSignal's recovery runs for eligible subscriptions and skips explicit opt-outs. The worker path and application identifiers are shared with the notification workflow.
 
+The archive button takes its known state from an inline script, before it is painted. While the SDK is still restoring a device's push token, the controller keeps that state for up to ten seconds instead of offering to subscribe again. A failed SDK start can be repeated, and the messages tell a blocked download and an iPhone outside the Home Screen apart from other failures.
+
+`notify-subscribers.yml` runs `scripts/notify-subscribers.mjs` after a push that touches the articles. It announces every added `index.md` of the pushed range once the public article answers. Edits and renames are not announced. The idempotency key comes from the slug, so repeating a failed run cannot notify twice. A manual run takes a slug and always sends. The run fails when OneSignal reports an error, including errors in an HTTP 200 answer.
+
 Giscus maps discussions by pathname. Browser tests replace both services with deterministic local responses.
 
 ## Styling and fonts
 
 `src/styles/` contains the design tokens, base styles, navigation shell, shared page layout, and motion preferences. The home and archive load the shared editorial card styles alongside their own stylesheets. The article loading styles live with the component that renders that state. Existing selectors and breakpoint values preserve the reviewed appearance.
+
+The four navigation links replace the menu button from 660 px, the width of an unfolded phone. `shell.css`, `navigation-fallback.css` and `MobileMenuController.astro` must agree on that value. Page widths come from the `--app-*-width` tokens, which stay fixed up to a 1920 px screen and then grow. Catalog cards adapt to their own width through a container query, because the same card is small on a folded phone and in a three-column grid. Low, wide screens get a flatter navbar and hero. Hover effects of cards are limited to devices that can hover. Touch screens answer the press instead.
+
+The reduced-motion rule in `motion.css` ends every animation at once. An element whose position comes from a paused animation, such as a gallery column, needs its own duration there.
 
 Every page embeds its styles (`build.inlineStylesheets: 'always'`), so no stylesheet request blocks the first paint. List `-webkit-backdrop-filter` before `backdrop-filter`: the minifier drops the standard property in the opposite order, which removes the frosted glass from every browser except Safari. `npm run check:bundle` fails if that happens.
 
@@ -119,7 +127,7 @@ Primary navbar links have server-rendered pill geometry and colors while M3E reg
 
 ### Page changes
 
-A page opened from the site stays hidden until its first screen can be drawn complete. `PageTransitionReveal.astro` preloads the core faces and adds a render-blocking `rel="expect"` link for the last element of that screen, while the previous page remains visible. The hold ends after 300 ms at most. `SiteLayout.astro` picks the element: Topics on Home, the cover on articles, and the main content elsewhere. The first visit from another site is never held. `font-warmup.ts` fetches the faces that only other pages use once the current page is idle.
+A page opened from the site stays hidden until its first screen can be drawn complete. `PageTransitionReveal.astro` preloads the core faces and adds a render-blocking `rel="expect"` link for the last element of that screen, while the previous page remains visible. The hold ends after 300 ms at most. `SiteLayout.astro` picks the element: Topics on Home, the cover on articles, and the main content elsewhere. The first visit from another site is never held. `asset-warmup.ts` fetches the faces, the plastic film and the first two catalog covers that only other pages use once the current page is idle.
 
 Chromium also builds the likely next page in the background, through `page-prerender.ts`. A mouse triggers it by resting on or pressing a link, a touch screen by stopping at a card, and the mobile menu by opening. Data Saver, connections below 4G and low measured speeds turn it off, and the menu needs a faster connection because it builds three pages. Other browsers keep the HTML prefetch.
 
@@ -127,9 +135,11 @@ A page built this way runs its scripts before anyone sees it. Work that belongs 
 
 Visible article cards warm their destination documents. The article and archive use a short entrance fade for internal visits when the browser skips the native crossfade. Browser Back restores the previous position, and the reader's Back to Blog action reuses the archive entry when available. The archive stores a scroll offset for browsers that need to rebuild the previous document. Reduced motion uses immediate native navigation.
 
-The homepage pixel effect calculates the noise and pointer ripples once per cell, then composites the squares at the canvas resolution. The browser transfers the canvas to a worker when it supports worker WebGL. A failed startup replaces the transferred canvas and starts the same renderer on the main thread. Both paths use the same animation clock, resize logic, and shaders. Playback pauses while Topics or the footer fully covers the canvas. Only sections with an opaque background across their entire rectangle may use `data-pixel-cover`. One observer tracks nearby sections and one animation frame checks their bounds after scrolling.
+The homepage pixel effect calculates the noise and pointer ripples once per cell in `pixel-blast-field.ts`, uploads them as a small texture, and composites the squares at the canvas resolution in a single shader pass. On touch screens it draws 15 frames per second at rest and 30 during a ripple, and rests while the page scrolls. The browser transfers the canvas to a worker when it supports worker WebGL. A failed startup replaces the transferred canvas and starts the same renderer on the main thread. Both paths use the same animation clock, resize logic, and shaders. Playback pauses while Topics or the footer fully covers the canvas, and under the open mobile menu, which announces itself through `page-cover.ts`. Only sections with an opaque background across their entire rectangle may use `data-pixel-cover`. One observer tracks nearby sections and one animation frame checks their bounds after scrolling.
 
-The Topics gallery uses the same artwork and M3E shapes for all input methods. A single image per card keeps the full expansion, silhouette, crop, color, and title animations while removing the second filtered surface on touch. Buttons expose the expanded state to keyboard and assistive-technology users.
+The Topics gallery uses the same artwork and M3E shapes for all input methods. A single image per card keeps the full expansion, silhouette, crop, color, and title animations while removing the second filtered surface on touch. Buttons expose the expanded state to keyboard and assistive-technology users. `steady-image.ts` decodes each picture before it can move, so Chromium never leaves it out of a frame. WebKit gives the picture its own layer during a resize, because it would otherwise filter it on the processor for every frame.
+
+The mobile menu's surface is a circle that scales from the corner. Its layer is drawn once, unlike a clip path over the menu. Work that needs layout, such as locking the scroll position and moving focus, runs after the first frame.
 
 The document head starts the shared component module first, then the navigation modules, then the page-specific scripts. The modules execute after parsing. The homepage preloads the shared SVG portrait image at low priority so it can download alongside the page without taking priority over navigation.
 
@@ -139,7 +149,7 @@ Astro renders the decorative cover in the initial article document. Its gradient
 
 `compile-article.ts` runs the Markdown, raw HTML and KaTeX pipeline at build time. It serializes native elements, React attributes and text as compact tuples, with heading descriptors and estimated block heights for each width class. The original language-specific source length stays in the document because it forms part of the bookmark key. Only posts with math embed the KaTeX stylesheet.
 
-The article island reconstructs React elements as each virtual block mounts. The same renderer produces the opening HTML during the static build and hydrates it in the browser. Interactive demos, code highlighting, TikZ and narration still load independently. Astro renders the English metadata, and the reader updates those same head elements when the language changes.
+The article island reconstructs React elements as each virtual block mounts. The same renderer produces the opening HTML during the static build and hydrates it in the browser. The actions button and the contents handle are part of that HTML at their final place, so nothing may render them through a portal. An inline script remembers a tap on them that arrives early and repeats it on `ade:article-ready`. Interactive demos, code highlighting, TikZ and narration still load independently. Astro renders the English metadata, and the reader updates those same head elements when the language changes.
 
 The reader assigns bookmark indices in rendered document order. Formatting, punctuation and code do not consume indices. A bookmark jump mounts the deferred blocks so it can locate the saved word. Switching pages or languages clears the jump request and restores progressive rendering.
 

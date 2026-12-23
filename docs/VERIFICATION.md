@@ -38,7 +38,10 @@ Playwright interaction tests cover:
 - Background pages follow the pointer, the mobile menu or the card a visitor stops at, and stay off with Data Saver or a slow connection. They contact OneSignal only after they open.
 - The portrait's silk falls back to the main thread when its worker cannot load, and every footer shape exists in the generated sprite.
 - Lazy search loading plus upgraded M3E pending, title, full-text, typo, and empty states.
-- OneSignal startup, cached returning status, token verification, dismissed and denied prompts, download retry, and unsubscribe across reloads and tabs.
+- OneSignal startup, cached returning status before the first paint, token verification, late tokens, dismissed and denied prompts, download and startup retry, the blocked-download and iPhone messages, and unsubscribe across reloads and tabs.
+- Page widths, the navbar, catalog titles and gallery columns on small, folded, unfolded, low and large screens.
+- Slowly arriving fonts request no additional faces.
+- Article controls at their final place without modules, repeated early taps, the preloaded plastic film, and backgrounds that rest under the mobile menu.
 - Gallery thumbnail loading before and after a scroll, full-resolution loading feedback, lightbox scroll locking, and focus restoration after activation without focus.
 - Gallery recovery with suppressed intersection and load callbacks, a stalled decode promise, an interrupted WebP request, delayed originals, and a failed original followed by reopening. Check that loaded tiles have no active skeleton animations and the lightbox removes its indicator.
 - One canonical link and one set of structured data per gallery or article, including after switching an article's language.
@@ -290,6 +293,28 @@ These numbers apply when Chromium has built the page in the background. Without 
 Two traps for later measurements: phone emulation gives a prerendered page a different size from the visible one, which breaks its crossfade only in the recording, and Chrome does not cache files from a server with an untrusted certificate, so slow-network runs need plain HTTP on localhost.
 
 Chromium, Firefox and WebKit matched the previous build on every route at five scroll positions, desktop and phone. Only Home differs: the footer shapes and the portrait's shadow vary at antialiasing level, and WebKit no longer cuts off the top of the portrait's hair. The failures listed in the previous section remain the same.
+
+## Phone tuning, notifications and screen sizes
+
+The home page was measured at a phone-sized window in headless Chrome, which draws WebGL on the processor here. "GPU" is the time of the process that rasterizes and composites, in milliseconds per second.
+
+| Situation | GPU | Renderer |
+| --- | ---: | ---: |
+| Idle | 230 → 155 | 160 → 135 |
+| Scrolling | 223 → 138 | 199 → 185 |
+| Opening and closing the menu | 405 → 237 | 334 → 206 |
+
+At 4× CPU slowdown the menu's first frame appeared after 75 ms instead of 150 ms. Linux WebKit drew the menu at 21 to 24 frames per second instead of 11, and an opening Topics card at 16 to 17 instead of 8. The flicker of an opening picture was reproduced only in WebKit. Chromium shows an undecoded picture as an empty tile for a frame, so pictures are decoded before they can move.
+
+The controls that need a module now look the same before and after it runs: 278 pixels of the article's first phone screen change, instead of 1,869, and 89 pixels of the archive, instead of 2,118.
+
+On a 150 ms, 1.6 Mbps connection first paints and page weights stayed the same. On Photography the plastic film arrives after 1.68 s instead of 1.87 s. The first cover shares the connection with it and arrives after 1.49 s instead of 1.25 s, so the finished card appears earlier.
+
+Every route was checked at 19 sizes from 320 × 568 to 2560 × 1440, including folded and unfolded phones, tablets in both directions and phones on their side. No page scrolls sideways, no text is cut off, and `responsive-layout.spec.ts` keeps six of these sizes under test. The visual baselines were regenerated after a review of every difference.
+
+All Chrome and Android interaction tests pass. The remaining failures also occur with the previous build: narration seeking in Firefox, and in WebKit and iPhone the portrait's silk, the steganography pixel check and the lightbox focus race.
+
+OneSignal cannot be reached from the test environment. The subscription flow ran against a mock, and the notification script against recorded answers. A real subscription and a real notification must be checked after a deployment.
 
 ## Deployment boundary
 

@@ -108,4 +108,5 @@ Before merging a post:
 - Run every applicable generator and review its diff.
 - Run `npm run verify`.
 - Run `npm run test:e2e` and `npm run test:visual` for reader or layout changes.
-- Add `[skip-notify]` to the commit message when a content-path change must not send a production notification.
+- Pushing a new article to `main` notifies the subscribers once it is live. Edits do not. Add `[skip-notify]` to the message of the last commit to publish an article silently.
+- To announce an article again, or after a failed run, start the "Notify Subscribers on New Post" workflow by hand and enter the article's folder name.
