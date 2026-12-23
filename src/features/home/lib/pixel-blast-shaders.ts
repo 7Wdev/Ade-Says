@@ -1,4 +1,4 @@
-/** Shared WebGL program setup and the two pixel-background passes. */
+/** WebGL program setup and the shader that turns the calculated field into colored squares. */
 const vertexShader = `
 attribute vec2 aPosition;
 
@@ -13,83 +13,6 @@ precision highp float;
 #else
 precision mediump float;
 #endif
-`;
-
-// A field texel holds one noise/ripple value for an entire 8 × 8 group of squares.
-export const fieldShader = `
-${precision}
-uniform vec2 uResolution;
-uniform vec2 uFieldOrigin;
-uniform float uCellSize;
-uniform float uTime;
-uniform vec2 uClickPos[10];
-uniform float uClickTimes[10];
-
-float hash11(float n) {
-  return fract(sin(n) * 43758.5453123);
-}
-
-float valueNoise(vec3 p) {
-  vec3 ip = floor(p);
-  vec3 fp = fract(p);
-  vec3 w = fp * fp * (3.0 - 2.0 * fp);
-
-  float n000 = hash11(dot(ip + vec3(0.0, 0.0, 0.0), vec3(1.0, 57.0, 113.0)));
-  float n100 = hash11(dot(ip + vec3(1.0, 0.0, 0.0), vec3(1.0, 57.0, 113.0)));
-  float n010 = hash11(dot(ip + vec3(0.0, 1.0, 0.0), vec3(1.0, 57.0, 113.0)));
-  float n110 = hash11(dot(ip + vec3(1.0, 1.0, 0.0), vec3(1.0, 57.0, 113.0)));
-  float n001 = hash11(dot(ip + vec3(0.0, 0.0, 1.0), vec3(1.0, 57.0, 113.0)));
-  float n101 = hash11(dot(ip + vec3(1.0, 0.0, 1.0), vec3(1.0, 57.0, 113.0)));
-  float n011 = hash11(dot(ip + vec3(0.0, 1.0, 1.0), vec3(1.0, 57.0, 113.0)));
-  float n111 = hash11(dot(ip + vec3(1.0, 1.0, 1.0), vec3(1.0, 57.0, 113.0)));
-
-  float x00 = mix(n000, n100, w.x);
-  float x10 = mix(n010, n110, w.x);
-  float x01 = mix(n001, n101, w.x);
-  float x11 = mix(n011, n111, w.x);
-  float y0 = mix(x00, x10, w.y);
-  float y1 = mix(x01, x11, w.y);
-
-  return mix(y0, y1, w.z) * 2.0 - 1.0;
-}
-
-float fbm(vec2 uv, float t) {
-  vec3 p = vec3(uv * 2.0, t);
-  float amp = 0.7;
-  float sum = 0.0;
-
-  for (int i = 0; i < 3; ++i) {
-    sum += amp * valueNoise(p);
-    p *= 1.55;
-    amp *= 0.58;
-  }
-
-  return sum * 0.5 + 0.5;
-}
-
-void main() {
-  vec2 cell = floor(gl_FragCoord.xy) + uFieldOrigin;
-  vec2 uv = cell * uCellSize / uResolution * vec2(uResolution.x / uResolution.y, 1.0);
-  float feed = fbm(uv, uTime * 0.045) * 0.58 - 0.26;
-
-  for (int i = 0; i < 10; ++i) {
-    vec2 pos = uClickPos[i];
-    if (pos.x >= 0.0) {
-      vec2 clickUv = ((pos - uResolution * 0.5 - uCellSize * 0.5) / uResolution) * vec2(uResolution.x / uResolution.y, 1.0);
-      float t = max(uTime - uClickTimes[i], 0.0);
-      float r = distance(uv, clickUv);
-      // GLSL pow is undefined for a negative base, even with an exponent of 2.
-      float distanceToRing = (r - 0.4 * t) / 0.12;
-      float ring = exp(-distanceToRing * distanceToRing);
-      float atten = exp(-1.05 * t) * exp(-9.0 * r);
-      feed = max(feed, ring * atten * 1.5);
-    }
-  }
-
-  // Store fractional precision in two channels without needing a float render target.
-  float value = clamp((feed + 1.0) / 3.0, 0.0, 1.0) * 255.0;
-  gl_FragColor = vec4(floor(value) / 255.0, fract(value), 0.0, 1.0);
-}
 `;
 
 export const compositeShader = `
@@ -117,10 +40,11 @@ float bayer8(vec2 a) {
 void main() {
   vec2 centered = gl_FragCoord.xy - uResolution * 0.5;
   vec2 cell = floor(centered / (8.0 * uPixelSize)) - uFieldOrigin;
+  // A field texel holds one noise/ripple value for an entire 8 × 8 group of squares.
   vec2 field = texture2D(uField, (cell + 0.5) / uFieldResolution).rg;
   float feed = 3.0 * (field.r + field.g / 255.0) - 1.0;
   if (!(feed + bayer8(gl_FragCoord.xy / uPixelSize) >= 1.0)) {
-    gl_FragColor = vec4(0.0);
+    gl_FragColor = vec4(0.0, 0.0, 0.0, 1.0);
     return;
   }
 
@@ -139,7 +63,7 @@ void main() {
   vec2 norm = gl_FragCoord.xy / uResolution;
   float edge = min(min(norm.x, norm.y), min(1.0 - norm.x, 1.0 - norm.y));
   float alpha = smoothstep(0.0, 0.25, edge);
-  gl_FragColor = vec4(pixelColor * (alpha / 255.0), alpha);
+  gl_FragColor = vec4(pixelColor * (alpha / 255.0), 1.0);
 }
 `;
 

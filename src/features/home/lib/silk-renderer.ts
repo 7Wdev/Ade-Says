@@ -1,3 +1,6 @@
+/** The cloth moves slowly. A 90 or 120 Hz phone gains nothing from drawing it more than 60 times a second. */
+const MIN_FRAME_MS = 1000 / 75;
+
 export type SilkOptions = {
   color: string;
   noiseIntensity: number;
@@ -195,12 +198,13 @@ export function createSilkRenderer(canvas: HTMLCanvasElement | OffscreenCanvas, 
 
   const render = (time: number) => {
     if (!running) return;
+    animationFrame = requestAnimationFrame(render);
+    if (time - lastTime < MIN_FRAME_MS) return;
 
     elapsed += 0.1 * ((time - lastTime) / 1000);
     lastTime = time;
     gl.uniform1f(uTime, elapsed);
     gl.drawArrays(gl.TRIANGLES, 0, 6);
-    animationFrame = requestAnimationFrame(render);
   };
 
   const setRunning = (nextRunning: boolean) => {

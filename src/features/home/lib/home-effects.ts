@@ -1,4 +1,5 @@
 import '@m3e/web/divider';
+import { steadyImages } from '../../../lib/client/steady-image';
 import { scheduleHomeWarmup } from './home-warmup';
 import { connectVisibleHomeEffect } from './visible-home-effect';
 
@@ -18,7 +19,7 @@ function preparePortrait() {
           if (!event.persisted) cleanup?.();
         });
       });
-    });
+    }, { connectEarly: true });
   }
 }
 
@@ -51,6 +52,7 @@ export function prepareHomeEffects() {
   preparePortrait();
   prepareClock();
   prepareFooter();
+  steadyImages(document.querySelector('.home-editorial-section'));
   scheduleHomeWarmup(() => {
     for (const image of document.querySelectorAll<HTMLImageElement>('.home-container img[loading="lazy"]')) {
       image.loading = 'eager';

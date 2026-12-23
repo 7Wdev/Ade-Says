@@ -34,7 +34,8 @@ const greetingLabel = GREETINGS.map(({ language, text }) => `${language}: ${text
 
     // Preserve the current animation position while the reader is further down the page.
     let visible = true;
-    const sync = () => root.toggleAttribute('data-paused', !visible || document.hidden);
+    let covered = false;
+    const sync = () => root.toggleAttribute('data-paused', !visible || covered || document.hidden);
     if (typeof IntersectionObserver === 'function') {
       new IntersectionObserver((entries) => {
         visible = entries[entries.length - 1].isIntersecting;
@@ -42,6 +43,11 @@ const greetingLabel = GREETINGS.map(({ language, text }) => `${language}: ${text
       }, { rootMargin: '80px' }).observe(root);
     }
     document.addEventListener('visibilitychange', sync);
+    // Blurring the word behind the mobile menu would slow down the menu's own animation.
+    document.addEventListener('ade:page-cover', (event) => {
+      covered = event.detail;
+      sync();
+    });
     sync();
     root.setAttribute('data-rotating', '');
   })();

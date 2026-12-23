@@ -112,6 +112,14 @@
   background-color: #100f13;
 }
 
+/* WebKit filters a picture without a layer of its own on the processor for every frame of the
+   resize, and brightens it before the panel has had time to open. Other engines gain nothing. */
+@supports (-webkit-hyphens: auto) {
+  .immersive-gallery[data-resizing] .gallery-img {
+    will-change: transform, filter;
+  }
+}
+
 .gallery-panel-trigger {
   position: absolute;
   inset: 0;

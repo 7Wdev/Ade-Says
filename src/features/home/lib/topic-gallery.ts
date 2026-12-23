@@ -1,3 +1,5 @@
+import { steadyImage } from '../../../lib/client/steady-image';
+
 /** Coordinates pointer hover and button activation for the homepage topic cards. */
 export function installTopicGallery(gallery: HTMLElement) {
   let activePanel: HTMLElement | null = null;
@@ -13,8 +15,8 @@ export function installTopicGallery(gallery: HTMLElement) {
   const select = (panel: HTMLElement | null) => {
     if (panel === activePanel) return;
     if (touchInput.matches) {
-      // Every sibling changes size. Keep a backing surface until the longest
-      // image transition finishes, including when another tap reverses it.
+      // Every sibling changes size. Keep the backing surface and WebKit's image layers until
+      // the longest image transition finishes, including when another tap reverses it.
       gallery.setAttribute('data-resizing', '');
       window.clearTimeout(settleTimer);
       settleTimer = window.setTimeout(() => gallery.removeAttribute('data-resizing'), 850);
@@ -29,13 +31,9 @@ export function installTopicGallery(gallery: HTMLElement) {
     const image = panel.querySelector<HTMLImageElement>('.gallery-img');
     if (image) {
       // Decode after the browser's lazy request, before the visitor starts a zoom.
-      const prepare = async () => {
-        if (!image.naturalWidth) return;
-        await image.decode?.().catch(() => undefined);
-        if (image.naturalWidth) image.dataset.ready = '';
-      };
-      if (image.complete) void prepare();
-      else image.addEventListener('load', prepare, { once: true });
+      void steadyImage(image).then((usable) => {
+        if (usable) image.dataset.ready = '';
+      });
     }
     let lastPointerType = '';
     panel.addEventListener('pointerenter', (event) => {

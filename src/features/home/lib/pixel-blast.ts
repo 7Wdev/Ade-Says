@@ -1,19 +1,29 @@
+import { onPageCovered } from '../../../lib/client/page-cover';
 import { startCanvasWorker } from './canvas-worker';
 import type { Viewport } from './pixel-blast-playback';
 import type { PixelWorkerMessage } from './pixel-blast-worker';
 
+/** A momentum scroll reports positions every frame. This much silence means that it has stopped. */
+const SCROLL_REST_MS = 140;
+
 type Renderer = {
   resize(viewport: Viewport): void;
   setRunning(running: boolean): void;
+  setScrolling(active: boolean): void;
   pointer(x: number, y: number): void;
   dispose(): void;
 };
 
-async function startWorker(canvas: HTMLCanvasElement, viewport: Viewport, timeOffset: number): Promise<Renderer | undefined> {
+async function startWorker(
+  canvas: HTMLCanvasElement,
+  viewport: Viewport,
+  timeOffset: number,
+  economy: boolean,
+): Promise<Renderer | undefined> {
   const worker = await startCanvasWorker(
     canvas,
     () => new Worker(new URL('./pixel-blast-worker.ts', import.meta.url), { type: 'module' }),
-    (offscreen) => ({ type: 'start', canvas: offscreen, timeOffset, viewport }) satisfies PixelWorkerMessage,
+    (offscreen) => ({ type: 'start', canvas: offscreen, economy, timeOffset, viewport }) satisfies PixelWorkerMessage,
   );
   if (!worker) return;
 
@@ -21,28 +31,32 @@ async function startWorker(canvas: HTMLCanvasElement, viewport: Viewport, timeOf
   return {
     resize: (nextViewport) => send({ type: 'resize', viewport: nextViewport }),
     setRunning: (running) => send({ type: 'playback', running }),
+    setScrolling: (active) => send({ type: 'scrolling', active }),
     pointer: (x, y) => send({ type: 'pointer', x, y }),
     dispose: () => worker.terminate(),
   };
 }
 
-async function startLocal(canvas: HTMLCanvasElement, timeOffset: number) {
+async function startLocal(canvas: HTMLCanvasElement, timeOffset: number, economy: boolean) {
   const [{ createPixelPlayback }, { createPixelScene, getPixelContext }] = await Promise.all([
     import('./pixel-blast-playback'),
     import('./pixel-blast-scene'),
   ]);
   const gl = getPixelContext(canvas);
   const scene = gl ? await createPixelScene(canvas, gl) : undefined;
-  if (scene) return createPixelPlayback(scene, timeOffset);
+  if (scene) return createPixelPlayback(scene, timeOffset, economy);
 }
 
 /** Bridges DOM measurements, visibility, and pointer input to the pixel renderer. */
 export async function mountPixelBlast(canvas: HTMLCanvasElement) {
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   const mobile = window.matchMedia('(max-width: 768px)');
+  const economy = window.matchMedia('(hover: none) and (pointer: coarse)').matches;
   const timeOffset = Math.random() * 1000;
   let isIntersecting = true;
   let covered = false;
+  let menuCovers = false;
+  let scrollTimer = 0;
   let visibilityFrame = 0;
   let viewport: Viewport;
   let target = canvas;
@@ -61,13 +75,13 @@ export async function mountPixelBlast(canvas: HTMLCanvasElement) {
 
   let renderer: Renderer | undefined;
   try {
-    renderer = await startWorker(target, measure(), timeOffset);
+    renderer = await startWorker(target, measure(), timeOffset, economy);
   } catch {
     target = canvas.cloneNode() as HTMLCanvasElement;
     canvas.replaceWith(target);
   }
   const renderMode = renderer ? 'worker' : 'main';
-  renderer ??= await startLocal(target, timeOffset);
+  renderer ??= await startLocal(target, timeOffset, economy);
   if (!renderer) return;
   const activeRenderer = renderer;
 
@@ -77,7 +91,9 @@ export async function mountPixelBlast(canvas: HTMLCanvasElement) {
     viewport = next;
     activeRenderer.resize(viewport);
   };
-  const syncPlayback = () => activeRenderer.setRunning(!reducedMotion.matches && !document.hidden && isIntersecting && !covered);
+  const syncPlayback = () => activeRenderer.setRunning(
+    !reducedMotion.matches && !document.hidden && isIntersecting && !covered && !menuCovers,
+  );
   const updateCover = () => {
     visibilityFrame = 0;
     if (!nearbyCovers.size && !covered) return;
@@ -108,6 +124,15 @@ export async function mountPixelBlast(canvas: HTMLCanvasElement) {
     else window.removeEventListener('scroll', scheduleCoverUpdate);
     scheduleCoverUpdate();
   };
+  // Drawing the page's next rows and drawing this canvas share one graphics queue on a phone.
+  const restDuringScroll = () => {
+    if (scrollTimer) window.clearTimeout(scrollTimer);
+    else activeRenderer.setScrolling(true);
+    scrollTimer = window.setTimeout(() => {
+      scrollTimer = 0;
+      activeRenderer.setScrolling(false);
+    }, SCROLL_REST_MS);
+  };
   const pointer = (event: PointerEvent) => {
     if (reducedMotion.matches || covered) return;
     const rect = target.getBoundingClientRect();
@@ -129,6 +154,11 @@ export async function mountPixelBlast(canvas: HTMLCanvasElement) {
   intersectionObserver?.observe(target);
   window.addEventListener('resize', resize);
   window.addEventListener('pointerdown', pointer, { passive: true });
+  if (economy) window.addEventListener('scroll', restDuringScroll, { passive: true });
+  const stopMenuUpdates = onPageCovered((nextCovered) => {
+    menuCovers = nextCovered;
+    syncPlayback();
+  });
   let coverObserver: IntersectionObserver | undefined;
   if (covers.length) {
     if (typeof IntersectionObserver === 'undefined') {
@@ -160,6 +190,9 @@ export async function mountPixelBlast(canvas: HTMLCanvasElement) {
     coverObserver?.disconnect();
     window.removeEventListener('resize', resize);
     window.removeEventListener('pointerdown', pointer);
+    window.removeEventListener('scroll', restDuringScroll);
+    window.clearTimeout(scrollTimer);
+    stopMenuUpdates();
     window.cancelAnimationFrame(visibilityFrame);
     window.removeEventListener('scroll', scheduleCoverUpdate);
     window.removeEventListener('resize', scheduleCoverUpdate);

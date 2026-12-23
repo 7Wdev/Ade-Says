@@ -1,3 +1,4 @@
+import { onPageCovered } from '../../../lib/client/page-cover';
 import { startCanvasWorker } from './canvas-worker';
 import type { SilkWorkerMessage } from './silk-background-worker';
 import type { SilkOptions, SilkSize } from './silk-renderer';
@@ -32,6 +33,7 @@ export async function mountSilkBackground(canvas: HTMLCanvasElement, options: Si
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   let target = canvas;
   let visible = typeof IntersectionObserver === 'undefined';
+  let menuCovers = false;
 
   const measure = (): SilkSize => {
     const dpr = Math.min(window.devicePixelRatio || 1, 1.35);
@@ -60,7 +62,9 @@ export async function mountSilkBackground(canvas: HTMLCanvasElement, options: Si
     size = next;
     activeRenderer.resize(next);
   };
-  const updatePlayback = () => activeRenderer.setRunning(visible && !document.hidden && !reducedMotion.matches);
+  const updatePlayback = () => activeRenderer.setRunning(
+    visible && !menuCovers && !document.hidden && !reducedMotion.matches,
+  );
 
   resize();
   const resizeObserver = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(resize);
@@ -68,6 +72,10 @@ export async function mountSilkBackground(canvas: HTMLCanvasElement, options: Si
   window.addEventListener('resize', resize);
   document.addEventListener('visibilitychange', updatePlayback);
   reducedMotion.addEventListener('change', updatePlayback);
+  const stopMenuUpdates = onPageCovered((covered) => {
+    menuCovers = covered;
+    updatePlayback();
+  });
 
   const intersectionObserver = typeof IntersectionObserver === 'undefined'
     ? null
@@ -85,6 +93,7 @@ export async function mountSilkBackground(canvas: HTMLCanvasElement, options: Si
     document.removeEventListener('visibilitychange', updatePlayback);
     reducedMotion.removeEventListener('change', updatePlayback);
     intersectionObserver?.disconnect();
+    stopMenuUpdates();
     activeRenderer.dispose();
   };
 }
