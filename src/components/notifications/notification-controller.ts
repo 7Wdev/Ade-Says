@@ -1,6 +1,6 @@
 import { onPageActivated } from '../../lib/client/page-activation';
 import type { OneSignalSdk } from '../../types/onesignal';
-import { loadOneSignal } from './onesignal-loader';
+import { loadOneSignal, OneSignalUnavailableError } from './onesignal-loader';
 import {
   NOTIFICATION_STATUS_KEY,
   readSubscriptionHint,
@@ -8,6 +8,8 @@ import {
 } from './subscription-cache';
 
 const REQUEST_TIMEOUT_MS = 15_000;
+/** How long a subscription may take to receive its push token before it counts as missing. */
+const TOKEN_TIMEOUT_MS = 10_000;
 
 export type NotificationStatus = 'denied' | 'granted' | 'idle' | 'requesting';
 type Language = 'ar' | 'en';
@@ -18,6 +20,9 @@ const MESSAGES = {
   blocked: { ar: '\u0627\u0644\u0625\u0634\u0639\u0627\u0631\u0627\u062a \u0645\u062d\u0638\u0648\u0631\u0629 \u0641\u064a \u0625\u0639\u062f\u0627\u062f\u0627\u062a \u0627\u0644\u0645\u062a\u0635\u0641\u062d', en: 'Notifications are blocked in your browser settings' },
   unsubscribed: { ar: '\u062a\u0645 \u0625\u064a\u0642\u0627\u0641 \u0625\u0634\u0639\u0627\u0631\u0627\u062a \u0627\u0644\u0645\u062f\u0648\u0646\u0629', en: 'Blog notifications turned off' },
   subscribed: { ar: '\u062a\u0645 \u062a\u0641\u0639\u064a\u0644 \u0625\u0634\u0639\u0627\u0631\u0627\u062a \u0627\u0644\u0645\u062f\u0648\u0646\u0629', en: 'Blog notifications turned on' },
+  // iOS offers web notifications only to sites on the Home Screen.
+  homeScreen: { ar: 'أضف الموقع إلى الشاشة الرئيسية، ثم اشترك من هناك', en: 'Tap Share, choose Add to Home Screen, then subscribe from there' },
+  unavailable: { ar: 'تعذّر تحميل خدمة الإشعارات. قد يكون مانع الإعلانات هو السبب', en: 'The notification service could not load. An ad blocker may be stopping it' },
   failed: { ar: '\u062a\u0639\u0630\u0651\u0631 \u062a\u062d\u062f\u064a\u062b \u0625\u0639\u062f\u0627\u062f\u0627\u062a \u0627\u0644\u0625\u0634\u0639\u0627\u0631\u0627\u062a', en: 'Could not update notification settings' },
 } as const;
 
@@ -43,6 +48,32 @@ function getPermission() {
 
 function isSubscribed(subscription: Subscription) {
   return getPermission() === 'granted' && subscription.optedIn && Boolean(subscription.token);
+}
+
+function needsHomeScreen() {
+  const isAppleTouch = /iP(hone|ad|od)/.test(navigator.userAgent)
+    || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+  return isAppleTouch && !window.matchMedia('(display-mode: standalone)').matches;
+}
+
+/** Opting in can finish before the push service has answered with a token. */
+function waitForToken(subscription: Subscription) {
+  return new Promise<void>((resolve) => {
+    if (isSubscribed(subscription)) {
+      resolve();
+      return;
+    }
+    const finish = () => {
+      window.clearTimeout(timeout);
+      window.clearInterval(poll);
+      subscription.removeEventListener('change', check);
+      resolve();
+    };
+    const check = () => { if (isSubscribed(subscription)) finish(); };
+    const timeout = window.setTimeout(finish, TOKEN_TIMEOUT_MS);
+    const poll = window.setInterval(check, 500);
+    subscription.addEventListener('change', check);
+  });
 }
 
 export function getInitialNotificationStatus(): NotificationStatus {
@@ -75,6 +106,8 @@ export function connectNotifications(onStatus: (status: NotificationStatus) => v
   let disposed = false;
   let requesting = false;
   let preferOtherTab = false;
+  let tokenTimer = 0;
+  let tokenIsLate = false;
 
   const synchronize = () => {
     if (disposed || requesting) return;
@@ -85,6 +118,15 @@ export function connectNotifications(onStatus: (status: NotificationStatus) => v
     }
 
     const active = isSubscribed(subscription);
+    if (!active && subscription.optedIn && !tokenIsLate && readSubscriptionHint() === 'subscribed') {
+      // The SDK is still restoring this device's token. Keep the button as it is until that is settled.
+      tokenTimer ||= window.setTimeout(() => {
+        tokenIsLate = true;
+        synchronize();
+      }, TOKEN_TIMEOUT_MS);
+      onStatus('granted');
+      return;
+    }
     if (active) writeSubscriptionHint('subscribed');
     else if (readSubscriptionHint() === 'subscribed') writeSubscriptionHint(null);
     onStatus(active ? 'granted' : 'idle');
@@ -150,6 +192,7 @@ export function connectNotifications(onStatus: (status: NotificationStatus) => v
       disposed = true;
       if (idleCallback !== undefined) window.cancelIdleCallback(idleCallback);
       window.clearTimeout(timer);
+      window.clearTimeout(tokenTimer);
       window.removeEventListener('storage', onStorage);
       window.removeEventListener('pageshow', onVisibilityChange);
       window.removeEventListener('focus', onVisibilityChange);
@@ -160,7 +203,7 @@ export function connectNotifications(onStatus: (status: NotificationStatus) => v
     async toggle(lang: Language) {
       if (requesting || disposed) return;
       if (!window.Notification) {
-        await showMessage(MESSAGES.unsupported[lang], true);
+        await showMessage(MESSAGES[needsHomeScreen() ? 'homeScreen' : 'unsupported'][lang], true);
         return;
       }
       if (getPermission() === 'denied') {
@@ -194,12 +237,14 @@ export function connectNotifications(onStatus: (status: NotificationStatus) => v
           await withTimeout(subscription.optIn());
           if (getPermission() !== 'granted') return;
           if (!subscription.token) await withTimeout(sdk.Notifications.requestPermission());
+          await waitForToken(subscription);
           if (!isSubscribed(subscription)) throw new Error('OneSignal did not confirm the subscription');
           writeSubscriptionHint('subscribed');
         }
         if (!disposed) void showMessage((wasSubscribed ? MESSAGES.unsubscribed : MESSAGES.subscribed)[lang]);
-      } catch {
-        if (!disposed) void showMessage(MESSAGES.failed[lang], true);
+      } catch (error) {
+        const reason = error instanceof OneSignalUnavailableError ? 'unavailable' : 'failed';
+        if (!disposed) void showMessage(MESSAGES[reason][lang], true);
       } finally {
         requesting = false;
         preferOtherTab = false;

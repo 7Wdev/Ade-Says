@@ -10,29 +10,40 @@ const SDK_OPTIONS = {
 
 let sdkPromise: Promise<OneSignalSdk> | undefined;
 
-/** Shares one initialization per page and lets a later action retry a failed download. */
+/** The download never arrived, which usually means that a content blocker stopped it. */
+export class OneSignalUnavailableError extends Error {}
+
+/** Shares one initialization per page and lets a later action retry a failed one. */
 export function loadOneSignal(): Promise<OneSignalSdk> {
   sdkPromise ??= new Promise((resolve, reject) => {
+    // OneSignal replaces this array when it loads. Its own push() then runs the callback at once.
     const deferred = window.OneSignalDeferred ??= [];
     const initialize = async (sdk: OneSignalSdk) => {
       try {
         await sdk.init({ ...SDK_OPTIONS, autoResubscribe: readSubscriptionHint() !== 'unsubscribed' });
-        resolve(sdk);
       } catch (error) {
-        reject(error);
+        // An attempt that failed late can still have completed the setup.
+        if (!/already initialized/i.test(String(error))) {
+          sdkPromise = undefined;
+          reject(error);
+          return;
+        }
       }
+      resolve(sdk);
     };
     deferred.push(initialize);
+    if (document.querySelector('script[data-onesignal-sdk="loaded"]')) return;
 
     const script = document.createElement('script');
     script.dataset.onesignalSdk = 'true';
     script.src = SDK_URL;
+    script.addEventListener('load', () => { script.dataset.onesignalSdk = 'loaded'; }, { once: true });
     script.addEventListener('error', () => {
       const index = deferred.indexOf(initialize);
       if (index !== -1) deferred.splice(index, 1);
       script.remove();
       sdkPromise = undefined;
-      reject(new Error('Could not load OneSignal'));
+      reject(new OneSignalUnavailableError('Could not load OneSignal'));
     }, { once: true });
     document.head.append(script);
   });

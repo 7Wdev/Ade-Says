@@ -1,7 +1,38 @@
+---
+import { getNotificationIcon, getNotificationLabels } from './notification-controller';
+import { NOTIFICATION_STATUS_KEY } from './subscription-cache';
+
+const labels = getNotificationLabels('en');
+const known = {
+  key: NOTIFICATION_STATUS_KEY,
+  denied: { className: 'is-denied', icon: getNotificationIcon('denied'), label: labels.blocked },
+  granted: { className: 'is-subscribed', icon: getNotificationIcon('granted'), label: labels.subscribed },
+};
+---
+
 <m3e-button class="subscribe-btn" shape="rounded" size="small" type="button" variant="tonal" data-archive-notifications>
   <m3e-icon aria-hidden="true" filled name="notifications" slot="icon" variant="rounded" />
   <span data-notification-label>Subscribe</span>
 </m3e-button>
+
+{/* Runs before the button is painted, so a returning subscriber never sees it change color. */}
+<script is:inline define:vars={{ known }}>
+  (() => {
+    const permission = window.Notification?.permission;
+    let subscribed = false;
+    try {
+      subscribed = localStorage.getItem(known.key) === 'subscribed';
+    } catch {
+      // Without storage the live subscription decides, once it is known.
+    }
+    const status = permission === 'denied' ? known.denied : permission === 'granted' && subscribed ? known.granted : null;
+    if (!status) return;
+    const button = document.querySelector('[data-archive-notifications]');
+    button.classList.add(status.className);
+    button.querySelector('m3e-icon').setAttribute('name', status.icon);
+    button.querySelector('[data-notification-label]').textContent = status.label;
+  })();
+</script>
 
 <script>
   import { connectNotifications, getNotificationIcon, getNotificationLabels } from './notification-controller';

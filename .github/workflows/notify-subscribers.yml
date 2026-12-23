@@ -5,107 +5,51 @@ on:
     branches: [main]
     paths:
       - "src/content/posts/**"
+  # Announce an article by hand, for example after a failed run.
+  workflow_dispatch:
+    inputs:
+      slug:
+        description: "Folder name of the article, such as 02-steganography"
+        required: true
+        type: string
 
 permissions:
   contents: read
-  deployments: read
+
+concurrency:
+  group: notify-subscribers
+  cancel-in-progress: false
 
 jobs:
   notify:
     if: >-
       github.ref == 'refs/heads/main' &&
-      !contains(github.event.head_commit.message, '[skip-notify]')
+      !contains(github.event.head_commit.message || '', '[skip-notify]')
     runs-on: ubuntu-latest
+    timeout-minutes: 30
 
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
         with:
-          fetch-depth: 2
+          # The pushed range can span any number of commits. Only text is needed from it.
+          fetch-depth: 0
+          filter: blob:none
+          sparse-checkout: |
+            scripts
+            src/content/posts/*/index.md
+          sparse-checkout-cone-mode: false
 
-      - name: Detect changed post
-        id: detect
-        shell: bash
-        run: |
-          set -euo pipefail
-          changed_files="$(git diff --name-only HEAD~1 HEAD -- src/content/posts || true)"
-          post_dir="$(printf '%s\n' "$changed_files" | awk -F/ '$5 == "index.md" { print $4; exit }')"
-
-          if [[ -z "$post_dir" ]]; then
-            echo "skip=true" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
-
-          echo "post_dir=$post_dir" >> "$GITHUB_OUTPUT"
-          echo "skip=false" >> "$GITHUB_OUTPUT"
-
-      - name: Wait for Vercel production deployment
-        if: steps.detect.outputs.skip != 'true'
-        id: deployment
-        uses: patrickedqvist/wait-for-vercel-preview@v1.3.3
+      - name: Set up Node
+        uses: actions/setup-node@v4
         with:
-          environment: Production
-          max_timeout: 300
-          token: ${{ secrets.GITHUB_TOKEN }}
+          node-version: 24
 
-      - name: Read post metadata
-        if: steps.detect.outputs.skip != 'true'
-        id: metadata
+      - name: Announce new articles
         env:
-          POST_DIR: ${{ steps.detect.outputs.post_dir }}
-        shell: bash
-        run: |
-          set -euo pipefail
-          post_file="src/content/posts/${POST_DIR}/index.md"
-
-          if [[ ! -f "$post_file" ]]; then
-            echo "skip=true" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
-
-          frontmatter="$(sed -n '/^---$/,/^---$/p' "$post_file")"
-          title="$(printf '%s\n' "$frontmatter" | sed -n 's/^title:[[:space:]]*//p' | sed 's/^["'"'"']//;s/["'"'"']$//' | head -1)"
-          excerpt="$(printf '%s\n' "$frontmatter" | sed -n 's/^excerpt:[[:space:]]*//p' | sed 's/^["'"'"']//;s/["'"'"']$//' | head -1)"
-
-          echo "title=$title" >> "$GITHUB_OUTPUT"
-          echo "excerpt=$excerpt" >> "$GITHUB_OUTPUT"
-          echo "slug=$POST_DIR" >> "$GITHUB_OUTPUT"
-          echo "skip=false" >> "$GITHUB_OUTPUT"
-
-      - name: Send OneSignal notification
-        if: >-
-          steps.detect.outputs.skip != 'true' &&
-          steps.metadata.outputs.skip != 'true' &&
-          steps.metadata.outputs.title != ''
-        env:
+          AFTER_SHA: ${{ github.sha }}
+          BEFORE_SHA: ${{ github.event.before }}
           ONESIGNAL_APP_ID: ${{ secrets.ONESIGNAL_APP_ID }}
           ONESIGNAL_REST_API_KEY: ${{ secrets.ONESIGNAL_REST_API_KEY }}
-          POST_EXCERPT: ${{ steps.metadata.outputs.excerpt }}
-          POST_SLUG: ${{ steps.metadata.outputs.slug }}
-          POST_TITLE: ${{ steps.metadata.outputs.title }}
-        shell: bash
-        run: |
-          set -euo pipefail
-          heading=$'\U0001F4DD New on Ade Says'
-          separator=$'\u2014'
-          payload="$(jq -n \
-            --arg app_id "$ONESIGNAL_APP_ID" \
-            --arg heading "$heading" \
-            --arg message "${POST_TITLE} ${separator} ${POST_EXCERPT}" \
-            --arg name "New Post: ${POST_TITLE}" \
-            --arg url "https://ade-says.vercel.app/post/${POST_SLUG}" \
-            '{
-              app_id: $app_id,
-              included_segments: ["Total Subscriptions"],
-              name: $name,
-              headings: { en: $heading },
-              contents: { en: $message },
-              url: $url,
-              chrome_web_image: "https://ade-says.vercel.app/favicon.svg"
-            }')"
-
-          curl --fail-with-body --silent --show-error --request POST \
-            --url "https://api.onesignal.com/notifications" \
-            --header "Authorization: Key ${ONESIGNAL_REST_API_KEY}" \
-            --header "Content-Type: application/json; charset=utf-8" \
-            --data "$payload"
+          POST_SLUG: ${{ inputs.slug }}
+        run: node scripts/notify-subscribers.mjs
