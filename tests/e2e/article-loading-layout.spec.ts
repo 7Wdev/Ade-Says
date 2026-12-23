@@ -92,14 +92,18 @@ test('the full Arabic font only downloads when needed for article text', async (
         .map(([, url, ranges]) => ({ url: new URL(url!, document.baseURI).pathname, ranges }))
     ));
     return {
-      label: fontStyles.find(({ ranges }) => ranges === 'U+631,U+639')?.url,
+      label: fontStyles.find(({ ranges }) => ranges === 'U+20,U+631,U+639')?.url,
+      latin: fontStyles.find(({ ranges }) => ranges.startsWith('U+0000-00FF'))?.url,
       text: fontStyles.find(({ ranges }) => ranges.includes('U+0600-06FF'))?.url,
     };
   });
   expect(fonts.label).toBeTruthy();
+  expect(fonts.latin).toBeTruthy();
   expect(fonts.text).toBeTruthy();
   await expect.poll(() => fetchedFonts.has(fonts.label!)).toBe(true);
   expect(fetchedFonts.has(fonts.text!)).toBe(false);
+  // The label has its own space, so English pages need neither face of the full family.
+  expect(fetchedFonts.has(fonts.latin!)).toBe(false);
 
   await page.locator('m3e-button-segment[value="ar"]').click();
   await expect(page.locator('.article-content')).toHaveAttribute('dir', 'rtl');

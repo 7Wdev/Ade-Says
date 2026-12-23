@@ -1,0 +1,16 @@
+---
+import type { PhotoAsset } from '../../../types/photography';
+
+interface Props {
+  photos: readonly PhotoAsset[];
+}
+
+const geometry = Astro.props.photos.map(({ height, id, thumbSrc, width }) => ({ height, id, thumbSrc, width }));
+---
+
+<script is:inline type="application/json" data-opening-photos set:html={JSON.stringify(geometry)}></script>
+<script>
+  import { preloadOpeningThumbnails } from '../lib/opening-thumbnails';
+
+  preloadOpeningThumbnails();
+</script>

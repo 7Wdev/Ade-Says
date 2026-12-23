@@ -249,8 +249,8 @@
 }
 .blog-result-card.mag-color-glass {
   background: rgba(255, 255, 255, 0.03);
-  backdrop-filter: blur(30px);
   -webkit-backdrop-filter: blur(30px);
+  backdrop-filter: blur(30px);
   color: #fff;
 }
 

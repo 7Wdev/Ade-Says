@@ -23,7 +23,7 @@
 }
 
 :root[data-article-id] {
-  --md-sys-typescale-body-font: var(--font-article-body);
+  --md-sys-typescale-body-font: var(--font-body-core), var(--font-article-body);
 }
 
 .article-dynamic-theme,

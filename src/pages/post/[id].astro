@@ -1,6 +1,6 @@
 ---
 import ArticleCover from '../../features/article/components/ArticleCover.astro';
-import mathStyles from 'katex/dist/katex.min.css?url';
+import mathStyles from 'katex/dist/katex.min.css?inline';
 import ArticlePage from '../../features/article/components/ArticlePage';
 import SiteLayout from '../../layouts/SiteLayout.astro';
 import { buildPostSeo } from '../../lib/seo/seo-metadata';
@@ -27,7 +27,7 @@ const hasMath = reader.pages.some(page => page.en.hasMath || page.ar?.hasMath);
 ---
 
 <SiteLayout articleId={post.meta.id} metadata={metadata} section="blog">
-  {hasMath && <link rel="stylesheet" href={mathStyles} slot="preload" />}
+  {hasMath && <style is:inline set:html={mathStyles} slot="preload"></style>}
   {post.meta.thumbnail && (
     <link as="image" fetchpriority="low" href={post.meta.thumbnail} rel="preload" slot="preload" />
   )}

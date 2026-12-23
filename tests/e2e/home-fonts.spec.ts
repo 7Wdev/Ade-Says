@@ -14,7 +14,7 @@ test('the greeting rotates before external modules arrive and pauses offscreen',
     await page.locator('.home-footer').scrollIntoViewIfNeeded();
     await expect(word).toHaveCSS('animation-play-state', 'paused');
     await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
-    await expect(word).toHaveCSS('animation-play-state', 'running');
+    await expect(word).toHaveCSS('animation-play-state', /^running/);
   } finally {
     resolve();
   }

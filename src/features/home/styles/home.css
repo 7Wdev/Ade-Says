@@ -21,19 +21,30 @@
   }
 }
 
-@keyframes greetingCycle {
-  0% {
+/*
+ * Each word plays two animations that meet in an unmoving state. One long animation would hold that
+ * state with keyframes instead, and an animated blur keeps the main thread rendering every frame.
+ */
+@keyframes greetingEnter {
+  from {
     opacity: 0;
     filter: blur(12px);
     transform: translate3d(0, 34px, 0) rotateX(-35deg) scale(0.92);
   }
-  32.5%,
-  83.2% {
+  to {
     opacity: 1;
     filter: blur(0);
     transform: translate3d(0, 0, 0) rotateX(0deg) scale(1);
   }
-  100% {
+}
+
+@keyframes greetingExit {
+  from {
+    opacity: 1;
+    filter: blur(0);
+    transform: translate3d(0, 0, 0) rotateX(0deg) scale(1);
+  }
+  to {
     opacity: 0;
     filter: blur(10px);
     transform: translate3d(0, -30px, 0) rotateX(28deg) scale(1.05);
@@ -92,8 +103,8 @@
 }
 .glass-panel {
   background: rgba(30, 28, 36, 0.6);
-  backdrop-filter: blur(28px);
   -webkit-backdrop-filter: blur(28px);
+  backdrop-filter: blur(28px);
   border: 1px solid rgba(255, 255, 255, 0.08);
   box-shadow: var(--md-sys-elevation-3);
   transition:
@@ -145,7 +156,9 @@
 
 .greeting-title[data-rotating] .greeting-word {
   will-change: opacity, transform, filter;
-  animation: greetingCycle 2s cubic-bezier(0.2, 0, 0, 1) both;
+  animation:
+    greetingEnter 650ms cubic-bezier(0.2, 0, 0, 1) both,
+    greetingExit 336ms cubic-bezier(0.2, 0, 0, 1) 1664ms forwards;
 }
 
 .greeting-title[data-paused] .greeting-word {
@@ -162,10 +175,15 @@
   letter-spacing: 0;
 }
 
+.greeting-measure-word[lang="pt"],
+.greeting-word[lang="pt"] {
+  font-family: var(--font-portuguese-greeting), var(--md-sys-typescale-display-font);
+}
+
 .greeting-measure-word[lang="ru"],
 .greeting-word[lang="ru"] {
   /* Keep the display face's space metrics for the line box around the Cyrillic subset. */
-  font-family: var(--font-russian-greeting), var(--font-display);
+  font-family: var(--font-russian-greeting), var(--md-sys-typescale-display-font);
 }
 
 .greeting-measure-word[lang="he"],

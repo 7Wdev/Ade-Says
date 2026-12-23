@@ -33,7 +33,7 @@ const {
   section,
 } = Astro.props;
 const article = metadata.type === 'article';
-const articleFont = article && fontData['--font-article-body'].find((face) => face.subset === 'latin')?.src[0]?.url;
+const articleFont = article && fontData['--font-body-core'][0]?.src[0]?.url;
 const home = metadata.canonicalPath === '/';
 const favicon = await getImage({ src: portrait, width: 48, format: 'webp' });
 const touchIcon = await getImage({ src: portrait, width: 180, format: 'png' });
@@ -68,24 +68,22 @@ const navigationItems: Array<{
     <link rel="apple-touch-icon" href={touchIcon.src} />
     <link rel="manifest" href="/manifest.json" />
     <Font
-      cssVariable="--font-display"
-      preload={[{ style: article || home || section === 'portfolio' ? 'italic' : 'normal', subset: 'latin', weight: '400 900' }]}
+      cssVariable="--font-display-core"
+      preload={[{ style: article || home || section === 'portfolio' ? 'italic' : 'normal' }]}
     />
-    {article ? (
-      <>
-        <Font cssVariable="--font-article-body" />
-        {articleFont && <link rel="preload" as="font" href={articleFont} type="font/woff2" crossorigin data-article-font />}
-      </>
-    ) : (
-      <Font cssVariable="--font-body" preload={[{ style: 'normal', subset: 'latin', weight: '300 1000' }]} />
-    )}
+    <Font cssVariable="--font-display" />
+    <Font cssVariable="--font-body-core" preload={!article} />
+    <Font cssVariable={article ? '--font-article-body' : '--font-body'} />
+    {articleFont && <link rel="preload" as="font" href={articleFont} type="font/woff2" crossorigin data-article-font />}
     {article && <Font cssVariable="--font-arabic" />}
     {article && <Font cssVariable="--font-arabic-language-label" />}
     {home && <Font cssVariable="--font-arabic-greeting" />}
     {home && <Font cssVariable="--font-hebrew" />}
+    {home && <Font cssVariable="--font-portuguese-greeting" />}
     {home && <Font cssVariable="--font-russian-greeting" />}
-    <MaterialSymbolsFont fontVariable={home ? '--font-home-symbols' : '--font-symbols'} />
+    <MaterialSymbolsFont fontVariable={article || section === 'blog' ? '--font-symbols' : '--font-core-symbols'} />
     <SeoMetadata metadata={metadata} />
+    <slot name="preload" />
     <script>
       import { installNavbarLinks } from '../components/navigation/navbar-links';
       import { installTooltipSuppression } from '../lib/client/tooltip-suppression';
@@ -99,7 +97,6 @@ const navigationItems: Array<{
       import '@m3e/web/icon';
       import '@m3e/web/icon-button';
     </script>
-    <slot name="preload" />
   </head>
   <body>
     <div class="app-container">

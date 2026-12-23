@@ -22,7 +22,7 @@ const greetingLabel = GREETINGS.map(({ language, text }) => `${language}: ${text
     let index = 0;
 
     root.addEventListener('animationend', (event) => {
-      if (event.animationName !== 'greetingCycle') return;
+      if (event.animationName !== 'greetingExit') return;
       index = (index + 1) % greetings.length;
       const greeting = greetings[index];
       const next = document.createElement('span');

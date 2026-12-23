@@ -11,12 +11,15 @@ import {
   getColumnDurationMs,
   getMotionDelay,
   getVirtualColumnItems,
+  getVisibleCanvasRange,
   type MasonryColumn,
   type MasonryItem,
   type VirtualMasonryItem,
 } from '../lib/gallery-layout';
 import { observeGalleryThumbnail } from '../lib/gallery-thumbnail-loading';
+import { useOpeningThumbnailsSettled } from '../hooks/useOpeningThumbnails';
 import { usePhotoLoad } from '../hooks/usePhotoLoad';
+import { warmLightboxIndicator } from './PhotoLightbox';
 import {
   useColumnMotionFreeze,
   useElementMetrics,
@@ -48,6 +51,11 @@ const GallerySkeleton = memo(function GallerySkeleton() {
 });
 
 interface PhotoTileProps {
+  /** Photos beyond the viewport wait for the ones the visitor sees first. */
+  readonly loadNearby: boolean;
+  /** The tile is close enough to appear before the next measurement. */
+  readonly nearby: boolean;
+  /** The tile was on screen at the last measurement. */
   readonly visible: boolean;
   readonly item: MasonryItem;
   readonly onOpenPhoto: OpenPhoto;
@@ -55,25 +63,28 @@ interface PhotoTileProps {
 }
 
 const PhotoTile = memo(function PhotoTile({
+  loadNearby,
+  nearby,
   visible,
   item,
   onOpenPhoto,
   top,
 }: PhotoTileProps) {
-  const [requestPriority, setRequestPriority] = useState<'high' | 'low' | null>(visible ? 'high' : null);
+  const [requestPriority, setRequestPriority] = useState<'high' | 'low' | null>(null);
   // Tiles mount after the client measures the frame. Older browsers use native lazy loading.
   const nativeLoading = typeof IntersectionObserver === 'undefined';
   const requested = nativeLoading || requestPriority !== null;
   const { attempt, status, imageRef, onLoad, onError } = usePhotoLoad(requested, true);
   useEffect(() => {
     const image = imageRef.current;
-    if (!image || requested) return;
+    if (!image || requested || !loadNearby) return;
 
     return observeGalleryThumbnail(image, (visible) => setRequestPriority(visible ? 'high' : 'low'));
-  }, [imageRef, requested]);
+  }, [imageRef, loadNearby, requested]);
 
   // A transformed column can enter the viewport without an observer notification.
   if (visible && requestPriority !== 'high') setRequestPriority('high');
+  else if (loadNearby && nearby && requestPriority === null) setRequestPriority('low');
   const style = useMemo<GalleryTileStyle>(() => ({
     top,
     left: 0,
@@ -87,10 +98,12 @@ const PhotoTile = memo(function PhotoTile({
       aria-label={`Open ${item.photo.alt}`}
       className="gallery-photo-shell"
       onClick={(event) => onOpenPhoto(item.photo, event.currentTarget)}
+      onFocus={warmLightboxIndicator}
+      onPointerEnter={warmLightboxIndicator}
       style={style}
       type="button"
     >
-      <span className={`gallery-photo-motion is-${status}`}>
+      <span className={`gallery-photo-motion is-${requested ? status : 'idle'}`}>
         <span className="gallery-photo-skeleton" aria-hidden="true" />
         <img
           key={attempt}
@@ -112,6 +125,8 @@ const PhotoTile = memo(function PhotoTile({
 });
 
 interface PhotoColumnProps {
+  readonly loadNearby: boolean;
+  readonly canvasHeight: number;
   readonly viewportTop: number;
   readonly viewportBottom: number;
   readonly column: MasonryColumn;
@@ -122,6 +137,8 @@ interface PhotoColumnProps {
 }
 
 const PhotoColumn = memo(function PhotoColumn({
+  loadNearby,
+  canvasHeight,
   viewportTop,
   viewportBottom,
   column,
@@ -131,6 +148,7 @@ const PhotoColumn = memo(function PhotoColumn({
   virtualItems,
 }: PhotoColumnProps) {
   const cycleHeight = Math.max(column.height, 1);
+  const visibleRange = getVisibleCanvasRange(viewportTop, viewportBottom, canvasHeight);
   const [motionDelay] = useState(() => getMotionDelay(motionTime, column.index, durationMs));
   const columnStyle = useMemo<GalleryColumnStyle>(() => ({
     left: column.left,
@@ -146,16 +164,21 @@ const PhotoColumn = memo(function PhotoColumn({
   return (
     <div className="gallery-column" style={columnStyle}>
       <div className={`gallery-column-track gallery-motion-${column.direction}`} style={trackStyle}>
-        {virtualItems.map((virtualItem) => (
-          <PhotoTile
-            visible={virtualItem.projectedTop < viewportBottom
-              && virtualItem.projectedTop + virtualItem.item.height > viewportTop}
-            item={virtualItem.item}
-            key={`${virtualItem.key}-${Math.round(column.height)}-${Math.round(column.width)}`}
-            onOpenPhoto={onOpenPhoto}
-            top={virtualItem.top}
-          />
-        ))}
+        {virtualItems.map(({ item, key, projectedTop, top }) => {
+          const projectedBottom = projectedTop + item.height;
+          return (
+            <PhotoTile
+              loadNearby={loadNearby}
+              nearby={projectedTop < viewportBottom + SCROLL_THRESHOLD
+                && projectedBottom > viewportTop - SCROLL_THRESHOLD}
+              visible={projectedTop < visibleRange.bottom && projectedBottom > visibleRange.top}
+              item={item}
+              key={`${key}-${Math.round(column.height)}-${Math.round(column.width)}`}
+              onOpenPhoto={onOpenPhoto}
+              top={top}
+            />
+          );
+        })}
       </div>
     </div>
   );
@@ -169,6 +192,7 @@ interface PhotoMasonryProps {
 /** Renders the continuously moving, viewport-virtualized photo grid. */
 function PhotoMasonry({ photos, onOpenPhoto }: PhotoMasonryProps) {
   const [containerRef, containerMetrics] = useElementMetrics<HTMLDivElement>();
+  const loadNearby = useOpeningThumbnailsSettled(containerRef, containerMetrics.width > 0);
   const { scrollY, viewportHeight } = useWindowMetrics(SCROLL_THRESHOLD);
   const scrollMotionFrozen = useColumnMotionFreeze();
   const reducedMotion = useReducedMotionPreference();
@@ -213,8 +237,10 @@ function PhotoMasonry({ photos, onOpenPhoto }: PhotoMasonryProps) {
         >
           {visibleColumns.map(({ column, durationMs, virtualItems }) => (
             <PhotoColumn
-              viewportTop={viewportTop - SCROLL_THRESHOLD}
-              viewportBottom={viewportBottom + SCROLL_THRESHOLD}
+              loadNearby={loadNearby}
+              canvasHeight={layout.height}
+              viewportTop={viewportTop}
+              viewportBottom={viewportBottom}
               column={column}
               durationMs={durationMs}
               key={`${column.index}-${Math.round(column.height)}-${Math.round(column.width)}`}

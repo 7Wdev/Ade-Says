@@ -109,8 +109,8 @@
   --md-sys-state-pressed-state-layer-opacity: 10%;
 
   /* Editorial Typography Base */
-  --md-sys-typescale-display-font: var(--font-display);
-  --md-sys-typescale-body-font: var(--font-body);
+  --md-sys-typescale-display-font: var(--font-display-core), var(--font-display);
+  --md-sys-typescale-body-font: var(--font-body-core), var(--font-body);
   --md-sys-typescale-arabic-font: var(--font-arabic);
   --md-sys-typescale-hebrew-font: var(--font-hebrew);
 

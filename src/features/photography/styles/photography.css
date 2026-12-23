@@ -165,8 +165,8 @@
   border-radius: 40px;
   background: rgba(255, 255, 255, 0.08);
   padding: 6px 16px;
-  backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
   color: var(--md-sys-color-on-surface-variant);
   transition:
     background-color 0.3s ease,
@@ -353,6 +353,7 @@
     100% 100%;
 }
 
+/* A tile stays still until its photo is requested, which happens before it reaches the viewport. */
 .gallery-photo-motion.is-pending .gallery-photo-skeleton,
 .gallery-skeleton-tile {
   animation:
@@ -367,7 +368,8 @@
   transition: opacity 0.35s ease, visibility 0s linear 0.35s;
 }
 
-.gallery-photo-motion:not(.is-pending) .gallery-photo-skeleton {
+.gallery-photo-motion.is-loaded .gallery-photo-skeleton,
+.gallery-photo-motion.is-failed .gallery-photo-skeleton {
   visibility: hidden;
   opacity: 0;
 }
@@ -420,7 +422,7 @@
   overscroll-behavior: contain;
   touch-action: none;
   background: rgba(5, 5, 8, 0.68);
-  backdrop-filter: blur(18px) saturate(0.8);
+  /* Prefixed only: the page behind is already blurred, and other browsers would visibly blur it twice. */
   -webkit-backdrop-filter: blur(18px) saturate(0.8);
   animation: lightboxIn 0.32s cubic-bezier(0.2, 0, 0, 1) both;
   will-change: opacity, backdrop-filter;
@@ -434,12 +436,10 @@
 @keyframes lightboxOut {
   from {
     opacity: 1;
-    backdrop-filter: blur(18px) saturate(0.8);
     -webkit-backdrop-filter: blur(18px) saturate(0.8);
   }
   to {
     opacity: 0;
-    backdrop-filter: blur(0px) saturate(1);
     -webkit-backdrop-filter: blur(0px) saturate(1);
   }
 }
@@ -588,8 +588,8 @@
   font-weight: 900;
   letter-spacing: 1px;
   text-transform: uppercase;
-  backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
 }
 
 .photo-lightbox-nav {
@@ -602,8 +602,8 @@
   background: rgba(16, 15, 19, 0.56);
   color: #fff;
   cursor: pointer;
-  backdrop-filter: blur(18px);
   -webkit-backdrop-filter: blur(18px);
+  backdrop-filter: blur(18px);
   transition:
     background-color 0.24s ease,
     border-color 0.24s ease,
@@ -710,12 +710,10 @@
 @keyframes lightboxIn {
   from {
     opacity: 0;
-    backdrop-filter: blur(0px);
     -webkit-backdrop-filter: blur(0px);
   }
   to {
     opacity: 1;
-    backdrop-filter: blur(18px) saturate(0.8);
     -webkit-backdrop-filter: blur(18px) saturate(0.8);
   }
 }

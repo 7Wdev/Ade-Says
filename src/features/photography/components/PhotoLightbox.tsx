@@ -14,6 +14,13 @@ import { PhotoLightboxStage } from './PhotoLightboxStage';
 
 const LIGHTBOX_EXIT_MS = 280;
 
+/** Safe to repeat. Tiles call this on hover or touch, before the click that opens the lightbox. */
+export function warmLightboxIndicator() {
+  void import('@m3e/web/loading-indicator').catch(() => {
+    // The preview and loading surface remain available if the indicator module fails.
+  });
+}
+
 interface PhotoLightboxProps {
   readonly photo: PhotoAsset | null;
   readonly onClose: () => void;
@@ -30,11 +37,7 @@ function PhotoLightbox({ photo, onClose, onRestoreFocus }: PhotoLightboxProps) {
   const currentPhotoId = currentPhoto?.id ?? null;
 
   useEffect(() => {
-    if (currentPhotoId !== null) {
-      void import('@m3e/web/loading-indicator').catch(() => {
-        // The preview and loading surface remain available if the indicator module fails.
-      });
-    }
+    if (currentPhotoId !== null) warmLightboxIndicator();
   }, [currentPhotoId]);
 
   if (photo && photo !== displayedPhoto) {

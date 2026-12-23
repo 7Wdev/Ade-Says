@@ -83,11 +83,11 @@ The migration baseline was reconstructed from the committed Vite SPA and measure
 
 | Route | Legacy initial JS | Astro initial JS | Reduction | Required reduction |
 | --- | ---: | ---: | ---: | ---: |
-| Home | 248.2 KiB gzip | 60.1 KiB gzip | 75.8% | 60% |
-| Blog before search | 237.2 KiB gzip | 86.2 KiB gzip | 63.6% | 60% |
-| Portfolio | 176.0 KiB gzip | 51.2 KiB gzip | 70.9% | 50% |
+| Home | 248.2 KiB gzip | 60.3 KiB gzip | 75.7% | 60% |
+| Blog before search | 237.2 KiB gzip | 86.8 KiB gzip | 63.4% | 60% |
+| Portfolio | 176.0 KiB gzip | 51.9 KiB gzip | 70.5% | 50% |
 
-`npm run check:bundle` rejects home dependencies on OneSignal, Giscus, the search endpoint, KaTeX, TikZ, article bodies, and photography catalog data. It also checks the home, blog, and portfolio HTML and stylesheets for article and gallery detail selectors.
+`npm run check:bundle` rejects home dependencies on OneSignal, Giscus, the search endpoint, KaTeX, TikZ, article bodies, and photography catalog data. It also checks the home, blog, and portfolio HTML and stylesheets for article and gallery detail selectors. Article budgets apply to the markup, with a separate limit for the embedded styles. The check fails when a backdrop filter reaches production for Safari only, except on the lightbox.
 
 Rendering the clock in Astro removed its React island and reduced the compressed home document from 10.3 to 8.5 KiB. The route warms a 1.5 KiB gzip controller after load and runs it when the clock becomes visible. The old React renderer alone was about 63 KiB gzip. The small visibility script is included in the initial JavaScript budget.
 
@@ -174,7 +174,7 @@ In a local Home → Blog keyboard activation, the previous build started the doc
 
 The desktop handoff uses one short-lived entry in session storage. Slow arrivals, history traversals and reduced motion skip the replay. If storage is unavailable the outgoing button still responds and the browser follows its link immediately. The mobile menu closes with the outgoing document. Internal entrances share a 220 ms duration. Direct visits keep the original entrance timings.
 
-The five-symbol homepage font uses 6,912 bytes compared with 28,468 bytes for the full site subset. Embedding small stylesheets eliminates three blocking CSS requests on home and increases its compressed HTML from about 21 to 32 KiB. Shared styles travel again on subsequent document requests. The larger article and math stylesheets remain separately cacheable. The browser can reuse the reader's local body font for sandbox demos without relying on Google Fonts availability.
+The five-symbol homepage font uses 6,912 bytes compared with 28,468 bytes for the full site subset. Embedding small stylesheets eliminates three blocking CSS requests on home and increases its compressed HTML from about 21 to 32 KiB. Shared styles travel again on subsequent document requests. A later change embeds the article and math stylesheets as well. The browser can reuse the reader's local body font for sandbox demos without relying on Google Fonts availability.
 
 In five alternating cold runs per build on a local gzip server, the Pixel 7 profile used 4× CPU slowdown, 150 ms latency and 1.6 Mbps downstream. The font and stylesheet changes brought median first contentful paint from 1.00 s to 0.75 s, largest contentful paint from 1.06 s to 1.00 s, and icon font completion from 997 ms to 526 ms. The homepage artwork finished at 4.18 s, down from 4.37 s. Layout shift was 0.017 in both builds.
 
@@ -238,6 +238,34 @@ Three cold runs per build in the order previous, current, current, previous, pre
 | Layout shift before switching | 0.034 | 0.034 |
 
 The small differences in first paint and font completion fall within the observed run ranges. The Arabic prose font starts on selection. Chromium, Firefox and WebKit each requested it zero times in English and once in total through Arabic, English and Arabic switches. The six-profile suite passed 411 checks with three existing modifier-click skips. All 29 visual baselines passed. After the final font request adjustment, all 78 focused reader checks passed.
+
+## Core fonts, staged photos and embedded styles
+
+Three alternating cold loads per build used the Pixel 7 profile with 4× CPU slowdown, 150 ms latency and 1.6 Mbps downstream on a local HTTP/2 server. Values are medians, before → after.
+
+| Route | First contentful paint | Largest contentful paint | Load event | Transferred before load |
+| --- | ---: | ---: | ---: | ---: |
+| Home | 692 → 648 ms | 1,064 → 840 ms | 4,063 → 3,812 ms | 713 → 674 kB |
+| Blog | 476 → 476 ms | 2,072 → 2,016 ms | 2,546 → 2,329 ms | 421 → 378 kB |
+| Photography | 456 → 436 ms | 1,596 → 1,508 ms | 2,680 → 2,334 ms | 451 → 385 kB |
+| Crete gallery | 412 → 428 ms | 1,496 → 900 ms | 5,549 → 1,863 ms | 964 → 295 kB |
+| Portfolio | 436 → 456 ms | 1,132 → 648 ms | 1,473 → 1,335 ms | 208 → 153 kB |
+| First article | 968 → 524 ms | 3,036 → 2,784 ms | 3,013 → 2,756 ms | 511 → 465 kB |
+| Steganography | 1,120 → 464 ms | 2,076 → 1,996 ms | 2,744 → 2,137 ms | 484 → 293 kB |
+
+In the gallery the first photo appeared at 2.87 s instead of 4.12 s, and every photo in the first viewport at 3.70 s instead of 5.59 s. Its main thread was busy for 12 ms per second while idle, down from 123 ms, because skeletons of unrequested tiles no longer animate offscreen. Splitting the greeting into an entrance and an exit reduced home from 60 to 38 style recalculations per second. 223 samples of the greeting's opacity, blur and transform matched the original in each engine.
+
+Chromium, Firefox and WebKit rendered every route in both builds at five scroll positions on desktop and phone viewports, along with the open lightbox, mobile menu, contents drawer, search results, and hovered cards and links. Page heights matched. Differences stayed at antialiasing level, apart from a blinking light in one demo and Firefox's word spacing. Explicit kerning moves some Firefox words by less than half a pixel, which can wrap a contents entry where Chromium does.
+
+The minifier had removed the standard `backdrop-filter`, so Chrome, Edge and Firefox showed no frosted glass on the article navbar, the catalog labels and other glass surfaces, while Safari did. The new build restores it. The lightbox keeps its production appearance because the page behind it already has a blur. The mobile menu no longer declares a 40 px blur, which its nearly opaque background hid.
+
+Chrome and Edge passed all 74 interaction tests and Android passed 73 with one skip. The remaining failures also occur with the previous build in the same environment:
+
+- Firefox: narration seeking (1).
+- WebKit and iPhone: the portrait's silk rendering, the steganography pixel check (iPhone), and three timing races. The lightbox test loses the tile when WebKit remeasures the gallery, the contents drawer test presses Enter before WebKit can focus the button, and the Topics test samples a colour that lasts a few frames.
+- Visual: the 390 px blog and article baselines differ by about 1% (3 of 29).
+
+These runs used Playwright's engines on Linux. They do not replace checks on physical iOS, macOS, Windows and Android devices.
 
 ## Deployment boundary
 

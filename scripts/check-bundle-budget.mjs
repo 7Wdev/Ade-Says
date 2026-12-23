@@ -171,6 +171,7 @@ function analyzeRoute(route) {
     html,
     inlineStyles,
     htmlGzipBytes: gzipSize(htmlBuffer),
+    markupGzipBytes: gzipSize(html.replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, '')),
     javascriptGzipBytes,
     javascriptModules: [...modules.keys()].sort(),
     stylesheetGzipBytes,
@@ -185,17 +186,22 @@ function formatKilobytes(bytes) {
 const analyses = ROUTE_BUDGETS.map(analyzeRoute);
 const failures = [];
 
-// Bound the parser savings on both a prose page and a math-heavy page. Count
-// HTML separately because it now carries compiled elements for both languages.
-for (const [slug, maxHtml] of [['01-my-first-post', 20_000], ['02-steganography', 60_000]]) {
+// Bound the parser savings on both a prose page and a math-heavy page. Count the
+// markup separately because it carries compiled elements for both languages. Its
+// embedded styles have their own limit, so neither can hide growth in the other.
+const MAX_READER_STYLES = 30_000;
+for (const [slug, maxMarkup] of [['01-my-first-post', 20_000], ['02-steganography', 60_000]]) {
   const reader = analyzeRoute({ htmlPath: join('post', slug, 'index.html') });
   if (!reader.javascriptModules.some(path => path.includes('ArticlePage.'))) {
     failures.push(`${slug} reader entry missing from the module graph.`);
   }
-  if (reader.javascriptGzipBytes > 245_000 || reader.htmlGzipBytes > maxHtml) {
-    failures.push(`${slug} exceeds its article JavaScript or HTML budget.`);
+  if (reader.javascriptGzipBytes > 245_000 || reader.markupGzipBytes > maxMarkup || reader.stylesheetGzipBytes > MAX_READER_STYLES) {
+    failures.push(`${slug} exceeds its article JavaScript, markup or style budget.`);
   }
-  process.stdout.write(`${slug} HTML ${formatKilobytes(reader.htmlGzipBytes)} | initial JS ${formatKilobytes(reader.javascriptGzipBytes)}\n`);
+  process.stdout.write(
+    `${slug} HTML ${formatKilobytes(reader.htmlGzipBytes)} | markup ${formatKilobytes(reader.markupGzipBytes)} | `
+    + `CSS ${formatKilobytes(reader.stylesheetGzipBytes)} | initial JS ${formatKilobytes(reader.javascriptGzipBytes)}\n`,
+  );
 }
 
 for (const analysis of analyses) {
@@ -237,6 +243,18 @@ for (const analysis of analyses) {
     + `CSS ${formatKilobytes(analysis.stylesheetGzipBytes).padStart(9)} | `
     + `${(legacyReduction * 100).toFixed(1)}% less JS\n`,
   );
+}
+
+// The CSS minifier removes a standard property that precedes its prefixed copy. Only Safari reads the
+// copy, so Chrome, Edge and Firefox would silently lose the effect. The lightbox leaves it out on purpose.
+const LIGHTBOX_BACKDROP = /@keyframes lightbox(?:In|Out)\{(?:[^{}]*\{[^{}]*\})*\}|\.photo-lightbox\{[^{}]*\}/g;
+for (const htmlPath of ['index.html', ...['blog', 'photography', 'photography/crete', 'post/02-steganography']
+  .map((route) => join(route, 'index.html'))]) {
+  const { inlineStyles } = analyzeRoute({ htmlPath });
+  for (const [, value] of inlineStyles.replace(LIGHTBOX_BACKDROP, '')
+    .matchAll(/-webkit-backdrop-filter:([^;}]*)(?!;backdrop-filter:)[;}]/g)) {
+    failures.push(`${htmlPath} has a backdrop filter for Safari only: ${value}. List the prefixed property first.`);
+  }
 }
 
 const homeAnalysis = analyses.find((analysis) => analysis.label === 'home');

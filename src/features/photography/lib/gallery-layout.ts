@@ -2,8 +2,11 @@ import type { PhotoAsset } from '../../../types/photography';
 
 const GALLERY_COLUMN_SPEED_PX_PER_SECOND = 38;
 
-export interface MasonryItem {
-  readonly photo: PhotoAsset;
+/** The opening thumbnails are selected from these fields before the full photo records are needed. */
+export type MasonryPhoto = Pick<PhotoAsset, 'height' | 'id' | 'thumbSrc' | 'width'>;
+
+export interface MasonryItem<TPhoto extends MasonryPhoto = PhotoAsset> {
+  readonly photo: TPhoto;
   readonly index: number;
   readonly top: number;
   readonly left: number;
@@ -12,24 +15,24 @@ export interface MasonryItem {
   readonly columnIndex: number;
 }
 
-export interface MasonryColumn {
+export interface MasonryColumn<TPhoto extends MasonryPhoto = PhotoAsset> {
   readonly index: number;
   readonly direction: 'up' | 'down';
   readonly left: number;
   readonly width: number;
   readonly height: number;
-  readonly items: readonly MasonryItem[];
+  readonly items: readonly MasonryItem<TPhoto>[];
 }
 
-export interface MasonryLayout {
+export interface MasonryLayout<TPhoto extends MasonryPhoto = PhotoAsset> {
   readonly height: number;
-  readonly items: readonly MasonryItem[];
-  readonly columns: readonly MasonryColumn[];
+  readonly items: readonly MasonryItem<TPhoto>[];
+  readonly columns: readonly MasonryColumn<TPhoto>[];
 }
 
-export interface VirtualMasonryItem {
+export interface VirtualMasonryItem<TPhoto extends MasonryPhoto = PhotoAsset> {
   readonly projectedTop: number;
-  readonly item: MasonryItem;
+  readonly item: MasonryItem<TPhoto>;
   readonly key: string;
   readonly top: number;
 }
@@ -51,10 +54,10 @@ export function getColumnDurationMs(height: number) {
 }
 
 /** Builds the deterministic masonry geometry shared by rendering and virtualization. */
-export function buildMasonryLayout(
-  photos: readonly PhotoAsset[],
+export function buildMasonryLayout<TPhoto extends MasonryPhoto>(
+  photos: readonly TPhoto[],
   width: number,
-): MasonryLayout {
+): MasonryLayout<TPhoto> {
   if (width <= 0) {
     return { height: 0, items: [], columns: [] };
   }
@@ -63,7 +66,7 @@ export function buildMasonryLayout(
   const gap = width >= 820 ? 22 : 16;
   const columnWidth = (width - gap * (columnCount - 1)) / columnCount;
   const columnHeights = Array.from({ length: columnCount }, () => 0);
-  const columnItems: MasonryItem[][] = Array.from({ length: columnCount }, () => []);
+  const columnItems: MasonryItem<TPhoto>[][] = Array.from({ length: columnCount }, () => []);
   const items = photos.map((photo, index) => {
     const columnIndex = columnHeights.indexOf(Math.min(...columnHeights));
     const naturalHeight = columnWidth * (photo.height / photo.width);
@@ -101,8 +104,8 @@ export function buildMasonryLayout(
 }
 
 /** Selects only repeated column items that intersect the overscanned viewport. */
-export function getVirtualColumnItems(
-  column: MasonryColumn,
+export function getVirtualColumnItems<TPhoto extends MasonryPhoto>(
+  column: MasonryColumn<TPhoto>,
   visibleTop: number,
   visibleBottom: number,
   motionTime: number,
@@ -112,7 +115,7 @@ export function getVirtualColumnItems(
   const phaseTime = (motionTime + column.index * 13000) % durationMs;
   const offset = (phaseTime / durationMs) * cycleHeight;
   const signedOffset = column.direction === 'up' ? -offset : offset;
-  const virtualItems: VirtualMasonryItem[] = [];
+  const virtualItems: VirtualMasonryItem<TPhoto>[] = [];
 
   if (!column.items.length) return virtualItems;
 
@@ -147,6 +150,11 @@ export function getVirtualColumnItems(
   }
 
   return virtualItems;
+}
+
+/** The canvas clips repeated tiles above and below it, so only this part of the viewport shows photos. */
+export function getVisibleCanvasRange(viewportTop: number, viewportBottom: number, canvasHeight: number) {
+  return { top: Math.max(viewportTop, 0), bottom: Math.min(viewportBottom, canvasHeight) };
 }
 
 export function getMotionDelay(

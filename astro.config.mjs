@@ -2,12 +2,26 @@ import react from '@astrojs/react';
 import { defineConfig, fontProviders } from 'astro/config';
 import { ARTICLE_LANGUAGE_LABELS } from './src/features/article/model/article-languages.ts';
 import { GREETINGS } from './src/features/home/model/greetings.ts';
+import { modulePreloads } from './src/lib/assets/module-preloads.ts';
 
 /** Keep each greeting's shaping tables and variable weights while requesting only its characters. */
 function greetingOptions(language) {
   const glyphs = GREETINGS.filter(({ lang }) => lang === language).flatMap(({ text }) => [...text]);
   return { experimental: { glyphs } };
 }
+
+/**
+ * Every character the interface and English articles use. The core faces come first in their font
+ * stacks and hold only these glyphs. The full families follow them, so any other character still
+ * resolves to the same design, and downloads the full face only when it appears.
+ */
+const coreGlyphs = [
+  // WebKit also looks up the line breaks inside a paragraph, and would fetch the full face for them.
+  '\n',
+  ...Array.from({ length: 0x7f - 0x20 }, (_, index) => String.fromCodePoint(0x20 + index)),
+  ...'\u00a0\u200b©·×–—‘’“”•…',
+];
+
 const robotoFlex = {
   name: 'Roboto Flex',
   options: {
@@ -50,6 +64,17 @@ const materialSymbolGlyphs = [
   'tune',
 ];
 
+/** The icons outside the blog and reader. One small face stays cached across these pages. */
+const coreSymbolGlyphs = [
+  'arrow_back',
+  'arrow_forward',
+  'close',
+  'description',
+  'headphones',
+  'layers',
+  'menu',
+];
+
 const materialSymbols = {
   name: 'Material Symbols Rounded',
   provider: fontProviders.googleicons(),
@@ -60,10 +85,21 @@ const materialSymbols = {
 
 export default defineConfig({
   build: {
-    inlineStylesheets: 'auto',
+    // A stylesheet request blocks the first paint for a round trip, and on a slow connection it also
+    // shares bandwidth with the fonts and scripts. Every page carries its own styles instead.
+    inlineStylesheets: 'always',
   },
   compressHTML: true,
   fonts: [
+    {
+      ...robotoFlex,
+      cssVariable: '--font-body-core',
+      fallbacks: [],
+      options: {
+        experimental: { ...robotoFlex.options.experimental, glyphs: coreGlyphs },
+      },
+      subsets: ['latin'],
+    },
     {
       ...robotoFlex,
       cssVariable: '--font-body',
@@ -74,6 +110,16 @@ export default defineConfig({
       cssVariable: '--font-article-body',
       fallbacks: ['Article Body Fallback', 'sans-serif'],
       optimizedFallbacks: false,
+    },
+    {
+      cssVariable: '--font-display-core',
+      fallbacks: [],
+      name: 'Playfair Display',
+      options: { experimental: { glyphs: coreGlyphs } },
+      provider: fontProviders.google(),
+      styles: ['normal', 'italic'],
+      subsets: ['latin'],
+      weights: ['400 900'],
     },
     {
       cssVariable: '--font-display',
@@ -99,7 +145,9 @@ export default defineConfig({
       name: 'Noto Sans Arabic',
       options: {
         experimental: {
-          glyphs: [...ARTICLE_LANGUAGE_LABELS.ar],
+          // Browsers take the line height from the face that has a space. Without one here, every
+          // English article also downloads the 31 KB Latin face of the full Arabic family.
+          glyphs: [...ARTICLE_LANGUAGE_LABELS.ar, ' '],
         },
       },
       provider: fontProviders.google(),
@@ -127,6 +175,16 @@ export default defineConfig({
       weights: ['300 900'],
     },
     {
+      cssVariable: '--font-portuguese-greeting',
+      fallbacks: [],
+      name: 'Playfair Display',
+      options: greetingOptions('pt'),
+      provider: fontProviders.google(),
+      styles: ['italic'],
+      subsets: ['latin'],
+      weights: ['400 900'],
+    },
+    {
       cssVariable: '--font-russian-greeting',
       fallbacks: [],
       name: 'Playfair Display',
@@ -148,11 +206,11 @@ export default defineConfig({
     },
     {
       ...materialSymbols,
-      cssVariable: '--font-home-symbols',
+      cssVariable: '--font-core-symbols',
       fallbacks: ['sans-serif'],
       options: {
         experimental: {
-          glyphs: ['arrow_forward', 'close', 'description', 'headphones', 'layers', 'menu'],
+          glyphs: coreSymbolGlyphs,
         },
       },
     },
@@ -160,7 +218,7 @@ export default defineConfig({
   image: {
     service: { entrypoint: './src/lib/assets/image-service.ts', config: {} },
   },
-  integrations: [react()],
+  integrations: [react(), modulePreloads({ routes: ['/', '/photography/[catalogSlug]'] })],
   markdown: {
     syntaxHighlight: { type: 'shiki', excludeLangs: ['html-live', 'tikz'] },
   },
@@ -168,12 +226,4 @@ export default defineConfig({
   prefetch: true,
   site: 'https://ade-says.vercel.app',
   trailingSlash: 'never',
-  vite: {
-    build: {
-      // Avoid blocking first paint on small route styles. Keep reader and math CSS cacheable.
-      assetsInlineLimit(file, source) {
-        if (file.endsWith('.css')) return source.byteLength <= 25 * 1024;
-      },
-    },
-  },
 });
