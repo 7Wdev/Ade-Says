@@ -772,7 +772,7 @@ html.gallery-view-active .navbar-toggle {
 }
 
 html.gallery-view-active .mobile-menu-overlay {
-  background: rgba(255, 225, 53, 0.98);
+  --menu-surface: rgba(255, 225, 53, 0.98);
 }
 
 html.gallery-view-active ::-webkit-scrollbar-thumb {

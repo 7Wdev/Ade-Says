@@ -6,24 +6,39 @@
     const overlay = document.querySelector('#mobile-navigation');
     const content = document.querySelector('.app-container');
     const mobile = matchMedia('(max-width: 768px)');
-    let focusFrame = 0;
+    const REVEAL_MS = 600;
+    let settleFrame = 0;
+    let settleTimer = 0;
+    let uncoverTimer = 0;
+
+    // See src/lib/client/page-cover.ts. The page is uncovered once the closing animation ends.
+    const reportCover = (covered) => document.dispatchEvent(new CustomEvent('ade:page-cover', { detail: covered }));
+
+    // Restyles the entire page, so it follows the first animation frame instead of delaying it.
+    // The overlay covers the page and keeps the keyboard focus in the meantime.
+    function settle(open) {
+      content.toggleAttribute('inert', open);
+      document.body.classList.toggle('mobile-menu-open', open);
+      document.documentElement.classList.toggle('mobile-menu-open', open);
+      if (!open) opener.focus({ preventScroll: true });
+    }
 
     function setOpen(open) {
-      cancelAnimationFrame(focusFrame);
+      cancelAnimationFrame(settleFrame);
+      clearTimeout(settleTimer);
+      clearTimeout(uncoverTimer);
+      if (open) reportCover(true);
+      else uncoverTimer = setTimeout(reportCover, REVEAL_MS, false);
       overlay.classList.toggle('is-open', open);
       overlay.setAttribute('aria-hidden', String(!open));
       opener.setAttribute('aria-expanded', String(open));
       opener.setAttribute('aria-label', open ? 'Close navigation menu' : 'Open navigation menu');
-      content.toggleAttribute('inert', open);
-      document.body.classList.toggle('mobile-menu-open', open);
-      document.documentElement.classList.toggle('mobile-menu-open', open);
-      if (!open) {
-        opener.focus({ preventScroll: true });
-        return;
-      }
-      focusFrame = requestAnimationFrame(() => {
-        closer.focus({ preventScroll: true });
-        if (!overlay.contains(document.activeElement)) overlay.focus({ preventScroll: true });
+      settleFrame = requestAnimationFrame(() => {
+        if (open) {
+          closer.focus({ preventScroll: true });
+          if (!overlay.contains(document.activeElement)) overlay.focus({ preventScroll: true });
+        }
+        settleTimer = setTimeout(settle, 0, open);
       });
     }
 
