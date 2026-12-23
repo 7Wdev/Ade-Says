@@ -94,14 +94,15 @@
   gap: 8px;
   width: min(342px, 100%);
   margin-top: 28px;
+  /* Decorative. Leaving the outlines out of hit testing keeps every tap on the page fast. */
+  pointer-events: none;
 }
 
 .footer-shape {
-  --m3e-shape-container-color: #100f13;
-  --m3e-shape-size: 100%;
   display: block;
   width: 100%;
   aspect-ratio: 1;
+  fill: #100f13;
 }
 
 .footer-nav-group {

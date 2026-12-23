@@ -34,6 +34,9 @@ Playwright interaction tests cover:
 - Mobile navigation focus trapping, Escape handling, body locking, and focus restoration.
 - Navbar selection and ripple feedback during native navigation, keyboard activation, Back, reduced motion, and desktop modifier-clicks.
 - The mobile menu and back links work when external JavaScript fails. The greeting rotates while external scripts are stalled and pauses offscreen.
+- Pages opened from the site draw their whole first screen at once, and nothing holds them afterwards. Idle pages fetch the fonts of other pages, except with Data Saver.
+- Background pages follow the pointer, the mobile menu or the card a visitor stops at, and stay off with Data Saver or a slow connection. They contact OneSignal only after they open.
+- The portrait's silk falls back to the main thread when its worker cannot load, and every footer shape exists in the generated sprite.
 - Lazy search loading plus upgraded M3E pending, title, full-text, typo, and empty states.
 - OneSignal startup, cached returning status, token verification, dismissed and denied prompts, download retry, and unsubscribe across reloads and tabs.
 - Gallery thumbnail loading before and after a scroll, full-resolution loading feedback, lightbox scroll locking, and focus restoration after activation without focus.
@@ -266,6 +269,27 @@ Chrome and Edge passed all 74 interaction tests and Android passed 73 with one s
 - Visual: the 390 px blog and article baselines differ by about 1% (3 of 29).
 
 These runs used Playwright's engines on Linux. They do not replace checks on physical iOS, macOS, Windows and Android devices.
+
+## Home scrolling and page changes
+
+Real touch swipes moved the Pixel 7 profile through Home and back at 4× CPU slowdown, starting 700 ms after load. Medians of three alternating runs, before → after: main-thread work 875 → 504 ms per second, long tasks 169 → 0 ms, dropped frames 9 → 2, slowest touch hit test 49 → 10 ms. `Input.synthesizeScrollGesture` does not scroll this page in headless Chromium, so the swipes use individual touch events.
+
+Page changes were recorded in headless Chrome at a phone-sized window with 4× CPU slowdown. Times count from the tap.
+
+| Change | Page visible | Buttons ready | Article or gallery interactive |
+| --- | ---: | ---: | ---: |
+| Home → Blog | 173 → 124 ms | 246 ms → before the tap | |
+| Blog → Photography | 128 → 93 ms | 202 ms → before the tap | |
+| Photography → Portfolio | 108 → 95 ms | 170 ms → before the tap | |
+| Portfolio → Home | 161 → 128 ms | 253 ms → before the tap | |
+| Blog → article | 128 → 87 ms | 219 ms → before the tap | 612 ms → before the tap |
+| Photography → Crete | 164 → 94 ms | 282 ms → before the tap | 454 ms → before the tap |
+
+These numbers apply when Chromium has built the page in the background. Without that, a page appears up to 65 ms later than before, or 190 ms on Home, and then shows its first screen complete with the right fonts. On a 150 ms, 1.6 Mbps connection Home appeared in 136 to 293 ms, compared with 137 to 240 ms before. Cold loads were unchanged on Home, Blog, Crete and the first article.
+
+Two traps for later measurements: phone emulation gives a prerendered page a different size from the visible one, which breaks its crossfade only in the recording, and Chrome does not cache files from a server with an untrusted certificate, so slow-network runs need plain HTTP on localhost.
+
+Chromium, Firefox and WebKit matched the previous build on every route at five scroll positions, desktop and phone. Only Home differs: the footer shapes and the portrait's shadow vary at antialiasing level, and WebKit no longer cuts off the top of the portrait's hair. The failures listed in the previous section remain the same.
 
 ## Deployment boundary
 

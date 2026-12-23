@@ -1,4 +1,22 @@
-<script is:inline>
+---
+interface Props {
+  /** Id of the last element in the page's first screen. */
+  firstView: string;
+  /** Faces that this page draws in its first screen. */
+  fonts: readonly string[];
+  /** Faces that any page draws in its first screen. See font-warmup.ts. */
+  siteFonts: readonly string[];
+}
+
+const { firstView, fonts, siteFonts } = Astro.props;
+---
+
+<script
+  is:inline
+  data-first-view={firstView}
+  data-fonts={fonts.join(' ')}
+  data-site-fonts={siteFonts.join(' ')}
+>
   // Replace the nested entrances with one fade. If a browser declines the native
   // transition, the destination still fades in when opened from the site.
   (() => {
@@ -9,6 +27,25 @@
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
     if (from?.origin === location.origin) document.documentElement.dataset.siteEntry = '';
     if (articleNavigation && !reducedMotion.matches) document.documentElement.dataset.articleEntry = '';
+
+    // The previous page left the core fonts in the cache, and it stays on screen until this one
+    // renders. Wait for the first screen, so the crossfade never starts from a partial page.
+    if (from?.origin === location.origin) {
+      const { firstView, fonts } = document.currentScript.dataset;
+      for (const href of fonts.split(' ')) {
+        document.head.append(Object.assign(document.createElement('link'), {
+          rel: 'preload', as: 'font', type: 'font/woff2', crossOrigin: '', href,
+        }));
+      }
+      const hold = Object.assign(document.createElement('link'), { rel: 'expect', href: `#${firstView}` });
+      hold.setAttribute('blocking', 'render');
+      document.head.append(hold);
+
+      // Never hold a visitor for long. A page built in the background starts counting when it opens.
+      const limitHold = () => setTimeout(() => hold.remove(), 300);
+      if (document.prerendering) document.addEventListener('prerenderingchange', limitHold, { once: true });
+      else limitHold();
+    }
 
     window.addEventListener('pagereveal', (event) => {
       if (!event.viewTransition) return;

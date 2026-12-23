@@ -6,7 +6,7 @@ interface Props {
 const { src } = Astro.props;
 ---
 
-<div aria-hidden="true" class="post-banner" style={{ backgroundImage: `url(${JSON.stringify(src)})` }} />
+<div aria-hidden="true" class="post-banner" id="article-cover" style={{ backgroundImage: `url(${JSON.stringify(src)})` }} />
 
 <style>
   .post-banner {

@@ -3,12 +3,18 @@
   aspect-ratio: 282 / 281;
 }
 
+.developer-bio-shadow,
 .developer-silk-mask,
 .developer-bio-photo {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
+}
+
+.developer-bio-shadow {
+  overflow: visible;
+  filter: url("#portrait-shadow");
 }
 
 .developer-silk-mask {

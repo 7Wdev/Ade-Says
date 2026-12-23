@@ -1,3 +1,5 @@
+import { onPageActivated } from '../../../lib/client/page-activation';
+
 /** Let the hero paint before asking for assets below the fold. */
 export function scheduleHomeWarmup(warm: () => void) {
   const afterLoad = () => {
@@ -6,6 +8,8 @@ export function scheduleHomeWarmup(warm: () => void) {
       else warm();
     }, 650);
   };
-  if (document.readyState === 'complete') afterLoad();
-  else window.addEventListener('load', afterLoad, { once: true });
+  onPageActivated(() => {
+    if (document.readyState === 'complete') afterLoad();
+    else window.addEventListener('load', afterLoad, { once: true });
+  });
 }

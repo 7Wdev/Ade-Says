@@ -7,18 +7,17 @@ function preparePortrait() {
   const portrait = canvas?.closest('.developer-bio-image');
   if (canvas && portrait) {
     connectVisibleHomeEffect(portrait, () => import('../lib/silk-background'), ({ mountSilkBackground }) => {
-      const cleanup = mountSilkBackground(canvas, {
+      void mountSilkBackground(canvas, {
         color: '#34A853',
         noiseIntensity: 0.7,
         rotation: 30,
         scale: 2,
         speed: 4,
-      });
-      if (cleanup) {
+      }).then((cleanup) => {
         window.addEventListener('pagehide', (event) => {
-          if (!event.persisted) cleanup();
+          if (!event.persisted) cleanup?.();
         });
-      }
+      });
     });
   }
 }
@@ -33,9 +32,18 @@ function prepareClock() {
   }
 }
 
+/** The outlines share one cached file. Request it once the hero no longer needs the bandwidth. */
 function prepareFooter() {
   const footer = document.querySelector('.home-footer');
-  if (footer) connectVisibleHomeEffect(footer, () => import('@m3e/web/shape'), () => undefined);
+  if (!footer) return;
+  const showShapes = () => {
+    for (const shape of footer.querySelectorAll<SVGUseElement>('use[data-href]')) {
+      shape.setAttribute('href', shape.dataset.href!);
+      shape.removeAttribute('data-href');
+    }
+  };
+  connectVisibleHomeEffect(footer, async () => undefined, showShapes);
+  scheduleHomeWarmup(showShapes);
 }
 
 /** Share one startup module while keeping each rendering engine independently deferred. */

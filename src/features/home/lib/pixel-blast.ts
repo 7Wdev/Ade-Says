@@ -1,3 +1,4 @@
+import { startCanvasWorker } from './canvas-worker';
 import type { Viewport } from './pixel-blast-playback';
 import type { PixelWorkerMessage } from './pixel-blast-worker';
 
@@ -8,43 +9,21 @@ type Renderer = {
   dispose(): void;
 };
 
-/** Transfers the canvas only when worker APIs are present, with recovery for driver failures. */
 async function startWorker(canvas: HTMLCanvasElement, viewport: Viewport, timeOffset: number): Promise<Renderer | undefined> {
-  if (typeof Worker === 'undefined' || typeof canvas.transferControlToOffscreen !== 'function') return;
+  const worker = await startCanvasWorker(
+    canvas,
+    () => new Worker(new URL('./pixel-blast-worker.ts', import.meta.url), { type: 'module' }),
+    (offscreen) => ({ type: 'start', canvas: offscreen, timeOffset, viewport }) satisfies PixelWorkerMessage,
+  );
+  if (!worker) return;
 
-  let worker: Worker | undefined;
-  let transferred = false;
-  try {
-    const renderer = new Worker(new URL('./pixel-blast-worker.ts', import.meta.url), { type: 'module' });
-    worker = renderer;
-    const offscreen = canvas.transferControlToOffscreen();
-    transferred = true;
-    const send = (data: PixelWorkerMessage, transfer: Transferable[] = []) => renderer.postMessage(data, transfer);
-    const ready = await new Promise<boolean>((resolve) => {
-      const timeout = window.setTimeout(() => resolve(false), 4_000);
-      renderer.onmessage = ({ data }: MessageEvent) => {
-        window.clearTimeout(timeout);
-        resolve(data === 'ready');
-      };
-      renderer.onerror = () => {
-        window.clearTimeout(timeout);
-        resolve(false);
-      };
-      send({ type: 'start', canvas: offscreen, timeOffset, viewport }, [offscreen]);
-    });
-    if (ready) {
-      return {
-        resize: (nextViewport) => send({ type: 'resize', viewport: nextViewport }),
-        setRunning: (running) => send({ type: 'playback', running }),
-        pointer: (x, y) => send({ type: 'pointer', x, y }),
-        dispose: () => renderer.terminate(),
-      };
-    }
-  } catch {
-    // Some WebKit versions expose canvas transfer without worker WebGL support.
-  }
-  worker?.terminate();
-  if (transferred) throw new Error('The worker could not render on the transferred canvas.');
+  const send = (data: PixelWorkerMessage) => worker.postMessage(data);
+  return {
+    resize: (nextViewport) => send({ type: 'resize', viewport: nextViewport }),
+    setRunning: (running) => send({ type: 'playback', running }),
+    pointer: (x, y) => send({ type: 'pointer', x, y }),
+    dispose: () => worker.terminate(),
+  };
 }
 
 async function startLocal(canvas: HTMLCanvasElement, timeOffset: number) {

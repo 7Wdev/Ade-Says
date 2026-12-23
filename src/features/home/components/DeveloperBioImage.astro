@@ -17,6 +17,16 @@ const portraitImage = {
 ---
 
 <div class="developer-bio-image" role="img" aria-label="Ade Issawe portrait">
+  {/* Its own static layer: a shadow on the animated portrait would be blurred again for every silk frame. */}
+  <svg class="developer-bio-shadow" viewBox="0 0 282 281" aria-hidden="true">
+    <filter id="portrait-shadow" x="-75%" y="-75%" width="250%" height="250%" color-interpolation-filters="sRGB">
+      <feGaussianBlur in="SourceAlpha" stdDeviation="38" />
+      <feOffset dy="24" />
+      <feComponentTransfer><feFuncA type="linear" slope="0.45" /></feComponentTransfer>
+    </filter>
+    <path d={silhouette} />
+    <image {...portraitImage} clip-path="url(#portrait-photo-head)" />
+  </svg>
   <div class="developer-silk-mask" style={`--portrait-mask: url("${portraitMask}")`} aria-hidden="true">
     <canvas class="developer-silk-stage" data-portrait-silk></canvas>
   </div>

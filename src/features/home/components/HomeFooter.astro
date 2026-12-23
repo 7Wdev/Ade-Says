@@ -1,4 +1,5 @@
 ---
+import footerShapes from '../../../generated/footer-shapes.svg?url';
 import '../styles/home-footer.css';
 
 const FOOTER_SHAPES = [
@@ -49,7 +50,9 @@ const FOOTER_SHAPES = [
           A chaotic, beautiful mix of code, physics, math, art &amp; life.
         </p>
         <div class="footer-shape-gallery" aria-hidden="true">
-          {FOOTER_SHAPES.map((shape) => <m3e-shape class="footer-shape" name={shape} />)}
+          {FOOTER_SHAPES.map((shape) => (
+            <svg class="footer-shape"><use data-href={`${footerShapes}#${shape}`} /></svg>
+          ))}
         </div>
       </div>
 

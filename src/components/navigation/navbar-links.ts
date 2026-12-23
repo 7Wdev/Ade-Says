@@ -1,5 +1,7 @@
 import { prefetch } from 'astro:prefetch';
+import { onPageActivated } from '../../lib/client/page-activation';
 import { resumeFeedback, startFeedback } from './navbar-feedback';
+import { prerenderMenu } from './page-prerender';
 
 /** Warm likely destinations without changing native history or modifier-click behavior. */
 export function installNavbarLinks() {
@@ -9,17 +11,18 @@ export function installNavbarLinks() {
   // WebKit can download a fetch() response again for a native navigation.
   // Only speculate when the browser has a document prefetch cache.
   const supportsPrefetch = document.createElement('link').relList.supports?.('prefetch');
-  void resumeFeedback(buttons, reducedMotion);
+  onPageActivated(() => { void resumeFeedback(buttons, reducedMotion); });
 
   // A touch screen has no hover interval. Warm just the menu documents while
   // the visitor chooses a section. Astro skips slow connections and Data Saver.
   const opener = document.querySelector('[data-mobile-menu-open]');
+  const menuButtons = buttons.filter((button) => button.closest('#mobile-navigation'));
+  let menuWarmed = false;
   function warmMenu() {
-    if (!supportsPrefetch || opener?.getAttribute('aria-expanded') !== 'true') return;
-    for (const button of buttons) {
-      const href = button.getAttribute('href');
-      if (href && button.closest('#mobile-navigation')) prefetch(new URL(href, location.href).href);
-    }
+    if (menuWarmed || !supportsPrefetch || opener?.getAttribute('aria-expanded') !== 'true') return;
+    menuWarmed = true;
+    for (const button of menuButtons) prefetch(new URL(button.getAttribute('href')!, location.href).href);
+    prerenderMenu(menuButtons);
   }
   opener?.addEventListener('click', warmMenu);
   warmMenu();

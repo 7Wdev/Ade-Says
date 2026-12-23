@@ -1,3 +1,4 @@
+import { onPageActivated } from '../../lib/client/page-activation';
 import type { OneSignalSdk } from '../../types/onesignal';
 import { loadOneSignal } from './onesignal-loader';
 import {
@@ -131,14 +132,17 @@ export function connectNotifications(onStatus: (status: NotificationStatus) => v
   // Returning visitors can be reconciled immediately. Other visits keep the SDK off the critical path.
   let idleCallback: number | undefined;
   let timer: number | undefined;
-  if (getPermission() === 'granted') warm();
-  else if (getPermission() === 'default' && window.Notification) {
-    if (typeof window.requestIdleCallback === 'function') {
-      idleCallback = window.requestIdleCallback(warm, { timeout: 2500 });
-    } else {
-      timer = window.setTimeout(warm, 1500);
+  onPageActivated(() => {
+    if (disposed) return;
+    if (getPermission() === 'granted') warm();
+    else if (getPermission() === 'default' && window.Notification) {
+      if (typeof window.requestIdleCallback === 'function') {
+        idleCallback = window.requestIdleCallback(warm, { timeout: 2500 });
+      } else {
+        timer = window.setTimeout(warm, 1500);
+      }
     }
-  }
+  });
 
   return {
     warm,

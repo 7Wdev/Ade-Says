@@ -65,7 +65,7 @@ Generated modules may contain an ownership header and must not be edited manuall
 
 Astro's image pipeline handles imported source images. Photography thumbnails remain pre-generated WebP files, while full-resolution originals stay in `public/` and are requested only by the lightbox.
 
-The home Topics gallery emits Material's generated clip polygons at build time, preserving the original crop on the first paint and throughout the CSS morph. The footer warms the shape module after the hero has painted. Vercel uses immutable caching for hashed Astro assets and one-hour freshness with background revalidation for the Topics images. HTML and the OneSignal worker use the deployment defaults.
+The home Topics gallery emits Material's generated clip polygons at build time, preserving the original crop on the first paint and throughout the CSS morph. The footer draws its shapes from `src/generated/footer-shapes.svg`, one cached sprite that `npm run generate:footer-shapes` builds from Material's polygons. The browser fetches it after the hero has painted. Vercel uses immutable caching for hashed Astro assets and one-hour freshness with background revalidation for the Topics images. HTML and the OneSignal worker use the deployment defaults.
 
 The gallery projects each tile's position from the column animation timeline. It requests visible thumbnails immediately at high priority. Photos just outside the viewport wait until the visible ones settle, the visitor scrolls, or three seconds pass, so they do not compete on a slow connection. A shared intersection observer then watches the actual moving tiles within 360 CSS pixels of the viewport. Browsers without the observer use native lazy loading. Vercel serves WebP thumbnails with one hour of freshness and a day of background revalidation.
 
@@ -111,11 +111,19 @@ M3E components are registered by the smallest route owner that needs them. Blog 
 
 The home and archive article cards render their pinned badges and metadata labels in the document. The shared editorial styles use the same Material typography, spacing, colors, and icon font as the interactive controls.
 
-The portrait uses the same silhouette for the photo's SVG clip and the silk canvas's CSS mask. Keeping the canvas outside the SVG avoids clipping inconsistencies when WebKit composites accelerated content. The shader samples the original texture crop directly within the portrait-sized canvas. The silk renderer loads as the portrait enters the viewport and pauses offscreen, in hidden tabs, and under reduced motion.
+The portrait uses the same silhouette for the photo's SVG clip and the silk canvas's CSS mask. Keeping the canvas outside the SVG avoids clipping inconsistencies when WebKit composites accelerated content. The shader samples the original texture crop directly within the portrait-sized canvas. A worker draws the silk, so its shader and frames cannot interrupt a scroll. `canvas-worker.ts` holds the startup handshake that it shares with the pixel background, including the fallback to the main thread. The renderer loads shortly before the portrait enters the viewport and pauses offscreen, in hidden tabs, and under reduced motion. The portrait's shadow is a static SVG filter behind the canvas. A CSS `drop-shadow` around the canvas would be blurred again on every silk frame.
 
 Photography catalog media has its own rounded clip and stacking context. It contains the center-cropped photo and its texture, so zooming or blending stays inside the frame while the card's focus ring remains outside it.
 
 Primary navbar links have server-rendered pill geometry and colors while M3E registers. Native navigation starts immediately. The destination resumes any remaining desktop selection feedback. Browsers with native prefetch support warm destination HTML on hover, focus or mobile menu open. Astro skips menu prefetch on connections reporting Data Saver or 2G. Static pages have a 60-second browser cache lifetime on Vercel so completed prefetches can be reused. Changes published during that minute may appear on the next revalidation.
+
+### Page changes
+
+A page opened from the site stays hidden until its first screen can be drawn complete. `PageTransitionReveal.astro` preloads the core faces and adds a render-blocking `rel="expect"` link for the last element of that screen, while the previous page remains visible. The hold ends after 300 ms at most. `SiteLayout.astro` picks the element: Topics on Home, the cover on articles, and the main content elsewhere. The first visit from another site is never held. `font-warmup.ts` fetches the faces that only other pages use once the current page is idle.
+
+Chromium also builds the likely next page in the background, through `page-prerender.ts`. A mouse triggers it by resting on or pressing a link, a touch screen by stopping at a card, and the mobile menu by opening. Data Saver, connections below 4G and low measured speeds turn it off, and the menu needs a faster connection because it builds three pages. Other browsers keep the HTML prefetch.
+
+A page built this way runs its scripts before anyone sees it. Work that belongs to a real visit, such as contacting OneSignal or replaying the navbar feedback, must go through `onPageActivated`.
 
 Visible article cards warm their destination documents. The article and archive use a short entrance fade for internal visits when the browser skips the native crossfade. Browser Back restores the previous position, and the reader's Back to Blog action reuses the archive entry when available. The archive stores a scroll offset for browsers that need to rebuild the previous document. Reduced motion uses immediate native navigation.
 
@@ -123,9 +131,9 @@ The homepage pixel effect calculates the noise and pointer ripples once per cell
 
 The Topics gallery uses the same artwork and M3E shapes for all input methods. A single image per card keeps the full expansion, silhouette, crop, color, and title animations while removing the second filtered surface on touch. Buttons expose the expanded state to keyboard and assistive-technology users.
 
-The document head starts the navigation modules before the page-specific scripts. The modules execute after parsing. The homepage preloads the shared SVG portrait image at low priority so it can download alongside the page without taking priority over navigation.
+The document head starts the shared component module first, then the navigation modules, then the page-specific scripts. The modules execute after parsing. The homepage preloads the shared SVG portrait image at low priority so it can download alongside the page without taking priority over navigation.
 
-`home-effects.ts` coordinates the portrait, clock, footer and artwork from a single startup module. Each effect still loads independently. Astro renders the clock's 24 faces with their placeholder hands. Home warms below-the-fold images and the clock and portrait modules after load. The clock and portrait effects start when visible. The clock controller updates the same elements and the accessible local time. It shares the digit and shortest-path model with the unit tests, updates on minute boundaries, and resynchronizes after visibility, focus, or page restoration changes.
+`home-effects.ts` coordinates the portrait, clock, footer and artwork from a single startup module. Each effect still loads independently. Astro renders the clock's 24 faces with their placeholder hands. Home warms below-the-fold images and the clock and portrait modules after load. The clock and portrait effects start 800 px before they become visible, so their setup does not land in the middle of a scroll. The clock controller updates the same elements and the accessible local time. It shares the digit and shortest-path model with the unit tests, updates on minute boundaries, and resynchronizes after visibility, focus, or page restoration changes.
 
 Astro renders the decorative cover in the initial article document. Its gradient mask, center crop, and entrance motion live with the cover component. The two migrated articles declare their original Material color tokens in `published-article-palettes.css`. The tokens apply to the reader and menu from the first paint and to the TOC when it opens. New articles use the cover-derived theme.
 
