@@ -43,6 +43,7 @@ function clamp(value: number, min: number, max: number) {
 
 /** Returns the responsive column count used by the gallery layout. */
 export function getGalleryColumnCount(width: number) {
+  if (width >= 1560) return 5;
   if (width >= 1120) return 4;
   if (width >= 820) return 3;
   return 2;

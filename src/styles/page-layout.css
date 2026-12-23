@@ -59,7 +59,7 @@
 .page-shell {
   position: relative;
   z-index: 5;
-  max-width: 1120px;
+  max-width: var(--app-page-width);
   margin: 0 auto 100px;
   animation: fadeIn 0.7s cubic-bezier(0.2, 0, 0, 1) both;
 }
@@ -79,6 +79,16 @@
   color: var(--md-sys-color-on-surface-variant);
   font-size: 22px;
   line-height: 1.55;
+}
+
+/* Even lines read better than a last line with a single word. Narrow phones have too few words
+   on a line for that. */
+@media (min-width: 380px) {
+  .hero-subtitle,
+  .page-heading :is(h1, p),
+  .section-heading-row h2 {
+    text-wrap: balance;
+  }
 }
 
 @media (max-width: 1180px) {

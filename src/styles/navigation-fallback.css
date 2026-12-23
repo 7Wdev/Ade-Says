@@ -81,7 +81,7 @@ m3e-button:defined .navigation-fallback-link {
   color: var(--md-sys-color-on-secondary);
 }
 
-@media (max-width: 768px) {
+@media (max-width: 659px) {
   .navbar-toggle:not(:defined),
   .mobile-close-btn:not(:defined) {
     display: inline-grid;

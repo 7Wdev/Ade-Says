@@ -17,6 +17,7 @@
 
 .blog-search-input {
   font-family: inherit;
+  text-overflow: ellipsis;
 }
 
 .blog-search-bar:not(:defined) {
@@ -97,7 +98,7 @@
   justify-content: space-between;
   overflow: hidden;
   border: 1px solid rgba(255, 255, 255, 0.12);
-  border-radius: 8px;
+  border-radius: var(--md-sys-shape-corner-extra-large);
   background: rgba(255, 255, 255, 0.06);
   color: #fff;
   padding: 34px;
@@ -284,12 +285,24 @@
 
 @media (max-width: 980px) {
 
+  .blog-result-card {
+    min-height: 340px;
+    padding: 28px;
+  }
+
+  .blog-result-card h2 {
+    font-size: 32px;
+  }
+}
+
+@media (max-width: 699px) {
+
   .blog-results-grid {
     grid-template-columns: 1fr;
   }
 
-  .blog-result-card {
-    min-height: 340px;
+  .blog-result-card h2 {
+    font-size: 38px;
   }
 }
 
@@ -319,9 +332,22 @@
   }
 }
 
+/* A tap leaves :hover behind until the next one. Answer the press itself instead. */
 @media (hover: none) {
   .blog-result-card {
     will-change: auto;
+  }
+
+  .blog-result-card:hover {
+    transform: none;
+  }
+
+  .blog-result-card:hover .card-thumbnail {
+    transform: translateZ(0);
+  }
+
+  .blog-result-card:active {
+    transform: scale(0.98);
   }
 }
 .subscribe-btn {

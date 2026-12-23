@@ -1,6 +1,6 @@
 .app-container {
   --app-container-inline-padding: 24px;
-  max-width: 1400px;
+  max-width: var(--app-shell-width);
   margin: 0 auto;
   padding: 24px;
   position: relative;
@@ -166,10 +166,10 @@ body.mobile-menu-open {
   overscroll-behavior: none;
 }
 
-@media (max-width: 768px) {
+/* The four links fit next to the brand from here on, so unfolded phones and small tablets show them.
+   MobileMenuController.astro uses the same width. */
+@media (max-width: 659px) {
   .navbar {
-    padding: 12px 20px;
-    border-radius: 40px;
     display: flex !important;
     flex-direction: row !important;
     flex-wrap: nowrap !important;
@@ -305,25 +305,12 @@ body.mobile-menu-open {
   }
 
   .navbar {
-    align-items: center;
     gap: 18px;
-    flex-direction: column;
-    border-radius: 8px;
-    padding: 18px;
-    text-align: center;
+    padding: 14px 20px 14px 28px;
   }
 
-  .navbar-links {
-    width: 100%;
-    justify-content: center;
-    flex-wrap: wrap;
-    overflow-x: visible;
-    padding-bottom: 0;
-    scrollbar-width: none;
-  }
-
-  .navbar-links::-webkit-scrollbar {
-    display: none;
+  .navbar-brand {
+    font-size: 28px;
   }
 
   .nav-button {
@@ -341,10 +328,19 @@ body.mobile-menu-open {
     top: 12px;
     gap: 16px;
     margin-bottom: 20px;
-    padding: 20px 16px;
+    padding: 20px 20px 20px 24px;
+  }
+}
+
+/* A phone on its side has little height to spare. */
+@media (max-height: 500px) and (min-width: 560px) {
+  .app-container {
+    padding-top: 8px;
   }
 
-  .navbar-brand {
-    font-size: 28px;
+  .navbar {
+    top: 8px;
+    margin-bottom: 16px;
+    padding-block: 7px;
   }
 }

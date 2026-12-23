@@ -75,7 +75,7 @@ const navigationItems: Array<{
     <style is:inline>html { background: #000 } html.gallery-view-active { background: #fff }</style>
     <PageTransitionReveal firstView={firstView} fonts={entryFonts} siteFonts={siteFonts} siteImages={siteImages} />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#7c3aed" />
+    <meta name="theme-color" content={gallery ? '#ffffff' : '#000000'} />
     <link rel="icon" type="image/webp" href={favicon.src} />
     <link rel="apple-touch-icon" href="/icons/icon-180.png" />
     <link rel="manifest" href="/manifest.json" />

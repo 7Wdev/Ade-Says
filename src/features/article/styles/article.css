@@ -66,7 +66,11 @@
   justify-content: space-between;
   gap: 16px;
   flex-wrap: wrap;
-  margin-bottom: 32px;
+  margin-bottom: 56px;
+}
+
+.article-toolbar .back-link {
+  margin-bottom: 0;
 }
 
 .article-toolbar-actions {
@@ -777,6 +781,7 @@
     z-index: 181;
     display: flex;
     align-items: center;
+    justify-content: flex-end;
     gap: 1.5rem;
     pointer-events: none;
   }
@@ -787,8 +792,6 @@
     bottom: auto;
     z-index: 1;
     flex: 0 0 auto;
-    /* Stay on the right before the hint next to it exists. */
-    margin-inline-start: auto;
   }
 
   .article-bookmark-toast {
@@ -800,6 +803,7 @@
     z-index: 0;
     flex: 1 1 auto;
     min-width: 0;
+    max-width: 28rem;
     width: auto;
   }
 }
@@ -2139,7 +2143,7 @@
   width: min(420px, calc(100vw - 32px));
   padding: 14px;
   border: 1px solid rgba(16, 15, 19, 0.16);
-  border-radius: 8px;
+  border-radius: 28px;
   background: var(--mag-accent-yellow);
   color: #100f13;
   box-shadow: 0 18px 50px rgba(0, 0, 0, 0.42);
@@ -2333,15 +2337,6 @@
   .article-title {
     font-size: 46px;
     letter-spacing: -1.5px;
-  }
-
-  .article-toolbar {
-    align-items: flex-start;
-  }
-
-  .article-toolbar-actions {
-    width: 100%;
-    justify-content: flex-end;
   }
 
   .article-content h1 {

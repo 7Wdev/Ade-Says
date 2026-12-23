@@ -1,6 +1,6 @@
 /* Photography */
 .page-shell.photography-page {
-  max-width: 1240px;
+  max-width: clamp(1240px, 64vw, 1640px);
   isolation: isolate;
 }
 
@@ -147,9 +147,7 @@
   color: #fff;
   text-shadow: 0 4px 16px rgba(0, 0, 0, 0.6);
   margin-top: auto;
-  overflow-wrap: anywhere;
-  word-break: break-word;
-  hyphens: auto;
+  overflow-wrap: break-word;
 }
 
 .photo-catalog-meta {
@@ -181,7 +179,7 @@
 }
 
 .page-shell.gallery-page {
-  max-width: 1320px;
+  max-width: clamp(1320px, 68vw, 1760px);
   margin-bottom: 0;
 }
 
@@ -191,6 +189,11 @@
 
 .gallery-page .photography-heading p {
   color: #49454f;
+}
+
+/* The accent yellow cannot be read on white. */
+.gallery-page .page-kicker {
+  color: #7a5b00;
 }
 
 .gallery-hero {
@@ -887,7 +890,47 @@ html.gallery-view-active ::-webkit-scrollbar-thumb {
   }
 }
 
+/* Keeps the longest title inside the small cards of folded phones and narrow columns. */
+@container catalog-card (width < 330px) {
+  .photo-catalog-content {
+    gap: 8px;
+    padding: 20px;
+  }
+
+  .photo-catalog-title {
+    font-size: 25px;
+  }
+
+  .photo-catalog-kicker,
+  .photo-catalog-meta {
+    font-size: 11px;
+    letter-spacing: 0.8px;
+  }
+
+  .photo-catalog-meta {
+    gap: 6px;
+  }
+
+  .photo-catalog-meta span {
+    padding: 5px 11px;
+  }
+}
+
+/* A tap leaves :hover behind until the next one. Answer the press itself instead. */
 @media (hover: none) {
+  .photo-catalog-card:hover {
+    transform: translateZ(0);
+  }
+
+  .photo-catalog-card:hover .photo-catalog-cover {
+    transform: none;
+  }
+
+  .photo-catalog-card:active {
+    transform: scale(0.98);
+  }
+
+
   .gallery-photo-shell,
 .gallery-photo-motion,
 .gallery-photo-image {
@@ -897,7 +940,11 @@ html.gallery-view-active ::-webkit-scrollbar-thumb {
 
 @media (prefers-reduced-motion: reduce) {
 
+  /* A paused column still stands where its delay puts it, and the photos are chosen for that place.
+     The rule for reduced motion in motion.css would end the animation and lose the position. */
   .gallery-column-track {
+    animation-duration: var(--column-duration) !important;
+    animation-iteration-count: infinite !important;
     animation-play-state: paused !important;
   }
 

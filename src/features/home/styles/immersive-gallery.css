@@ -54,7 +54,7 @@
 
 .immersive-gallery-header {
   width: 100%;
-  max-width: 1350px;
+  max-width: var(--app-content-width);
   padding: 0 24px;
   margin-bottom: 24px;
 }
@@ -65,7 +65,7 @@
   container-type: size;
   display: flex;
   width: 100%;
-  max-width: 1350px;
+  max-width: var(--app-content-width);
   height: 680px;
   gap: var(--topic-gap);
   padding: 0 24px;
@@ -262,6 +262,13 @@
   }
   .gallery-panel-title {
     font-size: min(48px, calc(7.5cqw - 26px));
+  }
+}
+
+/* Keep a whole panel in view on a phone on its side. */
+@media (max-height: 500px) and (min-width: 769px) {
+  .immersive-gallery {
+    height: max(320px, calc(100svh - 32px));
   }
 }
 

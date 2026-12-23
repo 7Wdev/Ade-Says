@@ -140,6 +140,16 @@
   z-index: 2;
 }
 
+/* The squares behind the introduction stay visible, but no longer compete with its letters. */
+.hero-text::before {
+  content: "";
+  position: absolute;
+  inset: -8% -10% -14%;
+  z-index: -1;
+  background: radial-gradient(closest-side, rgba(0, 0, 0, 0.72) 45%, transparent);
+  pointer-events: none;
+}
+
 .greeting-title {
   perspective: 900px;
 }
@@ -256,7 +266,7 @@
 
 .home-editorial-section .editorial-grid {
   width: 100%;
-  max-width: 1352px;
+  max-width: var(--app-content-width);
   margin: 0 auto;
 }
 .profile-block {
@@ -566,6 +576,31 @@
   }
 }
 
+/* Unfolded phones and tablets have room for the portrait next to the text. */
+@media (min-width: 660px) and (max-width: 980px) {
+  .profile-block {
+    display: grid;
+    grid-template-columns: minmax(200px, 0.62fr) minmax(0, 1fr);
+    align-items: center;
+    column-gap: 32px;
+  }
+
+  .profile-image-container {
+    margin-block: 0;
+  }
+
+  .developer-links {
+    justify-content: flex-start;
+  }
+}
+
+@media (max-height: 500px) and (min-width: 560px) {
+  .hero-section {
+    padding: 28px 0 40px;
+    margin-bottom: 40px;
+  }
+}
+
 @media (max-width: 620px) {
 
   .hero-section {
@@ -635,10 +670,23 @@
   }
 }
 
+/* A tap leaves :hover behind until the next one. Answer the press itself instead. */
 @media (hover: none) {
   .developer-bio-image,
   .editorial-card {
     will-change: auto;
+  }
+
+  .editorial-card:hover {
+    transform: none;
+  }
+
+  .editorial-card:hover .card-thumbnail {
+    transform: translateZ(0);
+  }
+
+  .editorial-card:active {
+    transform: scale(0.98);
   }
 }
 

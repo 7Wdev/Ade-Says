@@ -47,7 +47,7 @@
 }
 
 .home-footer-inner {
-  max-width: 1350px;
+  max-width: var(--app-content-width);
   margin: 0 auto;
   padding: 80px 24px 40px;
 }
@@ -117,12 +117,14 @@
   font-weight: 800;
   text-transform: uppercase;
   letter-spacing: 2.5px;
-  color: rgba(16, 15, 19, 0.45);
+  color: rgba(16, 15, 19, 0.62);
   margin-bottom: 4px;
 }
 
 .footer-nav-group m3e-button {
   align-self: flex-start;
+  /* Lines up the label with the heading. */
+  margin-inline-start: -12px;
 }
 
 .footer-bottom {
@@ -133,7 +135,7 @@
   font-family: var(--md-sys-typescale-body-font);
   font-size: 13px;
   font-weight: 500;
-  color: rgba(16, 15, 19, 0.5);
+  color: rgba(16, 15, 19, 0.65);
 }
 
 .footer-made-with {
@@ -142,11 +144,13 @@
 
 @media (max-width: 768px) {
   .footer-top {
-    flex-direction: column;
-    gap: 40px;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 40px 24px;
   }
 
   .footer-brand {
+    grid-column: 1 / -1;
     max-width: 100%;
   }
 

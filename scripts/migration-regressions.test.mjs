@@ -168,6 +168,7 @@ test('gallery layout preserves responsive columns and virtual repeats', () => {
   assert.equal(getGalleryColumnCount(819), 2);
   assert.equal(getGalleryColumnCount(820), 3);
   assert.equal(getGalleryColumnCount(1120), 4);
+  assert.equal(getGalleryColumnCount(1560), 5);
 
   const layout = buildMasonryLayout(photos, 1120);
   assert.equal(layout.columns.length, 4);

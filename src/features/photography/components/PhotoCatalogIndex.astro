@@ -53,7 +53,9 @@ const FIRST_SCREEN_COVERS = 3;
           </span>
           <span class="photo-catalog-content">
             <span class="photo-catalog-kicker">{catalog.locationLabel}</span>
-            <span class="photo-catalog-title">{catalog.name}</span>
+            <span class="photo-catalog-title">
+              {catalog.name.split(/(?<=\/)/).map((part) => <Fragment>{part}<wbr /></Fragment>)}
+            </span>
             <span class="photo-catalog-meta">
               <span>{catalog.photos.length} {catalog.photos.length === 1 ? 'photo' : 'photos'}</span>
               <span>Open gallery</span>
@@ -78,25 +80,30 @@ const FIRST_SCREEN_COVERS = 3;
     contain: layout style;
   }
 
-  @container (width >= 712px) {
+  .photo-catalog-card {
+    container: catalog-card / inline-size;
+  }
+
+  @container (width >= 560px) {
     .photo-catalog-static-grid {
-      grid-template-columns: repeat(2, minmax(0, 420px));
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 24px;
     }
   }
 
-  @container (width > 980px) {
+  @container (width >= 900px) {
     .photo-catalog-static-grid {
-      justify-content: start;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
     }
   }
 
   @container (width >= 1084px) {
     .photo-catalog-static-grid {
-      grid-template-columns: repeat(3, minmax(0, 420px));
+      gap: 32px;
     }
   }
 
-  @container (width <= 620px) {
+  @container (width < 560px) {
     .photo-catalog-static-grid {
       gap: 18px;
     }
