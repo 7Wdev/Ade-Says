@@ -2,6 +2,7 @@ import react from '@astrojs/react';
 import { defineConfig, fontProviders } from 'astro/config';
 import { ARTICLE_LANGUAGE_LABELS } from './src/features/article/model/article-languages.ts';
 import { GREETINGS } from './src/features/home/model/greetings.ts';
+import { materialSymbols as materialSymbolsProvider } from './src/lib/assets/material-symbols-provider.ts';
 import { modulePreloads } from './src/lib/assets/module-preloads.ts';
 
 /** Keep each greeting's shaping tables and variable weights while requesting only its characters. */
@@ -77,10 +78,10 @@ const coreSymbolGlyphs = [
 
 const materialSymbols = {
   name: 'Material Symbols Rounded',
-  provider: fontProviders.googleicons(),
+  provider: materialSymbolsProvider(),
   styles: ['normal'],
   subsets: ['latin'],
-  weights: ['100 700'],
+  weights: ['400 500'],
 };
 
 export default defineConfig({
@@ -198,27 +199,22 @@ export default defineConfig({
       ...materialSymbols,
       cssVariable: '--font-symbols',
       fallbacks: ['sans-serif'],
-      options: {
-        experimental: {
-          glyphs: materialSymbolGlyphs,
-        },
-      },
+      options: { glyphs: materialSymbolGlyphs },
     },
     {
       ...materialSymbols,
       cssVariable: '--font-core-symbols',
       fallbacks: ['sans-serif'],
-      options: {
-        experimental: {
-          glyphs: coreSymbolGlyphs,
-        },
-      },
+      options: { glyphs: coreSymbolGlyphs },
     },
   ],
   image: {
     service: { entrypoint: './src/lib/assets/image-service.ts', config: {} },
   },
-  integrations: [react(), modulePreloads({ routes: ['/', '/photography/[catalogSlug]'] })],
+  integrations: [react(), modulePreloads({
+    // Not the articles. Their reader is larger than their cover and would delay it.
+    routes: ['/', '/blog', '/photography', '/photography/[catalogSlug]', '/portfolio'],
+  })],
   markdown: {
     syntaxHighlight: { type: 'shiki', excludeLangs: ['html-live', 'tikz'] },
   },

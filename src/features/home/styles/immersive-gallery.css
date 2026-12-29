@@ -182,7 +182,7 @@
 
 /* Remove the placeholder after decoding so it cannot color translucent image pixels. */
 .gallery-img:not([data-ready]) {
-  background-color: #302e36;
+  background: #302e36 var(--picture-preview, none) center / cover;
 }
 
 .gallery-panel[data-expanded] .gallery-img {

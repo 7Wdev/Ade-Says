@@ -1,12 +1,16 @@
 ---
+import { picturePreview } from '../../../lib/assets/picture-preview';
+
 interface Props {
   src: string;
 }
 
 const { src } = Astro.props;
+// The first image covers the second one once it has arrived.
+const backgroundImage = [`url(${JSON.stringify(src)})`, await picturePreview(src)].filter(Boolean).join(', ');
 ---
 
-<div aria-hidden="true" class="post-banner" id="article-cover" style={{ backgroundImage: `url(${JSON.stringify(src)})` }} />
+<div aria-hidden="true" class="post-banner" id="article-cover" style={{ backgroundImage }} />
 
 <style>
   .post-banner {

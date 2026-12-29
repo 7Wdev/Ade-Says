@@ -38,6 +38,12 @@ test('Topics keeps a dark surface inside the animated crop during a slow downloa
     await stalled;
     await route.continue();
   });
+  // Playwright photographs WebKit only after the load event, which would wait for the stalled file.
+  await page.route('/', async (route) => {
+    const response = await route.fetch();
+    const body = (await response.text()).replaceAll('loading="eager"', 'loading="lazy"');
+    await route.fulfill({ response, body });
+  });
   const panel = page.locator('.gallery-panel[data-hover-shape="pixel-triangle"]');
   const image = panel.locator('img');
   try {

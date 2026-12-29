@@ -52,6 +52,28 @@ test('the homepage serves the symbols it uses in a smaller font', async ({ page,
   expect((await homeResponse.body()).byteLength).toBeLessThan((await archiveResponse.body()).byteLength / 2);
 });
 
+test('the greeting names one font for each of its other scripts', async ({ page }) => {
+  await page.goto('/');
+  const letters = await page.locator('main link[rel="preload"][as="font"]').evaluateAll((links) => {
+    const greeting = document.querySelector('.greeting-measurer')!.textContent;
+    const faces = Array.from(document.styleSheets)
+      .flatMap((sheet) => Array.from(sheet.cssRules))
+      .filter((rule): rule is CSSFontFaceRule => rule instanceof CSSFontFaceRule);
+    return links.map((link) => {
+      const href = link.getAttribute('href')!;
+      const range = faces.find((rule) => rule.cssText.includes(href))!.style.getPropertyValue('unicode-range');
+      const intervals = range.toUpperCase().replaceAll('U+', '').split(',').map((part) => (
+        part.trim().split('-').map((code) => parseInt(code, 16))
+      ));
+      return [...new Set(greeting)].filter((letter) => /[^ -~]/.test(letter) && intervals.some(([first, last = first]) => (
+        letter.codePointAt(0)! >= first! && letter.codePointAt(0)! <= last!
+      ))).join('');
+    });
+  });
+  expect(letters).toHaveLength(4);
+  for (const covered of letters) expect(covered).not.toBe('');
+});
+
 test('Russian greeting resolves to the self-hosted italic Playfair face', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/');

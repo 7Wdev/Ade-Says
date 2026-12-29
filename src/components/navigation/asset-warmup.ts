@@ -12,14 +12,18 @@ export function installAssetWarmup() {
   const missing = (urls = '') => urls.split(' ').filter((url) => (
     url && !performance.getEntriesByName(new URL(url, location.href).href).length
   ));
-  const warm = () => {
+  // One file at a time. On a slow connection a tap, or a picture the visitor scrolls to, would
+  // otherwise wait behind all of them.
+  const warm = async () => {
     for (const url of missing(siteFonts)) {
       // Faces are immutable files, so the browser cache serves the next page.
-      void fetch(url, { priority: 'low' }).then((response) => response.arrayBuffer()).catch(() => undefined);
+      await fetch(url, { priority: 'low' }).then((response) => response.arrayBuffer()).catch(() => undefined);
     }
     for (const url of missing(siteImages)) {
       // An image element also fills the image cache, which the next page can read without waiting.
-      Object.assign(new Image(), { fetchPriority: 'low', src: url });
+      await new Promise((resolve) => {
+        Object.assign(new Image(), { fetchPriority: 'low', onerror: resolve, onload: resolve, src: url });
+      });
     }
   };
   const whenIdle = () => {

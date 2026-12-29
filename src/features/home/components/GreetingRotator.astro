@@ -1,9 +1,20 @@
 ---
+import { fontData } from 'astro:assets';
 import { GREETINGS } from '../model/greetings';
 
 const greetingLabel = GREETINGS.map(({ language, text }) => `${language}: ${text}`).join('. ');
+// The first change of language comes two seconds after the first paint. Named here, these small faces
+// are requested before the pictures further down and after the modules in the head. The first face of
+// each family holds the script itself.
+const greetingFonts = ([
+  '--font-arabic-greeting',
+  '--font-hebrew',
+  '--font-portuguese-greeting',
+  '--font-russian-greeting',
+] as const).flatMap((variable) => fontData[variable][0]?.src[0]?.url ?? []);
 ---
 
+{greetingFonts.map((href) => <link rel="preload" as="font" href={href} type="font/woff2" crossorigin />)}
 <h1 class="hero-title greeting-title" aria-label={greetingLabel} data-greeting-rotator>
   <span class="greeting-stack" aria-hidden="true">
     <span class="greeting-measurer" aria-hidden="true">

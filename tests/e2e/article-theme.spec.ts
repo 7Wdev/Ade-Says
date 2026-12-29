@@ -25,11 +25,12 @@ test('published articles preserve the original palette before and after hydratio
           const cover = target.locator('.post-banner');
           await expect(cover).toHaveCount(1);
           await expect(cover).toHaveCSS('background-image', /url\(.*banner/);
-          await expect(cover).toHaveCSS('background-size', 'cover');
+          await expect(cover).toHaveCSS('background-size', /^cover(?:, cover)?$/);
           await expect(cover).toHaveCSS('mask-image', /linear-gradient/);
           const coverUrl = await cover.evaluate((element) => {
             const value = getComputedStyle(element).backgroundImage;
-            return new URL(value.slice(4, -1).replace(/^(["'])(.*)\1$/, '$2'), document.baseURI).href;
+            // The picture comes first and covers its small preview.
+            return new URL(/^url\(["']?([^"')]+)/.exec(value)![1]!, document.baseURI).href;
           });
           const hint = target.locator('head link[rel="preload"][as="image"]');
           await expect(hint).toHaveAttribute('href', new URL(coverUrl).pathname);

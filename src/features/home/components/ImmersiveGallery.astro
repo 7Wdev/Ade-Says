@@ -1,5 +1,6 @@
 ---
 import type { ShapeName } from '@m3e/web/shape';
+import { picturePreview } from '../../../lib/assets/picture-preview';
 import { EDITORIAL_PALETTE } from '../../../styles/editorial-palette';
 import { buildTopicShapeStyles } from '../lib/topic-shapes';
 import '../styles/immersive-gallery.css';
@@ -65,6 +66,9 @@ const categories: GalleryCategory[] = [
   },
 ];
 
+const pictures = await Promise.all(categories.map(async (category) => (
+  { ...category, preview: await picturePreview(category.src, { removed: true }) }
+)));
 const shapeStyles = buildTopicShapeStyles(['square', ...categories.map(({ hoverShape }) => hoverShape)]);
 ---
 
@@ -79,7 +83,7 @@ const shapeStyles = buildTopicShapeStyles(['square', ...categories.map(({ hoverS
     </div>
   </div>
   <div class="immersive-gallery">
-    {categories.map((category, index) => (
+    {pictures.map((category, index) => (
       <div class="gallery-panel" data-hover-shape={category.hoverShape} style={{ '--panel-color': category.color }}>
         <div class="gallery-panel-shape">
           <div class="gallery-panel-mask" data-shape="square">
@@ -90,8 +94,9 @@ const shapeStyles = buildTopicShapeStyles(['square', ...categories.map(({ hoverS
                 decoding="async"
                 fetchpriority="low"
                 height={category.height}
-                loading="lazy"
+                loading="eager"
                 src={category.src}
+                style={{ '--picture-preview': category.preview }}
                 width="1000"
               />
             </div>

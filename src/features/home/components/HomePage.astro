@@ -2,6 +2,7 @@
 import AnalogueGridClock from './AnalogueGridClock.astro';
 import DeveloperBioImage from './DeveloperBioImage.astro';
 import ImmersiveGallery from './ImmersiveGallery.astro';
+import { picturePreview } from '../../../lib/assets/picture-preview';
 import { allPostSummaries, pinnedPostSummaries } from '../../../lib/content/post-summaries';
 import GreetingRotator from './GreetingRotator.astro';
 import HomeBackground from './HomeBackground.astro';
@@ -27,7 +28,7 @@ const EDITORIAL_COLORS = [
 const postIndexById = new Map(
   allPostSummaries.map((post, index) => [post.meta.id, index]),
 );
-const pinnedCards = pinnedPostSummaries.map((post, index) => {
+const pinnedCards = await Promise.all(pinnedPostSummaries.map(async (post, index) => {
   const featured = index === 0 || index === 3;
   const originalIndex = postIndexById.get(post.meta.id) ?? index;
 
@@ -39,8 +40,9 @@ const pinnedCards = pinnedPostSummaries.map((post, index) => {
     featured,
     layoutClass: featured ? 'card-featured' : 'card-half',
     post,
+    preview: await picturePreview(post.meta.thumbnail),
   };
-});
+}));
 ---
 
 <div class="home-container">
@@ -136,9 +138,9 @@ const pinnedCards = pinnedPostSummaries.map((post, index) => {
 
         {pinnedCards.length > 0 ? (
           <div class="bento-grid">
-            {pinnedCards.map(({ colorClass, enterClass, featured, layoutClass, post }) => (
+            {pinnedCards.map(({ colorClass, enterClass, featured, layoutClass, post, preview }) => (
               <a class={`editorial-card ${layoutClass} ${colorClass} home-enter ${enterClass}`} data-astro-prefetch="viewport" href={`/post/${post.meta.id}`}>
-                {post.meta.thumbnail && <img alt="" class="card-thumbnail" decoding="async" fetchpriority="low" loading="lazy" src={post.meta.thumbnail} />}
+                {post.meta.thumbnail && <img alt="" class="card-thumbnail" decoding="async" fetchpriority="low" loading="lazy" src={post.meta.thumbnail} style={{ '--picture-preview': preview }} />}
                 <div class="post-card-content">
                   <span class="pinned-badge">Pinned</span>
                   <h3>{post.meta.title}</h3>

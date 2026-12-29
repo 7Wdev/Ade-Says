@@ -17,8 +17,8 @@ test('portrait clips the animated silk to its silhouette and keeps the photo vis
   const portrait = page.getByRole('img', { name: 'Ade Issawe portrait' });
   await portrait.scrollIntoViewIfNeeded();
   await expect(portrait).toBeVisible();
-  await expect(portrait.locator('svg:not(.developer-bio-shadow) image')).toHaveCount(2);
-  await expect(portrait.locator('.developer-bio-shadow image')).toHaveCount(1);
+  await expect(portrait.locator('svg image')).toHaveCount(2);
+  await expect(portrait.locator('img.developer-bio-shadow')).toHaveAttribute('src', /portrait-shadow.*\.webp/);
   await expect(portrait.locator('svg image').first()).toHaveAttribute('href', /dev.*\.webp/);
   await expect(portrait.locator('foreignObject')).toHaveCount(0);
   const supportsWebGL = await page.evaluate(() => Boolean(

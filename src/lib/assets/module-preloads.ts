@@ -5,16 +5,16 @@ import type { AstroIntegration } from 'astro';
 const MODULE_SCRIPT = /<script\b[^>]*\btype="module"[^>]*\bsrc="([^"]+)"/g;
 const ISLAND = /<astro-island\b[^>]*>/g;
 const ISLAND_URL = /\b(?:component|renderer)-url="([^"]+)"/g;
+const WORKER_URL = /new Worker\(new URL\([`'"]([^`'"]+)/g;
 
 /**
- * Lists the modules that a page's scripts and islands import in its head. Without the list, a browser
- * finds each level of imports only after downloading the level above it, one round trip at a time.
- *
- * Name only routes that measure faster with it. Where the largest element is a photo, the earlier
- * modules take bandwidth from that photo and delay it.
+ * Lists the modules that a page's scripts and islands import in its head, and the workers they start.
+ * Without the list, a browser finds each level only after downloading the level above it, one round
+ * trip at a time. On a slow connection the pictures of the page would then go first.
  */
 export function modulePreloads({ routes }: { routes: readonly string[] }): AstroIntegration {
   const staticImports = new Map<string, readonly string[]>();
+  const workers = new Map<string, readonly string[]>();
   let base = '/';
 
   const addDependencies = (url: string, found: Set<string>) => {
@@ -37,7 +37,9 @@ export function modulePreloads({ routes }: { routes: readonly string[] }): Astro
               writeBundle(_options, bundle) {
                 for (const chunk of Object.values(bundle)) {
                   if (chunk.type !== 'chunk') continue;
-                  staticImports.set(base + chunk.fileName, chunk.imports.map((fileName) => base + fileName));
+                  const url = base + chunk.fileName;
+                  staticImports.set(url, chunk.imports.map((fileName) => base + fileName));
+                  workers.set(url, Array.from(chunk.code.matchAll(WORKER_URL), ([, worker]) => worker!));
                 }
               },
             }],
@@ -62,8 +64,14 @@ export function modulePreloads({ routes }: { routes: readonly string[] }): Astro
             .flatMap((tag) => Array.from(tag.matchAll(ISLAND_URL), ([, url]) => url!));
           const modules = new Set(islands);
           for (const url of [...islands, ...scripts]) addDependencies(url, modules);
-          // The browser already finds the scripts themselves while parsing the page.
-          for (const url of scripts) modules.delete(url);
+          for (const url of [...scripts, ...modules]) for (const worker of workers.get(url) ?? []) modules.add(worker);
+          // The browser finds the scripts of the head right away, but those of the body come after the
+          // pictures above them.
+          const head = html.slice(0, html.indexOf('</head>'));
+          for (const url of scripts) {
+            if (head.includes(`src="${url}"`)) modules.delete(url);
+            else modules.add(url);
+          }
           const links = Array.from(modules, (url) => `<link rel="modulepreload" href="${url}">`).join('');
           await writeFile(path, html.replace('</head>', () => `${links}</head>`));
         }));

@@ -316,6 +316,34 @@ All Chrome and Android interaction tests pass. The remaining failures also occur
 
 OneSignal cannot be reached from the test environment. The subscription flow ran against a mock, and the notification script against recorded answers. A real subscription and a real notification must be checked after a deployment.
 
+## Topics flicker, phone rendering and slow connections
+
+A phone flicker of the Topics pictures could not be seen in recordings from a computer, so its cause was measured instead. Headless Chrome with a software GPU (`--enable-gpu-rasterization --ignore-gpu-blocklist --use-angle=vulkan --use-vulkan=swiftshader --enable-features=Vulkan --enable-unsafe-swiftshader`) and the DevTools `LayerTree` domain list the layers of the page. Opening and closing one card used to take Home from 28 layers to 36 and back, moving the pictures between layers each time. It now stays at 15. `home-topics.spec.ts` fails if a picture changes its layer.
+
+The same setup measured the drawing cost at a Pixel 7 size: Topics 365 → 98 ms, the photography sign 181 → 92 ms, the portrait's shadow 97 → 25 ms, and a series of swipes through Home about 5,000 → 3,475 ms. The page height no longer changes during the first scroll. It used to jump by up to 150 px in every engine.
+
+For slow connections, a local HTTP/2 server with a trusted key ran behind a relay that shares one real bandwidth between all requests. Playwright's `route()` turns the browser cache off, so blocked hosts need `Network.setBlockedURLs`. Medians of cold visits, counted in milliseconds from the server's first answer, before → after:
+
+| Page | 3G (700 kbps, 300 ms): buttons work | 3G: title and text fonts | 1.6 Mbps, 150 ms: buttons work |
+| --- | ---: | ---: | ---: |
+| Home | 3,377 → 2,718 | 7,947 → 2,724 | 1,389 → 1,209 |
+| Blog | 4,984 → 2,857 | 3,860 → 1,893 | 2,261 → 1,994 |
+| Photography | 4,786 → 3,259 | 4,226 → 2,379 | 2,142 → 2,065 |
+| Portfolio | 2,408 → 2,018 | 1,506 → 1,487 | 1,112 → 928 |
+
+First paints are unchanged. On the faster of the two lines the first cover of Blog and Photography arrives 0.3 to 0.4 s later than before, because the code goes first. Its preview is visible from the first paint.
+
+| Tap 300 ms after loading | 3G: next page visible | 3G: its buttons work | 1.6 Mbps: next page visible |
+| --- | ---: | ---: | ---: |
+| Home → Blog | 4,723 → 555 | 8,490 → 3,190 | 943 → 551 |
+| Blog → Photography | 2,579 → 619 | 2,542 → 589 | 1,027 → 555 |
+
+On 3G the pixel background used to give up on its worker after four seconds and draw on the main thread for the whole visit. It now waits for the file. Articles no longer fade in a second time when their code arrives, which happened after 6.4 s on 3G in Chromium.
+
+Blog, Photography and the first article matched the previous build pixel by pixel in Firefox, and at antialiasing level in Chromium and WebKit. On Home the cards have the same height in every engine at four widths. A picture of the whole previous page shows empty cards, because it skipped cards outside the viewport.
+
+The remaining failures also occur with the previous build: narration seeking and an occasional sandbox timeout in Firefox, and in WebKit and iPhone the portrait's silk, the steganography pixel check and the lightbox focus race. No physical phone was available, so the flicker and the smoothness of scrolling still need a look on one.
+
 ## Deployment boundary
 
 `npm run build` and all test commands are local operations. They do not deploy or notify subscribers. Vercel production deployment and the post-deployment OneSignal workflow remain external release steps.

@@ -12,6 +12,8 @@
   overflow-wrap: anywhere;
   word-break: break-word;
   hyphens: auto;
+  /* Until the small title font has loaded, Chromium would download the whole face for "‐". */
+  hyphenate-character: "-";
 }
 
 .photo-catalog-card {
@@ -76,6 +78,7 @@
   height: 100%;
   object-fit: cover;
   object-position: center;
+  background: var(--picture-preview, none) center / cover;
   transition: transform 0.8s cubic-bezier(0.2, 0.8, 0.2, 1);
   will-change: transform;
 }

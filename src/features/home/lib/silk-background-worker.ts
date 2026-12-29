@@ -24,3 +24,5 @@ self.onmessage = ({ data }: MessageEvent<SilkWorkerMessage>) => {
       break;
   }
 };
+
+self.postMessage('loaded');

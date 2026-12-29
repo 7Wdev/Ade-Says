@@ -90,7 +90,7 @@ export async function stabilizeVisualPage(page: Page): Promise<void> {
   if (await cover.count()) {
     await cover.evaluate(async (element) => {
       const background = getComputedStyle(element).backgroundImage;
-      const src = background.match(/^url\("(.*)"\)$/)?.[1];
+      const src = background.match(/^url\("([^"]*)"\)/)?.[1];
       if (!src) throw new Error('Article cover is missing its background image');
       const image = new Image();
       image.src = src;

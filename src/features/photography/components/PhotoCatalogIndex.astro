@@ -1,6 +1,7 @@
 ---
 import type { PhotoCatalog } from '../../../types/photography';
 import BackLink from '../../../components/navigation/BackLink.astro';
+import { picturePreview } from '../../../lib/assets/picture-preview';
 import { EDITORIAL_PALETTE } from '../../../styles/editorial-palette';
 import { getCatalogCover } from '../lib/catalog-cover';
 import '../styles/photography.css';
@@ -24,7 +25,7 @@ const FIRST_SCREEN_COVERS = 3;
   </div>
 
   <div class="photo-catalog-static-grid" aria-label="Photography catalogs">
-    {catalogs.map((catalog, index) => {
+    {catalogs.map(async (catalog, index) => {
       const coverPhoto = getCatalogCover(catalog);
       const palette = EDITORIAL_PALETTE[index % EDITORIAL_PALETTE.length]
         ?? EDITORIAL_PALETTE[0];
@@ -46,6 +47,7 @@ const FIRST_SCREEN_COVERS = 3;
                 height={coverPhoto.thumbHeight}
                 loading={index < FIRST_SCREEN_COVERS ? 'eager' : 'lazy'}
                 src={coverPhoto.thumbSrc}
+                style={{ '--picture-preview': await picturePreview(coverPhoto.thumbSrc) }}
                 width={coverPhoto.thumbWidth}
               />
             )}

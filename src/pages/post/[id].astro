@@ -32,6 +32,27 @@ const hasMath = reader.pages.some(page => page.en.hasMath || page.ar?.hasMath);
     <link as="image" fetchpriority="low" href={post.meta.thumbnail} rel="preload" slot="preload" />
   )}
   <script is:inline>
+    // The article sits inside the theme element. Once that element's code arrives, the browser inserts
+    // the article again and restarts its entrance, long after the reader began on a slow connection.
+    // Continue the entrance from where it was, before the browser draws the next frame.
+    (() => {
+      let article;
+      let started;
+      const note = ({ target }) => {
+        if (!target.matches('.post-view')) return;
+        article = target;
+        started = performance.now();
+        document.removeEventListener('animationstart', note, true);
+      };
+      document.addEventListener('animationstart', note, true);
+      customElements.whenDefined('m3e-theme').then(() => requestAnimationFrame(() => {
+        if (!article) return;
+        const elapsed = performance.now() - started;
+        for (const animation of article.getAnimations({ subtree: true })) animation.currentTime = elapsed;
+      }));
+    })();
+  </script>
+  <script is:inline>
     // The controls are visible before they work. Repeat the last early tap once they do.
     (() => {
       let pressed;

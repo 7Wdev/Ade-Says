@@ -38,6 +38,13 @@ const {
 const article = metadata.type === 'article';
 const articleFont = article && fontData['--font-body-core'][0]?.src[0]?.url;
 const home = metadata.canonicalPath === '/';
+const uprightFont = fontData['--font-display-core'].find(({ style }) => style === 'normal')?.src[0]?.url;
+// The site name is italic and most headings are upright. A face that the head does not name arrives
+// after the pictures. Portfolio has no upright heading, Home shows its own after the opening text, a
+// gallery needs its viewer before the site name, and an article settles its title and text together.
+const openingStyles = article || home || section === 'portfolio'
+  ? ['italic']
+  : gallery ? ['normal'] : ['normal', 'italic'];
 const symbolsFont = article || section === 'blog' ? '--font-symbols' : '--font-core-symbols';
 const fontUrls = (...variables: FontVariable[]) => variables
   .flatMap((variable) => fontData[variable].flatMap(({ src }) => src[0]?.url ?? []));
@@ -79,10 +86,7 @@ const navigationItems: Array<{
     <link rel="icon" type="image/webp" href={favicon.src} />
     <link rel="apple-touch-icon" href="/icons/icon-180.png" />
     <link rel="manifest" href="/manifest.json" />
-    <Font
-      cssVariable="--font-display-core"
-      preload={[{ style: article || home || section === 'portfolio' ? 'italic' : 'normal' }]}
-    />
+    <Font cssVariable="--font-display-core" preload={openingStyles.map((style) => ({ style }))} />
     <Font cssVariable="--font-display" />
     <Font cssVariable="--font-body-core" preload={!article} />
     <Font cssVariable={article ? '--font-article-body' : '--font-body'} />
@@ -94,6 +98,7 @@ const navigationItems: Array<{
     {home && <Font cssVariable="--font-portuguese-greeting" />}
     {home && <Font cssVariable="--font-russian-greeting" />}
     <MaterialSymbolsFont fontVariable={symbolsFont} />
+    {home && uprightFont && <link rel="preload" as="font" href={uprightFont} type="font/woff2" crossorigin />}
     <SeoMetadata metadata={metadata} />
     <slot name="preload" />
     <script>

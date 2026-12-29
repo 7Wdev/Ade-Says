@@ -1,4 +1,5 @@
 ---
+import { getImage } from 'astro:assets';
 import devImage from '../../../assets/dev.webp';
 import portraitShadow from '../../../generated/portrait-shadow.webp';
 import '../styles/developer-bio-image.css';
@@ -8,8 +9,11 @@ const silhouette = 'M75.9469 280.078C91.5033 280.078 105.96 275.398 117.97 267.3
 const maskSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 282 281"><path d="${silhouette}"/></svg>`;
 const portraitMask = `data:image/svg+xml,${encodeURIComponent(maskSvg)}`;
 
+// It is drawn at most 317 CSS pixels wide on phones, which have up to 3.5 pixels to a CSS pixel, and
+// at most 396 on computers.
+const portrait = await getImage({ src: devImage, format: 'webp', quality: 90, width: 1120 });
 const portraitImage = {
-  href: devImage.src,
+  href: portrait.src,
   x: '-5%',
   y: '-15%',
   width: '120%',

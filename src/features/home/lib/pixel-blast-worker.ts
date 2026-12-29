@@ -39,3 +39,5 @@ self.onmessage = async ({ data }: MessageEvent<PixelWorkerMessage>) => {
       break;
   }
 };
+
+self.postMessage('loaded');

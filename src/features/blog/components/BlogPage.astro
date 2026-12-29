@@ -2,6 +2,7 @@
 import ArchiveNotificationButton from '../../../components/notifications/ArchiveNotificationButton.astro';
 import BackLink from '../../../components/navigation/BackLink.astro';
 import EditorialArticleMetadata from '../../../components/editorial/EditorialArticleMetadata.astro';
+import { picturePreview } from '../../../lib/assets/picture-preview';
 import { allPostSummaries } from '../../../lib/content/post-summaries';
 import BlogSearch from './BlogSearch.astro';
 import '../../../components/editorial/editorial-card.css';
@@ -41,7 +42,7 @@ const FIRST_SCREEN_CARDS = 3;
   <BlogSearch articleCount={allPostSummaries.length} indexUrl="/search-index.json" />
 
   <div class="blog-results-grid" data-blog-results>
-    {allPostSummaries.map((post, index) => {
+    {allPostSummaries.map(async (post, index) => {
       const colorClass = post.meta.thumbnail
         ? 'has-thumbnail'
         : EDITORIAL_COLORS[index % EDITORIAL_COLORS.length];
@@ -58,9 +59,10 @@ const FIRST_SCREEN_CARDS = 3;
               alt=""
               class="card-thumbnail"
               decoding={index < FIRST_SCREEN_CARDS ? 'sync' : 'async'}
-              fetchpriority={index === 0 ? 'high' : undefined}
+              fetchpriority={index === 0 ? 'high' : 'low'}
               loading={index < FIRST_SCREEN_CARDS ? 'eager' : 'lazy'}
               src={post.meta.thumbnail}
+              style={{ '--picture-preview': await picturePreview(post.meta.thumbnail) }}
             />
           )}
           <div class="post-card-content">

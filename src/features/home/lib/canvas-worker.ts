@@ -1,5 +1,6 @@
 /**
- * Moves a canvas into a render worker. Returns nothing when the browser lacks the APIs, and throws
+ * Moves a canvas into a render worker. The worker posts `loaded` once its file runs, then `ready` or
+ * `unavailable` in answer to the start message. Returns nothing when the browser lacks the APIs, and throws
  * when the worker cannot draw, because the page can no longer use a transferred canvas.
  */
 export async function startCanvasWorker(
@@ -17,15 +18,18 @@ export async function startCanvasWorker(
     const offscreen = canvas.transferControlToOffscreen();
     transferred = true;
     const ready = await new Promise<boolean>((resolve) => {
-      const timeout = window.setTimeout(() => resolve(false), 4_000);
+      let timeout = 0;
+      const finish = (drawing: boolean) => {
+        window.clearTimeout(timeout);
+        resolve(drawing);
+      };
       renderer.onmessage = ({ data }: MessageEvent) => {
-        window.clearTimeout(timeout);
-        resolve(data === 'ready');
+        // Only drawing has a deadline. On a slow connection the file alone can take longer than that,
+        // and giving up on it would leave the drawing to the main thread for the whole visit.
+        if (data === 'loaded') timeout = window.setTimeout(finish, 4_000, false);
+        else finish(data === 'ready');
       };
-      renderer.onerror = () => {
-        window.clearTimeout(timeout);
-        resolve(false);
-      };
+      renderer.onerror = () => finish(false);
       renderer.postMessage(start(offscreen), [offscreen]);
     });
     if (ready) return renderer;
