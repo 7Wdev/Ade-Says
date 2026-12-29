@@ -9,23 +9,17 @@ const ROUTE_BUDGETS = [
   {
     htmlPath: 'index.html',
     label: 'home',
-    legacyInitialJavaScriptGzipBytes: 254_202,
-    maxInitialJavaScriptGzipBytes: 100_000,
-    minimumLegacyReduction: 0.6,
+    maxInitialJavaScriptGzipBytes: 75_000,
   },
   {
     htmlPath: join('blog', 'index.html'),
     label: 'blog-before-search',
-    legacyInitialJavaScriptGzipBytes: 242_847,
     maxInitialJavaScriptGzipBytes: 100_000,
-    minimumLegacyReduction: 0.6,
   },
   {
     htmlPath: join('portfolio', 'index.html'),
     label: 'portfolio',
-    legacyInitialJavaScriptGzipBytes: 180_252,
-    maxInitialJavaScriptGzipBytes: 120_000,
-    minimumLegacyReduction: 0.5,
+    maxInitialJavaScriptGzipBytes: 65_000,
   },
 ];
 
@@ -205,21 +199,10 @@ for (const [slug, maxMarkup] of [['01-my-first-post', 20_000], ['02-steganograph
 }
 
 for (const analysis of analyses) {
-  const legacyReduction = 1 - (
-    analysis.javascriptGzipBytes / analysis.legacyInitialJavaScriptGzipBytes
-  );
-
   if (analysis.javascriptGzipBytes > analysis.maxInitialJavaScriptGzipBytes) {
     failures.push(
       `${analysis.label} initial JavaScript is ${formatKilobytes(analysis.javascriptGzipBytes)}; `
       + `budget is ${formatKilobytes(analysis.maxInitialJavaScriptGzipBytes)}.`,
-    );
-  }
-
-  if (legacyReduction < analysis.minimumLegacyReduction) {
-    failures.push(
-      `${analysis.label} reduced initial JavaScript by ${(legacyReduction * 100).toFixed(1)}%; `
-      + `required reduction is ${(analysis.minimumLegacyReduction * 100).toFixed(0)}%.`,
     );
   }
 
@@ -240,8 +223,7 @@ for (const analysis of analyses) {
   process.stdout.write(
     `${analysis.label.padEnd(18)} HTML ${formatKilobytes(analysis.htmlGzipBytes).padStart(9)} | `
     + `initial JS ${formatKilobytes(analysis.javascriptGzipBytes).padStart(9)} | `
-    + `CSS ${formatKilobytes(analysis.stylesheetGzipBytes).padStart(9)} | `
-    + `${(legacyReduction * 100).toFixed(1)}% less JS\n`,
+    + `CSS ${formatKilobytes(analysis.stylesheetGzipBytes).padStart(9)}\n`,
   );
 }
 
