@@ -1,55 +1,53 @@
 # Ade Says
 
-Ade Says is a static-first, bilingual personal blog and photography portfolio built with Astro 7 and React 19. Astro renders route HTML at build time. React handles the article reader, the virtualized photo viewer, and the homepage clock. The archive search uses a small browser module and loads its full-text index on demand.
+A personal blog and photo gallery in English and Arabic: [ade-says.vercel.app](https://ade-says.vercel.app).
 
-The migration preserves the existing URLs, content workflow, visual system, OneSignal integration, Giscus mapping, bookmark storage contract, and gallery originals while substantially reducing route-level JavaScript.
+Astro builds every page as static HTML. React runs the article reader and the photo galleries. Buttons and other controls come from [M3E](https://www.npmjs.com/package/@m3e/web), Material 3 as web components.
 
-## Quick start
+## Start
 
-Requirements:
-
-- Node.js 24.16 or newer; the repository pins the recommended version in `.nvmrc`.
-- npm 11 or a compatible npm release supplied with Node 24.
+You need Node 24.16 or newer.
 
 ```bash
 npm ci
 npm run dev
 ```
 
-The local site is available at `http://localhost:4321`. To run browser tests on a new machine, install the pinned Chromium runtime once:
+The site opens at `http://localhost:4321`.
 
-```bash
-npx playwright install chromium
+## Commands
+
+| Command | What it does |
+| --- | --- |
+| `npm run dev` | Starts the site for development |
+| `npm run build` | Checks the types and builds the site into `dist/` |
+| `npm run preview` | Serves the built site |
+| `npm run verify` | Runs lint, unit tests, build and bundle check. Do this before every push |
+| `npm run test:e2e` | Tests the site in Chromium |
+| `npm run test:visual` | Compares screenshots |
+| `npm run test:compatibility` | Tests Chrome, Edge, Firefox, Safari's engine and two phones |
+| `npm run generate:photos` | Updates the galleries after photos change |
+| `npm run generate:article-images` | Updates sizes and colors after article pictures change |
+
+`package.json` has the rest.
+
+## Folders
+
+```text
+src/          The site
+scripts/      Generators, checks, narration tools and the notification sender
+tests/        Unit, browser and screenshot tests
+narration/    Texts of the recorded articles
+docs/         Guides
 ```
 
-## Project commands
+## Guides
 
-| Command | Purpose |
-| --- | --- |
-| `npm run dev` | Start Astro development mode. |
-| `npm run build` | Type-check and produce the static site in `dist/`. |
-| `npm run preview` | Serve the production build locally. |
-| `npm run check` | Run Astro and TypeScript diagnostics. |
-| `npm run lint` | Enforce Astro, TypeScript, and React hook rules. |
-| `npm run test:unit` | Run deterministic content, search, SEO, bookmark, gallery, and clock tests. |
-| `npm run test:e2e` | Build and exercise critical browser interactions. |
-| `npm run test:visual` | Build and compare the checked-in responsive screenshots. |
-| `npm run test:visual:update` | Rebuild every visual baseline after an approved visual change. |
-| `npm run check:bundle` | Validate bundle budgets and home-route isolation after a build. |
-| `npm run verify` | Run lint, unit tests, the production build, and bundle gates. |
-| `npm run generate:article-images` | Refresh article image dimensions and thumbnail theme colors. |
-| `npm run generate:photos` | Refresh typed photography catalogs from source images. |
-| `npm run generate:tikz` | Compile fenced TikZ sources into the generated diagram module. |
+- [Write an article](docs/CONTENT-AUTHORING.md)
+- [Record an article](docs/NARRATION.md)
+- [How the code is organized](docs/ARCHITECTURE.md)
+- [Testing](docs/TESTING.md)
 
-## Documentation
+## Publishing
 
-- [Architecture](docs/ARCHITECTURE.md) describes rendering boundaries, feature ownership, naming rules, and compatibility contracts.
-- [Content authoring](docs/CONTENT-AUTHORING.md) documents post folders, bilingual pages, media, and generation steps.
-- [Gemini narration guide](docs/GEMINI-NARRATION.md) walks authors and agents through Riko recording, bilingual pronunciation, synchronization and testing.
-- [Verification](docs/VERIFICATION.md) records the quality gates, visual matrix, route-isolation rules, and measured bundle reductions.
-
-## Deployment
-
-The project is configured for Vercel as an Astro static site. `vercel.json` intentionally contains no SPA fallback rewrite, so Vercel serves Astro's generated route files directly. Production deployment is not part of the local build or verification commands.
-
-The notification workflow requires the repository secrets `ONESIGNAL_APP_ID` and `ONESIGNAL_REST_API_KEY`. It preserves the established `src/content/posts/<slug>/index.md` trigger contract and waits for the production deployment before notifying subscribers.
+Vercel publishes every push to `main`. A push with a new article also notifies the subscribers, once the article is live. That needs the repository secrets `ONESIGNAL_APP_ID` and `ONESIGNAL_REST_API_KEY`.
