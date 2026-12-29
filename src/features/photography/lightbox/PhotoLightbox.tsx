@@ -1,192 +1,50 @@
-import {
-  memo,
-  useCallback,
-  useEffect,
-  useLayoutEffect,
-  useRef,
-  useState,
-  type MouseEvent as ReactMouseEvent,
-} from 'react';
+import { memo, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { usePortalTarget } from '@/lib/client/usePortalTarget';
 import type { PhotoAsset } from '@/types/photography';
+import { warmLoadingIndicator } from './loading-indicator';
 import { PhotoLightboxStage } from './PhotoLightboxStage';
+import { useModalFocus } from './useModalFocus';
+import { useScrollLock } from './useScrollLock';
 
-const LIGHTBOX_EXIT_MS = 280;
-
-export function warmLightboxIndicator() {
-  void import('@m3e/web/loading-indicator').catch(() => {
-    // The preview works without the indicator.
-  });
-}
+const EXIT_MS = 280;
 
 interface PhotoLightboxProps {
-  readonly photo: PhotoAsset | null;
   readonly onClose: () => void;
   readonly onRestoreFocus: () => void;
+  readonly photo: PhotoAsset | null;
 }
 
-function PhotoLightbox({ photo, onClose, onRestoreFocus }: PhotoLightboxProps) {
+function PhotoLightbox({ onClose, onRestoreFocus, photo }: PhotoLightboxProps) {
   const portalTarget = usePortalTarget();
-  const [closing, setClosing] = useState(false);
-  const [displayedPhoto, setDisplayedPhoto] = useState(photo);
-  const panelRef = useRef<HTMLDivElement | null>(null);
-  const currentPhoto = photo ?? displayedPhoto;
-  const currentPhotoId = currentPhoto?.id ?? null;
+  const panelRef = useRef<HTMLDivElement>(null);
+  // The last photo stays during the exit animation.
+  const [shownPhoto, setShownPhoto] = useState(photo);
+  if (photo && photo !== shownPhoto) setShownPhoto(photo);
+  const isShown = shownPhoto !== null;
+  const isClosing = isShown && !photo;
+
+  useScrollLock(isShown);
+  useModalFocus(panelRef, isShown, { onClose, onRestoreFocus });
 
   useEffect(() => {
-    if (currentPhotoId !== null) warmLightboxIndicator();
-  }, [currentPhotoId]);
-
-  if (photo && photo !== displayedPhoto) {
-    setDisplayedPhoto(photo);
-  }
-
-  if (photo && closing) {
-    setClosing(false);
-  }
-
-  if (!photo && displayedPhoto && !closing) {
-    setClosing(true);
-  }
+    if (isShown) warmLoadingIndicator();
+  }, [isShown]);
 
   useEffect(() => {
-    if (!closing || photo || !displayedPhoto) {
-      return undefined;
-    }
-
-    const timer = window.setTimeout(() => {
-      setDisplayedPhoto(null);
-      setClosing(false);
-    }, LIGHTBOX_EXIT_MS);
-
+    if (!isClosing) return;
+    const timer = window.setTimeout(() => setShownPhoto(null), EXIT_MS);
     return () => window.clearTimeout(timer);
-  }, [closing, displayedPhoto, photo]);
+  }, [isClosing]);
 
-  useLayoutEffect(() => {
-    if (!currentPhoto) {
-      return undefined;
-    }
-
-    const lockedScrollY = window.scrollY;
-    let scrollFrame = 0;
-
-    const syncScrollbarGutter = () => {
-      const scrollbarWidth = Math.max(0, window.innerWidth - document.documentElement.clientWidth);
-      document.documentElement.style.setProperty('--viewer-scrollbar-width', `${scrollbarWidth}px`);
-    };
-
-    const preventScroll = (event: Event) => {
-      event.preventDefault();
-    };
-
-    const keepScrollLocked = () => {
-      if (window.scrollY === lockedScrollY || scrollFrame) {
-        return;
-      }
-
-      scrollFrame = window.requestAnimationFrame(() => {
-        scrollFrame = 0;
-        window.scrollTo(0, lockedScrollY);
-      });
-    };
-
-    syncScrollbarGutter();
-    document.body.classList.add('photo-viewer-open');
-    window.addEventListener('resize', syncScrollbarGutter);
-    window.addEventListener('wheel', preventScroll, { passive: false });
-    window.addEventListener('touchmove', preventScroll, { passive: false });
-    window.addEventListener('scroll', keepScrollLocked, { passive: true });
-
-    return () => {
-      document.body.classList.remove('photo-viewer-open');
-      document.documentElement.style.removeProperty('--viewer-scrollbar-width');
-      window.removeEventListener('resize', syncScrollbarGutter);
-      window.removeEventListener('wheel', preventScroll);
-      window.removeEventListener('touchmove', preventScroll);
-      window.removeEventListener('scroll', keepScrollLocked);
-
-      if (scrollFrame) {
-        window.cancelAnimationFrame(scrollFrame);
-      }
-
-      if (window.scrollY !== lockedScrollY) {
-        window.scrollTo(0, lockedScrollY);
-      }
-    };
-  }, [currentPhoto]);
-
-  useEffect(() => {
-    if (!currentPhoto) {
-      return undefined;
-    }
-
-    const focusFrame = window.requestAnimationFrame(() => {
-      const panel = panelRef.current;
-      const focusTarget = panel
-        ?.querySelector<HTMLElement>('m3e-icon-button, button, a[href], [tabindex]:not([tabindex="-1"])');
-
-      focusTarget?.focus({ preventScroll: true });
-      if (panel && !panel.contains(document.activeElement)) panel.focus({ preventScroll: true });
-    });
-
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        event.preventDefault();
-        onClose();
-        return;
-      }
-
-      if (event.key !== 'Tab' || !panelRef.current) {
-        return;
-      }
-
-      const focusable = Array.from(panelRef.current.querySelectorAll<HTMLElement>(
-        'a[href], button, m3e-button, m3e-icon-button, [tabindex]:not([tabindex="-1"])',
-      )).filter((element) => !element.hasAttribute('disabled'));
-      const first = focusable[0];
-      const last = focusable.at(-1);
-
-      const activeElement = document.activeElement;
-      if (!first || !last) {
-        event.preventDefault();
-        panelRef.current.focus({ preventScroll: true });
-      } else if (activeElement === panelRef.current || !panelRef.current.contains(activeElement)) {
-        event.preventDefault();
-        (event.shiftKey ? last : first).focus({ preventScroll: true });
-      } else if (event.shiftKey && activeElement === first) {
-        event.preventDefault();
-        last.focus({ preventScroll: true });
-      } else if (!event.shiftKey && activeElement === last) {
-        event.preventDefault();
-        first.focus({ preventScroll: true });
-      }
-    };
-
-    document.addEventListener('keydown', handleKeyDown);
-    return () => {
-      window.cancelAnimationFrame(focusFrame);
-      document.removeEventListener('keydown', handleKeyDown);
-      onRestoreFocus();
-    };
-  }, [currentPhoto, onClose, onRestoreFocus]);
-
-  const handleMouseDown = useCallback((event: ReactMouseEvent) => {
-    if (event.target === event.currentTarget) {
-      onClose();
-    }
-  }, [onClose]);
-
-  if (!currentPhoto || !portalTarget) {
-    return null;
-  }
+  if (!shownPhoto || !portalTarget) return null;
 
   return createPortal(
     <div
-      aria-label={currentPhoto.alt}
+      aria-label={shownPhoto.alt}
       aria-modal="true"
-      className={`photo-lightbox${closing ? ' is-closing' : ''}`}
-      onMouseDown={handleMouseDown}
+      className={`photo-lightbox${isClosing ? ' is-closing' : ''}`}
+      onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}
       role="dialog"
     >
       <div className="photo-lightbox-panel" ref={panelRef} tabIndex={-1}>
@@ -201,7 +59,7 @@ function PhotoLightbox({ photo, onClose, onRestoreFocus }: PhotoLightboxProps) {
           <m3e-icon filled name="close" variant="rounded" />
         </m3e-icon-button>
 
-        <PhotoLightboxStage key={currentPhoto.id} photo={currentPhoto} />
+        <PhotoLightboxStage key={shownPhoto.id} photo={shownPhoto} />
       </div>
     </div>,
     portalTarget,

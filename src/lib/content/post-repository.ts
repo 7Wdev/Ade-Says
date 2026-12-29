@@ -266,8 +266,6 @@ function createPost(articleId: string, files: ArticleMarkdownFile[]): PostRecord
       content: resolveMarkdownAssetReferences(parsed.content.trim(), file.path),
       label: getPageLabel(parsed.fields, index + 1),
       labelAr: parsed.fields.pageTitleAr || parsed.fields.titleAr,
-      order: index,
-      sourcePath: file.path,
     };
   });
 

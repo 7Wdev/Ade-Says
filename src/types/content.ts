@@ -1,5 +1,7 @@
 import type { ReaderDocument } from './article-reader';
 
+export type ArticleLang = 'en' | 'ar';
+
 export interface PostMeta {
   id: string;
   title: string;
@@ -24,23 +26,23 @@ export interface PostPage {
   content: string;
   label: string;
   labelAr?: string;
-  order: number;
-  sourcePath: string;
 }
 
 export interface PostRecord {
   meta: PostMeta;
+  /** All pages joined, for the search index. */
   content: string;
   pages: PostPage[];
 }
 
-/** All pages joined, for the search index. */
+export interface PostReaderPage extends Pick<PostPage, 'id' | 'label' | 'labelAr'> {
+  en: ReaderDocument;
+  ar?: ReaderDocument;
+}
+
 export interface PostReaderRecord {
   meta: PostMeta;
-  pages: Array<Pick<PostPage, 'id' | 'label' | 'labelAr'> & {
-    en: ReaderDocument;
-    ar?: ReaderDocument;
-  }>;
+  pages: PostReaderPage[];
 }
 
 export type PostSummaryMeta = Omit<PostMeta, 'tags'> & {

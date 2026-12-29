@@ -1,22 +1,21 @@
-import { NARRATION_LABELS } from './narration-labels';
-import type { NarrationLang } from '@/types/narration';
+import '@m3e/web/loading-indicator';
+import type { ArticleLang } from '@/types/content';
+import { ARTICLE_LABELS } from '../article-labels';
+import { ARTICLE_LANGUAGES } from '../article-languages';
+import { CloseButton } from './CloseButton';
 
-export function NarrationLoading({ lang, onClose }: { lang: NarrationLang; onClose: () => void }) {
-  const labels = NARRATION_LABELS[lang];
+interface NarrationLoadingProps {
+  readonly lang: ArticleLang;
+  readonly onClose: () => void;
+}
+
+export function NarrationLoading({ lang, onClose }: NarrationLoadingProps) {
+  const labels = ARTICLE_LABELS[lang].narration;
   return (
-    <div className="floating-audio-main" lang={lang} dir={lang === 'ar' ? 'rtl' : 'ltr'}>
+    <div className="floating-audio-main" lang={lang} dir={ARTICLE_LANGUAGES[lang].dir}>
       <m3e-loading-indicator aria-hidden="true" variant="contained" />
       <strong className="audio-copy" role="status">{labels.loading}</strong>
-      <m3e-icon-button
-        aria-label={labels.collapse}
-        className="audio-close-button"
-        onClick={onClose}
-        size="extra-small"
-        type="button"
-        variant="tonal"
-      >
-        <m3e-icon aria-hidden="true" filled name="close" variant="rounded" />
-      </m3e-icon-button>
+      <CloseButton label={labels.collapse} onClick={onClose} />
     </div>
   );
 }

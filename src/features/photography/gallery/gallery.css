@@ -1,0 +1,256 @@
+.photo-masonry-frame {
+  position: relative;
+  min-height: 620px;
+  content-visibility: auto;
+  contain-intrinsic-size: 900px;
+}
+
+.photo-masonry-canvas {
+  position: relative;
+  min-height: 520px;
+  overflow: hidden;
+  transform: translateZ(0);
+}
+
+.gallery-column {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  overflow: hidden;
+  contain: layout paint style;
+}
+
+.gallery-column-track {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 100%;
+  animation-duration: var(--column-duration);
+  animation-delay: var(--motion-delay);
+  animation-iteration-count: infinite;
+  animation-timing-function: linear;
+  animation-fill-mode: both;
+  will-change: translate;
+}
+
+.gallery-column-track.gallery-motion-up {
+  animation-name: columnCycleUp;
+}
+
+.gallery-column-track.gallery-motion-down {
+  animation-name: columnCycleDown;
+}
+
+.photo-masonry-canvas.is-scroll-freeze .gallery-column-track {
+  animation-play-state: paused;
+}
+
+.gallery-photo-shell {
+  position: absolute;
+  z-index: 1;
+  border: 0;
+  border-radius: 28px;
+  background: transparent;
+  padding: 0;
+  cursor: zoom-in;
+  animation: galleryTileIn 0.72s cubic-bezier(0.18, 1.22, 0.32, 1) both;
+  animation-delay: var(--tile-delay);
+  contain: layout paint style;
+  transform: translateZ(0);
+  transition:
+    top 0.82s cubic-bezier(0.18, 1.18, 0.28, 1),
+    width 0.82s cubic-bezier(0.18, 1.18, 0.28, 1),
+    height 0.82s cubic-bezier(0.18, 1.18, 0.28, 1),
+    filter 0.32s ease;
+  will-change: transform;
+}
+
+.gallery-photo-shell:hover,
+.gallery-photo-shell:focus-visible {
+  z-index: 8;
+  outline: none;
+}
+
+.gallery-photo-shell:focus-visible {
+  outline: 2px solid var(--mag-accent-yellow);
+  outline-offset: 3px;
+}
+
+.gallery-photo-motion {
+  position: absolute;
+  inset: 0;
+  display: block;
+  overflow: hidden;
+  border-radius: inherit;
+  background:
+    radial-gradient(
+      circle at 20% 18%,
+      rgba(255, 255, 255, 0.16),
+      transparent 26%
+    ),
+    #1b1816;
+  box-shadow:
+    0 26px 50px rgba(0, 0, 0, 0.34),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.16);
+  transform-origin: center;
+}
+
+.gallery-photo-shell:hover .gallery-photo-motion,
+.gallery-photo-shell:focus-visible .gallery-photo-motion {
+  box-shadow:
+    0 34px 72px rgba(0, 0, 0, 0.52),
+    0 0 0 1px rgba(255, 255, 255, 0.22),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.22);
+}
+
+.gallery-photo-image {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0;
+  transform: scale(1.01);
+  transition:
+    opacity 0.42s ease,
+    transform 0.78s cubic-bezier(0.18, 1.24, 0.28, 1),
+    filter 0.42s ease;
+}
+
+.gallery-photo-motion.is-loaded .gallery-photo-image {
+  opacity: 1;
+}
+
+.gallery-photo-shell:hover .gallery-photo-image,
+.gallery-photo-shell:focus-visible .gallery-photo-image {
+  filter: saturate(1.08) contrast(1.04);
+  transform: scale(1.052);
+}
+
+.gallery-photo-skeleton,
+.gallery-skeleton-tile {
+  background:
+    linear-gradient(
+      110deg,
+      rgba(255, 255, 255, 0.06),
+      rgba(255, 255, 255, 0.18),
+      rgba(255, 255, 255, 0.06)
+    ),
+    linear-gradient(135deg, rgba(255, 225, 53, 0.1), rgba(41, 98, 255, 0.08));
+  background-size:
+    220% 100%,
+    100% 100%;
+}
+
+.gallery-photo-motion.is-pending .gallery-photo-skeleton,
+.gallery-skeleton-tile {
+  animation:
+    shimmer 1.4s linear infinite,
+    skeletonPulse 1.4s ease-in-out infinite;
+}
+
+.gallery-photo-skeleton {
+  position: absolute;
+  inset: 0;
+  opacity: 1;
+  transition:
+    opacity 0.35s ease,
+    visibility 0s linear 0.35s;
+}
+
+.gallery-photo-motion.is-loaded .gallery-photo-skeleton,
+.gallery-photo-motion.is-failed .gallery-photo-skeleton {
+  visibility: hidden;
+  opacity: 0;
+}
+
+.gallery-skeleton-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 22px;
+}
+
+.gallery-skeleton-tile {
+  display: block;
+  min-height: 220px;
+  border-radius: 28px;
+}
+
+@keyframes galleryTileIn {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 24px, 0) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes columnCycleUp {
+  from {
+    translate: 0 0;
+  }
+  to {
+    translate: 0 var(--column-cycle-negative);
+  }
+}
+
+@keyframes columnCycleDown {
+  from {
+    translate: 0 0;
+  }
+  to {
+    translate: 0 var(--column-cycle);
+  }
+}
+
+@keyframes shimmer {
+  from {
+    background-position:
+      220% 0,
+      0 0;
+  }
+  to {
+    background-position:
+      -220% 0,
+      0 0;
+  }
+}
+
+@media (max-width: 980px) {
+  .gallery-skeleton-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 620px) {
+  .photo-masonry-frame {
+    min-height: 520px;
+  }
+
+  .gallery-photo-shell {
+    border-radius: 22px;
+  }
+
+  .gallery-skeleton-grid {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+}
+
+@media (hover: none) {
+  .gallery-photo-shell {
+    will-change: auto;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  /* motion.css would end the animation and move the columns. */
+  .gallery-column-track {
+    animation-duration: var(--column-duration) !important;
+    animation-iteration-count: infinite !important;
+    animation-play-state: paused !important;
+  }
+
+  .gallery-photo-motion {
+    transform: none !important;
+  }
+}

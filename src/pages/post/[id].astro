@@ -7,7 +7,7 @@ import { buildPostSeo } from '@/lib/seo/seo-metadata';
 import { buildPostReader } from '@/features/article/compile/post-reader';
 import { allPosts } from '@/lib/content/post-repository';
 import type { PostRecord } from '@/types/content';
-import '@/features/article/styles/published-article-palettes.css';
+import '@/features/article/styles/published-palettes.css';
 
 export function getStaticPaths() {
   return allPosts.map((post) => ({

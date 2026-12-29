@@ -1,16 +1,18 @@
 ---
-import type { PhotoCatalog } from '@/types/photography';
 import BackLink from '@/components/navigation/BackLink.astro';
 import { picturePreview } from '@/lib/assets/picture-preview';
 import { EDITORIAL_PALETTE } from '@/styles/editorial-palette';
+import type { PhotoCatalog } from '@/types/photography';
 import { getCatalogCover } from './catalog-cover';
-import '../styles/photography.css';
+import '../photography-page.css';
+import './photo-catalogs.css';
 
 interface Props {
   catalogs: readonly PhotoCatalog[];
 }
 
 const { catalogs } = Astro.props;
+/** Covers a visitor can see before scrolling. */
 const FIRST_SCREEN_COVERS = 3;
 ---
 
@@ -25,9 +27,9 @@ const FIRST_SCREEN_COVERS = 3;
 
   <div class="photo-catalog-static-grid" aria-label="Photography catalogs">
     {catalogs.map(async (catalog, index) => {
-      const coverPhoto = getCatalogCover(catalog);
-      const palette = EDITORIAL_PALETTE[index % EDITORIAL_PALETTE.length]
-        ?? EDITORIAL_PALETTE[0];
+      const cover = getCatalogCover(catalog);
+      const palette = EDITORIAL_PALETTE[index % EDITORIAL_PALETTE.length]!;
+      const isFirstScreen = index < FIRST_SCREEN_COVERS;
 
       return (
         <a
@@ -37,17 +39,17 @@ const FIRST_SCREEN_COVERS = 3;
           style={`--catalog-chip-background: ${palette.chip}; --catalog-chip-color: ${palette.chipInk};`}
         >
           <span class="photo-catalog-media" aria-hidden="true">
-            {coverPhoto && (
+            {cover && (
               <img
                 alt=""
                 class="photo-catalog-cover"
-                decoding={index < FIRST_SCREEN_COVERS ? 'sync' : 'async'}
+                decoding={isFirstScreen ? 'sync' : 'async'}
                 fetchpriority={index === 0 ? 'high' : 'low'}
-                height={coverPhoto.thumbHeight}
-                loading={index < FIRST_SCREEN_COVERS ? 'eager' : 'lazy'}
-                src={coverPhoto.thumbSrc}
-                style={{ '--picture-preview': await picturePreview(coverPhoto.thumbSrc) }}
-                width={coverPhoto.thumbWidth}
+                height={cover.thumbHeight}
+                loading={isFirstScreen ? 'eager' : 'lazy'}
+                src={cover.thumbSrc}
+                style={{ '--picture-preview': await picturePreview(cover.thumbSrc) }}
+                width={cover.thumbWidth}
               />
             )}
             <span class="photo-catalog-grain" />
@@ -67,46 +69,3 @@ const FIRST_SCREEN_COVERS = 3;
     })}
   </div>
 </section>
-
-<style>
-  .photo-catalog-index {
-    container-type: inline-size;
-  }
-
-  .photo-catalog-static-grid {
-    display: grid;
-    grid-template-columns: minmax(0, 420px);
-    justify-content: center;
-    gap: 32px;
-    contain: layout style;
-  }
-
-  .photo-catalog-card {
-    container: catalog-card / inline-size;
-  }
-
-  @container (width >= 560px) {
-    .photo-catalog-static-grid {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 24px;
-    }
-  }
-
-  @container (width >= 900px) {
-    .photo-catalog-static-grid {
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-    }
-  }
-
-  @container (width >= 1084px) {
-    .photo-catalog-static-grid {
-      gap: 32px;
-    }
-  }
-
-  @container (width < 560px) {
-    .photo-catalog-static-grid {
-      gap: 18px;
-    }
-  }
-</style>

@@ -1,0 +1,16 @@
+.page-shell.photography-page {
+  max-width: clamp(1240px, 64vw, 1640px);
+  isolation: isolate;
+}
+
+.page-heading.photography-heading {
+  max-width: 1050px;
+}
+
+.photography-heading h1 {
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  hyphens: auto;
+  /* Until the title font has loaded, Chromium would fetch the whole family for "‐". */
+  hyphenate-character: "-";
+}

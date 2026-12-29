@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, type RefObject } from 'react';
 import { findNarrationTarget, getNarrationTargets, type NarrationTimeline } from './narration-timeline';
 
 /** Highlights words directly in the DOM, without a React render per word. */
-export function useNarrationCues(src: string, audio: RefObject<HTMLAudioElement | null>) {
+export function useNarrationCues(src: string | undefined, audioRef: RefObject<HTMLAudioElement | null>) {
   const timeline = useRef<NarrationTimeline | null>(null);
   const targets = useRef<HTMLElement[]>([]);
   const current = useRef<HTMLElement | null>(null);
@@ -30,7 +30,7 @@ export function useNarrationCues(src: string, audio: RefObject<HTMLAudioElement 
       if (nodes.length !== data.count) return;
       targets.current = nodes;
       observer.disconnect();
-      update(audio.current?.currentTime ?? 0);
+      update(audioRef.current?.currentTime ?? 0);
     };
     const observer = new MutationObserver(() => {
       cancelAnimationFrame(frame);
@@ -53,6 +53,6 @@ export function useNarrationCues(src: string, audio: RefObject<HTMLAudioElement 
       targets.current = [];
       update(-1);
     };
-  }, [audio, src, update]);
+  }, [audioRef, src, update]);
   return update;
 }

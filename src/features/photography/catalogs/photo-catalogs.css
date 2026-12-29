@@ -1,0 +1,250 @@
+.photo-catalog-index {
+  container-type: inline-size;
+}
+
+.photo-catalog-static-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 420px);
+  justify-content: center;
+  gap: 32px;
+  contain: layout style;
+}
+
+@container (width >= 560px) {
+  .photo-catalog-static-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 24px;
+  }
+}
+
+@container (width >= 900px) {
+  .photo-catalog-static-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@container (width >= 1084px) {
+  .photo-catalog-static-grid {
+    gap: 32px;
+  }
+}
+
+@container (width < 560px) {
+  .photo-catalog-static-grid {
+    gap: 18px;
+  }
+}
+
+.photo-catalog-card {
+  --catalog-card-radius: var(--md-sys-shape-corner-extra-large);
+  container: catalog-card / inline-size;
+  position: relative;
+  display: flex;
+  width: 100%;
+  height: 100%;
+  flex-direction: column;
+  justify-content: flex-end;
+  aspect-ratio: 1;
+  border-radius: var(--catalog-card-radius);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  color: var(--md-sys-color-on-surface);
+  text-decoration: none;
+  background: #0f0f11;
+  box-shadow:
+    0 16px 32px rgba(0, 0, 0, 0.6),
+    inset 0 1px 0 rgba(255, 255, 255, 0.15);
+  contain: layout style;
+  transform: translateZ(0);
+  transition:
+    transform 0.4s cubic-bezier(0.2, 0.8, 0.2, 1),
+    box-shadow 0.4s ease,
+    border-color 0.4s ease;
+}
+
+.photo-catalog-card:hover,
+.photo-catalog-card:focus-visible {
+  border-color: rgba(255, 255, 255, 0.25);
+  box-shadow:
+    0 24px 48px rgba(0, 0, 0, 0.7),
+    inset 0 1px 0 rgba(255, 255, 255, 0.25);
+  transform: translateY(-8px);
+  outline: none;
+}
+
+.photo-catalog-card:focus-visible {
+  outline: 2px solid var(--mag-accent-yellow);
+  outline-offset: 3px;
+}
+
+.photo-catalog-media {
+  --catalog-media-radius: calc(var(--catalog-card-radius) - 1px);
+  position: absolute;
+  inset: 0;
+  isolation: isolate;
+  overflow: hidden;
+  border-radius: var(--catalog-media-radius);
+  -webkit-clip-path: inset(0 round var(--catalog-media-radius));
+  clip-path: inset(0 round var(--catalog-media-radius));
+  background: inherit;
+  pointer-events: none;
+}
+
+.photo-catalog-cover {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  background: var(--picture-preview, none) center / cover;
+  transition: transform 0.8s cubic-bezier(0.2, 0.8, 0.2, 1);
+  will-change: transform;
+}
+
+.photo-catalog-card:hover .photo-catalog-cover,
+.photo-catalog-card:focus-visible .photo-catalog-cover {
+  transform: scale(1.05);
+}
+
+.photo-catalog-grain {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  background: linear-gradient(
+    to top,
+    rgba(10, 10, 12, 0.98) 0%,
+    rgba(10, 10, 12, 0.6) 40%,
+    transparent 80%
+  );
+}
+
+.photo-catalog-media::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  background-image: url("/plastic-wrap-light.jpg");
+  background-size: cover;
+  background-position: center;
+  mix-blend-mode: screen;
+  opacity: 0.65;
+}
+
+.photo-catalog-content {
+  position: relative;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 32px 28px;
+}
+
+.photo-catalog-kicker,
+.photo-catalog-meta {
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 1.2px;
+  text-transform: uppercase;
+  font-family: var(--md-sys-typescale-body-font);
+}
+
+.photo-catalog-kicker {
+  color: var(--catalog-chip-color, #4c1d75);
+  background: var(--catalog-chip-background, #cab4ff);
+  width: fit-content;
+  padding: 6px 12px;
+  border-radius: 8px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+}
+
+.photo-catalog-title {
+  font-family: var(--md-sys-typescale-display-font);
+  font-size: clamp(28px, 4vw, 36px);
+  font-weight: 700;
+  line-height: 1.1;
+  color: #fff;
+  text-shadow: 0 4px 16px rgba(0, 0, 0, 0.6);
+  margin-top: auto;
+  overflow-wrap: break-word;
+}
+
+.photo-catalog-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.photo-catalog-meta span {
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  border-radius: 40px;
+  background: rgba(255, 255, 255, 0.08);
+  padding: 6px 16px;
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  color: var(--md-sys-color-on-surface-variant);
+  transition:
+    background-color 0.3s ease,
+    color 0.3s ease,
+    border-color 0.3s ease;
+}
+
+.photo-catalog-card:hover .photo-catalog-meta span {
+  color: #fff;
+  border-color: rgba(255, 255, 255, 0.25);
+  background: rgba(255, 255, 255, 0.15);
+}
+
+@media (max-width: 620px) {
+  .photo-catalog-card {
+    --catalog-card-radius: 28px;
+  }
+
+  .photo-catalog-title {
+    font-size: 32px;
+    letter-spacing: -1px;
+  }
+}
+
+@container catalog-card (width < 330px) {
+  .photo-catalog-content {
+    gap: 8px;
+    padding: 20px;
+  }
+
+  .photo-catalog-title {
+    font-size: 25px;
+  }
+
+  .photo-catalog-kicker,
+  .photo-catalog-meta {
+    font-size: 11px;
+    letter-spacing: 0.8px;
+  }
+
+  .photo-catalog-meta {
+    gap: 6px;
+  }
+
+  .photo-catalog-meta span {
+    padding: 5px 11px;
+  }
+}
+
+/* Touch keeps :hover until the next tap, so use :active instead. */
+@media (hover: none) {
+  .photo-catalog-card:hover {
+    transform: translateZ(0);
+  }
+
+  .photo-catalog-card:hover .photo-catalog-cover {
+    transform: none;
+  }
+
+  .photo-catalog-card:active {
+    transform: scale(0.98);
+  }
+}

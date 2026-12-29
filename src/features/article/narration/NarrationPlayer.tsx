@@ -1,82 +1,45 @@
-import { memo } from 'react';
+import '@m3e/web/icon-button';
 import '@m3e/web/progress-indicator';
-
-import type { NarrationLang, NarrationTrackMap } from '@/types/narration';
-import { NARRATION_LABELS } from './narration-labels';
-import { formatAudioTime } from './format-time';
+import { memo, type CSSProperties } from 'react';
+import type { ArticleLang } from '@/types/content';
+import type { NarrationTrack } from '@/types/narration';
+import { ARTICLE_LABELS } from '../article-labels';
+import { ARTICLE_LANGUAGES } from '../article-languages';
+import { CloseButton } from './CloseButton';
 import { useNarrationPlayer } from './useNarrationPlayer';
 
-type FloatingAudioPlayerProps = {
-  expanded: boolean;
-  lang: NarrationLang;
-  onExpandedChange: (expanded: boolean) => void;
-  onPlayingChange?: (playing: boolean) => void;
-  tracks: NarrationTrackMap;
-};
+function formatTime(seconds: number) {
+  const total = Math.floor(seconds);
+  return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, '0')}`;
+}
 
-function FloatingAudioPlayer({
-  expanded,
-  lang,
-  onExpandedChange,
-  onPlayingChange,
-  tracks,
-}: FloatingAudioPlayerProps) {
+interface NarrationPlayerProps {
+  readonly isExpanded: boolean;
+  readonly lang: ArticleLang;
+  readonly onClose: () => void;
+  readonly onPlayingChange: (playing: boolean) => void;
+  readonly track: NarrationTrack;
+}
+
+function NarrationPlayer({ isExpanded, lang, onClose, onPlayingChange, track }: NarrationPlayerProps) {
   const {
-    activeSrc,
-    audioRef,
-    collapsePlayer,
+    audioProps,
     currentTime,
-    effectiveDuration,
-    error,
-    handleEnded,
-    handlePause,
-    handlePlay,
-    handleSeekEnd,
-    handleSeekInput,
-    handleSeekKeyDown,
-    handleSeekMove,
-    handleSeekStart,
-    handleSeeked,
-    handleTimeUpdate,
+    duration,
+    hasFailed,
     isPlaying,
-    isScrubbing,
-    mediaSrc,
-    progressControlRef,
-    progressStyle,
-    readAudioDuration,
-    seekInputRef,
+    seekBar,
     togglePlayback,
-  } = useNarrationPlayer({
-    expanded,
-    lang,
-    onExpandedChange,
-    onPlayingChange,
-    tracks,
-  });
-
-  const labels = NARRATION_LABELS[lang];
-  if (!activeSrc) {
-    return null;
-  }
+  } = useNarrationPlayer({ isExpanded, onPlayingChange, track });
+  const labels = ARTICLE_LABELS[lang].narration;
+  const position = Math.min(currentTime, duration);
+  const progress = duration ? (position / duration) * 100 : 0;
 
   return (
     <>
-      <audio
-        onCanPlay={readAudioDuration}
-        onDurationChange={readAudioDuration}
-        onEnded={handleEnded}
-        onLoadedData={readAudioDuration}
-        onLoadedMetadata={readAudioDuration}
-        onPause={handlePause}
-        onPlay={handlePlay}
-        onSeeked={handleSeeked}
-        onTimeUpdate={handleTimeUpdate}
-        preload="metadata"
-        ref={audioRef}
-        src={mediaSrc || undefined}
-      />
+      <audio {...audioProps} preload="metadata" />
 
-      <div className="floating-audio-main" dir={lang === 'ar' ? 'rtl' : 'ltr'}>
+      <div className="floating-audio-main" dir={ARTICLE_LANGUAGES[lang].dir}>
         <m3e-icon-button
           aria-label={isPlaying ? labels.pause : labels.play}
           className="audio-play-button"
@@ -85,12 +48,7 @@ function FloatingAudioPlayer({
           type="button"
           variant="filled"
         >
-          <m3e-icon
-            aria-hidden="true"
-            filled
-            name={isPlaying ? 'pause' : 'play_arrow'}
-            variant="rounded"
-          />
+          <m3e-icon aria-hidden="true" filled name={isPlaying ? 'pause' : 'play_arrow'} variant="rounded" />
         </m3e-icon-button>
 
         <div className="audio-copy">
@@ -98,60 +56,40 @@ function FloatingAudioPlayer({
           <strong>{labels.language}</strong>
         </div>
 
-        <m3e-icon-button
-          aria-label={labels.collapse}
-          className="audio-close-button"
-          onClick={collapsePlayer}
-          size="extra-small"
-          type="button"
-          variant="tonal"
-        >
-          <m3e-icon aria-hidden="true" filled name="close" variant="rounded" />
-        </m3e-icon-button>
+        <CloseButton label={labels.collapse} onClick={onClose} />
       </div>
 
       <div className="audio-progress-row" dir="ltr">
-        <span>{formatAudioTime(currentTime)}</span>
+        <span>{formatTime(currentTime)}</span>
         <div
-          className={`audio-progress-control${isScrubbing ? ' is-scrubbing' : ''}`}
-          onLostPointerCapture={handleSeekEnd}
-          onPointerCancel={handleSeekEnd}
-          onPointerDown={handleSeekStart}
-          onPointerMove={handleSeekMove}
-          onPointerUp={handleSeekEnd}
-          ref={progressControlRef}
-          style={progressStyle}
+          className={`audio-progress-control${seekBar.isScrubbing ? ' is-scrubbing' : ''}`}
+          style={{ '--audio-progress': `${progress}%` } as CSSProperties}
+          {...seekBar.barProps}
         >
           <span className="sr-only">{labels.position}</span>
           <m3e-linear-progress-indicator
             aria-hidden="true"
             className="audio-progress-indicator"
-            max={effectiveDuration || 100}
-            value={effectiveDuration ? Math.min(currentTime, effectiveDuration) : 0}
+            max={duration || 100}
+            value={position}
             variant="wavy"
           />
           <input
             aria-label={labels.position}
-            max={effectiveDuration || 0}
+            max={duration}
             min="0"
-            onChange={handleSeekInput}
-            onInput={handleSeekInput}
-            onKeyDown={handleSeekKeyDown}
-            onPointerCancel={handleSeekEnd}
-            onPointerDown={handleSeekStart}
-            onPointerUp={handleSeekEnd}
-            ref={seekInputRef}
             step="0.01"
             type="range"
-            value={effectiveDuration ? Math.min(currentTime, effectiveDuration) : 0}
+            value={position}
+            {...seekBar.inputProps}
           />
         </div>
-        <span>{formatAudioTime(effectiveDuration)}</span>
+        <span>{formatTime(duration)}</span>
       </div>
 
-      {error && <p className="audio-error" role="status">{labels.retry}</p>}
+      {hasFailed && <p className="audio-error" role="status">{labels.retry}</p>}
     </>
   );
 }
 
-export default memo(FloatingAudioPlayer);
+export default memo(NarrationPlayer);

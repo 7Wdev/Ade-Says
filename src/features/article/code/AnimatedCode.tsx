@@ -1,105 +1,62 @@
 import { useEffect, useRef, useState } from 'react';
+import { whenNear } from '@/lib/client/observe';
 import { highlightCode } from './highlight-code';
 import './animated-code.css';
 
-const MILLISECONDS_PER_CHARACTER = 20;
-const MAX_ANIMATION_DURATION_MS = 5000;
+const MS_PER_CHARACTER = 20;
+const MAX_DURATION_MS = 5000;
 
-export type AnimatedCodeBlockProps = {
-  code: string;
-  language: string;
-  className?: string;
-  duration?: number;
-};
+interface AnimatedCodeProps {
+  readonly className: string;
+  readonly code: string;
+  readonly language: string;
+}
 
-export default function AnimatedCodeBlock({
-  code,
-  language,
-  className,
-  duration = 0,
-}: AnimatedCodeBlockProps) {
-  const [displayedCode, setDisplayedCode] = useState('');
+/** Types the code out once it scrolls into view. */
+export default function AnimatedCode({ className, code, language }: AnimatedCodeProps) {
+  const codeRef = useRef<HTMLElement>(null);
+  const [length, setLength] = useState(0);
   const [isDone, setIsDone] = useState(false);
-  const containerRef = useRef<HTMLElement>(null);
-  const animationRef = useRef<number>(null);
 
   useEffect(() => {
-    const startAnimation = () => {
-      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches || code.length === 0) {
-        setDisplayedCode(code);
-        setIsDone(true);
+    const element = codeRef.current;
+    if (!element) return;
+
+    let frame = 0;
+    const type = () => {
+      const duration = Math.min(code.length * MS_PER_CHARACTER, MAX_DURATION_MS);
+      const start = performance.now();
+      const step = (now: number) => {
+        const progress = Math.min(Math.max(0, now - start) / duration, 1);
+        setLength(Math.floor(progress * code.length));
+        if (progress < 1) frame = window.requestAnimationFrame(step);
+        else setIsDone(true);
+      };
+      frame = window.requestAnimationFrame(step);
+    };
+
+    const stopWaiting = whenNear(element, () => {
+      if (code && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        type();
         return;
       }
-
-      setDisplayedCode('');
-      setIsDone(false);
-      let startTimestamp: number | null = null;
-      const animationDuration = duration || Math.min(
-        code.length * MILLISECONDS_PER_CHARACTER,
-        MAX_ANIMATION_DURATION_MS,
-      );
-
-      const step = (timestamp: number) => {
-        if (!startTimestamp) {
-          startTimestamp = timestamp;
-        }
-
-        const progress = timestamp - startTimestamp;
-        const percentage = Math.min(progress / animationDuration, 1);
-        const charCount = Math.floor(percentage * code.length);
-        setDisplayedCode(code.slice(0, charCount));
-
-        if (percentage < 1) {
-          animationRef.current = window.requestAnimationFrame(step);
-        } else {
-          setIsDone(true);
-        }
-      };
-
-      animationRef.current = window.requestAnimationFrame(step);
-    };
-
-    if (typeof IntersectionObserver === 'undefined') {
-      startAnimation();
-      return () => {
-        if (animationRef.current) {
-          window.cancelAnimationFrame(animationRef.current);
-        }
-      };
-    }
-
-    const observer = new IntersectionObserver(
-      (entries) => {
-        if (entries[0].isIntersecting) {
-          startAnimation();
-          observer.disconnect();
-        }
-      },
-      { rootMargin: '100px', threshold: 0.1 },
-    );
-
-    if (containerRef.current) {
-      observer.observe(containerRef.current);
-    }
+      setLength(code.length);
+      setIsDone(true);
+    }, { rootMargin: '100px', threshold: 0.1 });
 
     return () => {
-      observer.disconnect();
-      if (animationRef.current) {
-        window.cancelAnimationFrame(animationRef.current);
-      }
+      stopWaiting();
+      window.cancelAnimationFrame(frame);
     };
-  }, [code, duration]);
+  }, [code]);
 
   return (
-    <code
-      className={`${className ?? ''} animated-code-container`.trim()}
-      ref={containerRef}
-    >
+    <code className={`${className} animated-code-container`} ref={codeRef}>
       <span className="animated-code-sizer" aria-hidden="true">
         {highlightCode(language, code)}
       </span>
       <span className="animated-code-overlay">
-        {highlightCode(language, displayedCode)}
+        {highlightCode(language, code.slice(0, length))}
         {!isDone && <span className="animated-code-cursor">|</span>}
       </span>
     </code>

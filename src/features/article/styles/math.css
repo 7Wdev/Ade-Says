@@ -1,0 +1,79 @@
+.article-content .katex-display {
+  margin: 36px 0;
+  padding: 16px 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  -webkit-overflow-scrolling: touch;
+  direction: ltr;
+  unicode-bidi: isolate;
+}
+
+.article-content .katex-display > .katex {
+  text-align: center;
+  direction: ltr;
+  unicode-bidi: isolate;
+}
+
+.article-content .katex {
+  color: var(--md-sys-color-on-surface);
+  font-size: 1.35em;
+  direction: ltr;
+  unicode-bidi: isolate;
+  font-family: KaTeX_Main, "Times New Roman", serif !important;
+}
+
+/* Keep the math fonts inside Arabic articles. */
+.article-content .katex * {
+  font-family: inherit !important;
+}
+
+.article-content .katex .mathnormal,
+.article-content .katex .mathit {
+  font-family: KaTeX_Math, "Times New Roman", serif !important;
+}
+
+.article-content .katex .mathbf {
+  font-family: KaTeX_Main, "Times New Roman", serif !important;
+  font-weight: 700;
+}
+
+.article-content .katex .amsrm {
+  font-family: KaTeX_AMS, KaTeX_Main, "Times New Roman", serif !important;
+}
+
+.article-content .katex .mathtt {
+  font-family: KaTeX_Typewriter, "Courier New", monospace !important;
+}
+
+.article-content p > .katex {
+  font-size: 1.25em;
+}
+
+@media (max-width: 980px) {
+  .article-content .katex-display {
+    padding: 12px 0;
+  }
+
+  .article-content .katex {
+    font-size: 1em;
+  }
+
+  .article-content p > .katex {
+    font-size: 1em;
+  }
+}
+
+@media (max-width: 620px) {
+  .article-content .katex-display {
+    padding: 12px 0;
+    margin: 24px 0;
+  }
+
+  .article-content .katex {
+    font-size: 1em;
+  }
+
+  .article-content p > .katex {
+    font-size: 1em;
+  }
+}

@@ -1,19 +1,18 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { isArticleWordToken, splitArticleTextTokens } from '../src/features/article/reader/word-tokens.ts';
+import { isWord, splitTokens } from '../src/features/article/reader/word-tokens.ts';
 import {
-  ARTICLE_BOOKMARK_STORAGE_KEY,
-  readArticleBookmarks,
-  writeArticleBookmarks,
+  BOOKMARKS_KEY,
+  readBookmarks,
+  writeBookmarks,
 } from '../src/features/article/bookmarks/bookmark-store.ts';
-import { extractArticleTocHeadings } from '../src/features/article/compile/article-headings.ts';
+import { extractHeadings } from '../src/features/article/compile/extract-headings.ts';
 import { parseBilingualContent } from '../src/lib/content/bilingual-content.ts';
 import {
   buildMasonryLayout,
-  getColumnDurationMs,
+  getColumnTiles,
   getGalleryColumnCount,
-  getVirtualColumnItems,
-  getVisibleCanvasRange,
+  getVisibleRange,
 } from '../src/features/photography/gallery/gallery-layout.ts';
 import {
   buildNotFoundSeo,
@@ -101,7 +100,7 @@ test('content asset paths resolve consistently across importers and generators',
 });
 
 test('TOC extraction ignores code fences and normalizes Markdown labels', () => {
-  const headings = extractArticleTocHeadings([
+  const headings = extractHeadings([
     '# [Opening](https://example.com)',
     '```md',
     '## Not a heading',
@@ -117,7 +116,7 @@ test('TOC extraction ignores code fences and normalizes Markdown labels', () => 
 
 test('bookmark persistence preserves the versioned key and valid word indices', () => {
   const storage = new Map([
-    [ARTICLE_BOOKMARK_STORAGE_KEY, JSON.stringify({
+    [BOOKMARKS_KEY, JSON.stringify({
       'post:page:en:10': { updatedAt: 123, wordIndex: 4 },
       invalid: { updatedAt: 'never', wordIndex: 2.5 },
     })],
@@ -131,11 +130,11 @@ test('bookmark persistence preserves the versioned key and valid word indices', 
   };
 
   try {
-    assert.deepEqual(readArticleBookmarks(), {
+    assert.deepEqual(readBookmarks(), {
       'post:page:en:10': { updatedAt: 123, wordIndex: 4 },
     });
-    writeArticleBookmarks({ next: { updatedAt: 456, wordIndex: 8 } });
-    assert.deepEqual(JSON.parse(storage.get(ARTICLE_BOOKMARK_STORAGE_KEY)), {
+    writeBookmarks({ next: { updatedAt: 456, wordIndex: 8 } });
+    assert.deepEqual(JSON.parse(storage.get(BOOKMARKS_KEY)), {
       next: { updatedAt: 456, wordIndex: 8 },
     });
   } finally {
@@ -145,15 +144,15 @@ test('bookmark persistence preserves the versioned key and valid word indices', 
 
 test('bookmark tokens preserve bilingual words, whitespace and punctuation', () => {
   const text = 'مرحبا بالعَالَم، test-case 32!';
-  const tokens = splitArticleTextTokens(text);
+  const tokens = splitTokens(text);
   assert.equal(tokens.join(''), text);
-  assert.deepEqual(tokens.filter(isArticleWordToken), ['مرحبا', 'بالعَالَم', 'test-case', '32']);
+  assert.deepEqual(tokens.filter(isWord), ['مرحبا', 'بالعَالَم', 'test-case', '32']);
 });
 
 test('gallery visibility ignores the parts of a tile clipped by the canvas', () => {
-  assert.deepEqual(getVisibleCanvasRange(-432, 468, 5000), { top: 0, bottom: 468 });
-  assert.deepEqual(getVisibleCanvasRange(1000, 1900, 5000), { top: 1000, bottom: 1900 });
-  assert.deepEqual(getVisibleCanvasRange(4800, 5700, 5000), { top: 4800, bottom: 5000 });
+  assert.deepEqual(getVisibleRange({ top: -432, bottom: 468 }, 5000), { top: 0, bottom: 468 });
+  assert.deepEqual(getVisibleRange({ top: 1000, bottom: 1900 }, 5000), { top: 1000, bottom: 1900 });
+  assert.deepEqual(getVisibleRange({ top: 4800, bottom: 5700 }, 5000), { top: 4800, bottom: 5000 });
 });
 
 test('gallery layout preserves responsive columns and virtual repeats', () => {
@@ -169,30 +168,21 @@ test('gallery layout preserves responsive columns and virtual repeats', () => {
   assert.equal(getGalleryColumnCount(1120), 4);
   assert.equal(getGalleryColumnCount(1560), 5);
 
-  const layout = buildMasonryLayout(photos, 1120);
-  assert.equal(layout.columns.length, 4);
-  assert.equal(layout.items.length, photos.length);
-  assert.ok(layout.height > 0);
+  const { columns, height } = buildMasonryLayout(photos, 1120);
+  assert.equal(columns.length, 4);
+  assert.equal(columns.flatMap(({ items }) => items).length, photos.length);
+  assert.ok(height > 0);
 
-  const column = layout.columns[0];
-  const duration = getColumnDurationMs(column.height);
-  const visibleItems = getVirtualColumnItems(column, -1000, 2000, 0, duration);
-  assert.ok(visibleItems.length > 0);
-  assert.ok(visibleItems.every((item) => item.item.columnIndex === column.index));
+  const tiles = getColumnTiles(columns[0], { top: -1000, bottom: 2000 }, 0);
+  assert.ok(tiles.length > 0);
+  assert.ok(tiles.every(({ item }) => columns[0].items.includes(item)));
 
-  const referenceColumn = layout.columns[1];
-  const referenceDuration = getColumnDurationMs(referenceColumn.height);
-  const item = referenceColumn.items[0];
-  const phase = referenceDuration * 2 - 13000 % referenceDuration;
-  const expectedKeys = [
-    `${item.photo.id}--1`,
-    `${item.photo.id}-0`,
-    `${item.photo.id}-1`,
-  ];
+  const column = columns[1];
+  const phase = column.durationMs * 2 - 13000 % column.durationMs;
+  const { id } = column.items[0].photo;
   assert.deepEqual(
-    getVirtualColumnItems(referenceColumn, -referenceColumn.height, referenceColumn.height + 1, phase, referenceDuration)
-      .map(({ key }) => key),
-    expectedKeys,
+    getColumnTiles(column, { top: -column.height, bottom: column.height + 1 }, phase).map(({ key }) => key),
+    [`${id}--1`, `${id}-0`, `${id}-1`],
   );
 });
 

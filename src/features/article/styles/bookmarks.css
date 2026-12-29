@@ -1,0 +1,226 @@
+.article-word {
+  border-radius: 4px;
+  margin: 0 -2px;
+  padding: 0 2px;
+}
+
+.article-word[data-article-word-index] {
+  cursor: text;
+  touch-action: manipulation;
+}
+
+[dir="rtl"] .article-word {
+  unicode-bidi: plaintext;
+}
+
+.article-word[data-bookmark-state] {
+  position: relative;
+  z-index: 0;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+  --article-bookmark-plate-inset: auto -0.02em -0.09em -0.02em;
+  text-shadow: none;
+}
+
+[dir="rtl"] .article-word[data-bookmark-state] {
+  --article-bookmark-plate-inset: auto -0.02em 0.2em -0.02em;
+  line-height: 1.26;
+}
+
+.article-word[data-bookmark-state]::before {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+  inset: var(--article-bookmark-plate-inset);
+  height: max(3px, 0.12em);
+  z-index: -1;
+  border-radius: 999px;
+  background: var(--mag-accent-orange);
+  box-shadow: 0 4px 14px rgba(255, 155, 69, 0.28);
+  transform-origin: left center;
+  transform: translate3d(0, 0.01em, 0) scaleX(1) scaleY(1);
+  will-change: opacity, transform;
+}
+
+[dir="rtl"] .article-word[data-bookmark-state]::before {
+  transform-origin: right center;
+}
+
+.article-word[data-bookmark-state="entering"]::before {
+  animation: articleBookmarkPlateIn 0.46s cubic-bezier(0.18, 1, 0.22, 1) both;
+}
+
+.article-word[data-bookmark-state="active"]::before {
+  opacity: 1;
+  transform: translate3d(0, 0.01em, 0) scaleX(1) scaleY(1);
+}
+
+.article-word[data-bookmark-state="removing"]::before {
+  animation: articleBookmarkPlateOut 0.34s cubic-bezier(0.4, 0, 0.2, 1) both;
+}
+
+.article-word[data-bookmark-focus="true"]::before {
+  animation: articleBookmarkPlateFocus 0.68s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.article-bookmark-line-marker {
+  --article-bookmark-marker-size: 1.48rem;
+  --article-bookmark-marker-edge-offset: -2.35rem;
+  --article-bookmark-marker-rest-rotate: 3deg;
+  --article-bookmark-marker-enter-x: 0.48rem;
+  --article-bookmark-marker-settle-x: -0.04rem;
+  --article-bookmark-marker-exit-x: 0.42rem;
+  --article-bookmark-marker-enter-rotate: 13deg;
+  --article-bookmark-marker-settle-rotate: -2deg;
+  --article-bookmark-marker-exit-rotate: 10deg;
+  --article-bookmark-marker-rest-transform: translate3d(0, -50%, 0)
+    rotate(var(--article-bookmark-marker-rest-rotate)) scale(1);
+  position: absolute;
+  top: var(--article-bookmark-marker-top);
+  right: var(--article-bookmark-marker-edge-offset);
+  z-index: 2;
+  display: inline-grid;
+  width: var(--article-bookmark-marker-size);
+  height: var(--article-bookmark-marker-size);
+  place-items: center;
+  color: var(--mag-accent-orange);
+  filter: drop-shadow(0 8px 18px rgba(255, 155, 69, 0.26))
+    drop-shadow(0 2px 4px rgba(0, 0, 0, 0.28));
+  line-height: 1;
+  pointer-events: none;
+  transform: var(--article-bookmark-marker-rest-transform);
+  transform-origin: 50% 18%;
+  backface-visibility: hidden;
+  will-change: opacity, filter, transform;
+}
+
+.article-bookmark-line-marker m3e-icon {
+  line-height: 1;
+}
+
+.article-bookmark-line-marker.is-left {
+  --article-bookmark-marker-rest-rotate: -3deg;
+  --article-bookmark-marker-enter-x: -0.48rem;
+  --article-bookmark-marker-settle-x: 0.04rem;
+  --article-bookmark-marker-exit-x: -0.42rem;
+  --article-bookmark-marker-enter-rotate: -13deg;
+  --article-bookmark-marker-settle-rotate: 2deg;
+  --article-bookmark-marker-exit-rotate: -10deg;
+  right: auto;
+  left: var(--article-bookmark-marker-edge-offset);
+}
+
+.article-bookmark-line-marker.is-active {
+  animation: articleBookmarkLineMarkerIn 0.58s cubic-bezier(0.18, 1, 0.22, 1)
+    both;
+}
+
+.article-bookmark-line-marker.is-removing {
+  animation: articleBookmarkLineMarkerOut 0.32s cubic-bezier(0.4, 0, 0.2, 1)
+    both;
+}
+
+@keyframes articleBookmarkPlateIn {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 0.09em, 0) scaleX(0.08) scaleY(0.72);
+  }
+  58% {
+    opacity: 1;
+    transform: translate3d(0, 0.01em, 0) scaleX(1.02) scaleY(1.08);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0.01em, 0) scaleX(1) scaleY(1);
+  }
+}
+
+@keyframes articleBookmarkPlateOut {
+  0% {
+    opacity: 1;
+    transform: translate3d(0, 0.01em, 0) scaleX(1) scaleY(1);
+  }
+  45% {
+    opacity: 0.68;
+    transform: translate3d(0, 0.05em, 0) scaleX(0.82) scaleY(0.9);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(0, 0.08em, 0) scaleX(0.18) scaleY(0.72);
+  }
+}
+
+@keyframes articleBookmarkLineMarkerIn {
+  0% {
+    opacity: 0;
+    filter: drop-shadow(0 10px 22px rgba(255, 155, 69, 0))
+      drop-shadow(0 2px 4px rgba(0, 0, 0, 0)) blur(2px);
+    transform: translate3d(var(--article-bookmark-marker-enter-x), -42%, 0)
+      rotate(var(--article-bookmark-marker-enter-rotate)) scale(0.68);
+  }
+  56% {
+    opacity: 1;
+    filter: drop-shadow(0 9px 20px rgba(255, 155, 69, 0.3))
+      drop-shadow(0 2px 4px rgba(0, 0, 0, 0.3)) blur(0);
+    transform: translate3d(var(--article-bookmark-marker-settle-x), -52%, 0)
+      rotate(var(--article-bookmark-marker-settle-rotate)) scale(1.08);
+  }
+  100% {
+    opacity: 1;
+    filter: drop-shadow(0 8px 18px rgba(255, 155, 69, 0.26))
+      drop-shadow(0 2px 4px rgba(0, 0, 0, 0.28)) blur(0);
+    transform: var(--article-bookmark-marker-rest-transform);
+  }
+}
+
+@keyframes articleBookmarkLineMarkerOut {
+  0% {
+    opacity: 1;
+    transform: var(--article-bookmark-marker-rest-transform);
+  }
+  34% {
+    opacity: 0.86;
+    transform: translate3d(0, -50%, 0)
+      rotate(var(--article-bookmark-marker-settle-rotate)) scale(0.96);
+  }
+  100% {
+    opacity: 0;
+    filter: drop-shadow(0 8px 18px rgba(255, 155, 69, 0))
+      drop-shadow(0 2px 4px rgba(0, 0, 0, 0)) blur(1px);
+    transform: translate3d(var(--article-bookmark-marker-exit-x), -46%, 0)
+      rotate(var(--article-bookmark-marker-exit-rotate)) scale(0.68);
+  }
+}
+
+@keyframes articleBookmarkPlateFocus {
+  0% {
+    transform: translate3d(0, 0.01em, 0) scaleX(1) scaleY(1);
+  }
+  42% {
+    transform: translate3d(0, -0.01em, 0) scaleX(1.08) scaleY(1.14);
+  }
+  100% {
+    transform: translate3d(0, 0.01em, 0) scaleX(1) scaleY(1);
+  }
+}
+
+@media (max-width: 980px) {
+  .article-bookmark-line-marker {
+    --article-bookmark-marker-edge-offset: 0.08rem;
+    --article-bookmark-marker-size: 1.42rem;
+  }
+}
+
+@media (max-width: 620px) {
+  .article-bookmark-line-marker {
+    --article-bookmark-marker-edge-offset: 0.04rem;
+    --article-bookmark-marker-size: 1.32rem;
+  }
+}
+
+@media (max-width: 430px) {
+  .article-bookmark-line-marker {
+    --article-bookmark-marker-edge-offset: 0.02rem;
+    --article-bookmark-marker-size: 1.25rem;
+  }
+}

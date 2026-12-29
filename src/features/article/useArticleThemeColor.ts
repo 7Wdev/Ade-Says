@@ -1,91 +1,30 @@
 import { getColorFromImage } from '@m3e/web/theme';
 import { useEffect, useState } from 'react';
 
-const ARTICLE_THEME_FALLBACK_COLOR = '#6750a4';
-const articleThemeColorCache = new Map<string, string>();
+const FALLBACK_COLOR = '#6750a4';
+const HEX_COLOR = /^#[0-9a-f]{6}$/i;
 
-/** Theme color from the build metadata, or from the cover image itself. */
-export function useArticleThemeColor(thumbnail?: string, generatedColor?: string) {
-  const [resolvedTheme, setResolvedTheme] = useState({
-    color: ARTICLE_THEME_FALLBACK_COLOR,
-    thumbnail: '',
-  });
-  const precomputedColor = generatedColor && /^#[0-9a-f]{6}$/i.test(generatedColor)
-    ? generatedColor
-    : undefined;
-  const cachedColor = precomputedColor ?? (
-    thumbnail ? articleThemeColorCache.get(thumbnail) : undefined
-  );
-  const color = !thumbnail
-    ? ARTICLE_THEME_FALLBACK_COLOR
-    : cachedColor ?? (
-      resolvedTheme.thumbnail === thumbnail
-        ? resolvedTheme.color
-        : ARTICLE_THEME_FALLBACK_COLOR
-    );
+/** The color found during the build, or else one from the cover image. */
+export function useArticleThemeColor(thumbnail?: string, generatedColor = '') {
+  const [extractedColor, setExtractedColor] = useState(FALLBACK_COLOR);
+  const isGenerated = HEX_COLOR.test(generatedColor);
 
   useEffect(() => {
-    if (!thumbnail) {
-      return undefined;
-    }
+    if (!thumbnail || isGenerated) return;
 
-    if (precomputedColor) {
-      articleThemeColorCache.set(thumbnail, precomputedColor);
-      return undefined;
-    }
-
-    if (articleThemeColorCache.has(thumbnail)) {
-      return undefined;
-    }
-
-    let cancelled = false;
-    let extractionStarted = false;
+    let isCancelled = false;
     const image = new Image();
-    image.decoding = 'async';
-
-    try {
-      const imageUrl = new URL(thumbnail, window.location.href);
-
-      if (imageUrl.origin !== window.location.origin) {
-        image.crossOrigin = 'anonymous';
-      }
-    } catch {
-      // Keep the image as it is.
-    }
-
-    const extractThemeColor = () => {
-      if (extractionStarted || cancelled || image.naturalWidth === 0) {
-        return;
-      }
-
-      extractionStarted = true;
-      void getColorFromImage(image)
-        .then((nextColor) => {
-          if (!/^#[0-9a-f]{6}$/i.test(nextColor)) {
-            return;
-          }
-
-          articleThemeColorCache.set(thumbnail, nextColor);
-
-          if (!cancelled) {
-            setResolvedTheme({ color: nextColor, thumbnail });
-          }
-        })
-        .catch(() => undefined);
-    };
-
-    image.addEventListener('load', extractThemeColor, { once: true });
+    if (new URL(thumbnail, window.location.href).origin !== window.location.origin) image.crossOrigin = 'anonymous';
     image.src = thumbnail;
+    void image.decode()
+      .then(() => getColorFromImage(image))
+      .then((color) => {
+        if (!isCancelled && HEX_COLOR.test(color)) setExtractedColor(color);
+      })
+      .catch(() => undefined);
 
-    if (image.complete) {
-      extractThemeColor();
-    }
+    return () => { isCancelled = true; };
+  }, [isGenerated, thumbnail]);
 
-    return () => {
-      cancelled = true;
-      image.removeEventListener('load', extractThemeColor);
-    };
-  }, [precomputedColor, thumbnail]);
-
-  return color;
+  return isGenerated ? generatedColor : extractedColor;
 }

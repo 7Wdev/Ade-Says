@@ -1,124 +1,67 @@
-import { memo, useEffect, useId, useRef, useState } from "react";
 import '@m3e/web/divider';
+import { memo, useEffect, useId, useRef, useState } from 'react';
+import { whenNear } from '@/lib/client/observe';
+import type { ArticleLang } from '@/types/content';
+import { ARTICLE_LABELS } from './article-labels';
+import { ARTICLE_LANGUAGES } from './article-languages';
 
-type PostDiscussionProps = {
-  lang: "en" | "ar";
-  postId: string;
+const ROOT_MARGIN = '640px 0px';
+const GISCUS_OPTIONS = {
+  category: 'General',
+  categoryId: 'DIC_kwDOSEZEs84C7iup',
+  emitMetadata: '0',
+  inputPosition: 'top',
+  loading: 'lazy',
+  mapping: 'pathname',
+  reactionsEnabled: '1',
+  repo: '7Wdev/Ade-Says',
+  repoId: 'R_kgDOSEZEsw',
+  strict: '1',
+  theme: 'catppuccin_mocha',
 };
 
-const GISCUS_SRC = "https://giscus.app/client.js";
-const GISCUS_CONFIG = {
-  category: "General",
-  categoryId: "DIC_kwDOSEZEs84C7iup",
-  emitMetadata: "0",
-  inputPosition: "top",
-  loading: "lazy",
-  mapping: "pathname",
-  reactionsEnabled: "1",
-  repo: "7Wdev/Ade-Says",
-  repoId: "R_kgDOSEZEsw",
-  strict: "1",
-  theme: "catppuccin_mocha",
-} as const;
+interface ArticleDiscussionProps {
+  readonly lang: ArticleLang;
+  readonly postId: string;
+}
 
-function PostDiscussion({ lang, postId }: PostDiscussionProps) {
+/** Giscus comments, loaded when the reader comes near them. */
+function ArticleDiscussion({ lang, postId }: ArticleDiscussionProps) {
   const headingId = useId();
-  const containerRef = useRef<HTMLDivElement | null>(null);
-  const [shouldLoad, setShouldLoad] = useState(
-    () => typeof window !== "undefined" && !("IntersectionObserver" in window),
-  );
-  const sectionTitle =
-    lang === "ar"
-      ? "\u0627\u0644\u062a\u0639\u0644\u064a\u0642\u0627\u062a \u0648\u0627\u0644\u062a\u0641\u0627\u0639\u0644\u0627\u062a"
-      : "Comments & Reactions";
-  const sectionNote =
-    lang === "ar"
-      ? "\u0633\u062c\u0644 \u0627\u0644\u062f\u062e\u0648\u0644 \u0628\u062d\u0633\u0627\u0628 GitHub \u0644\u0644\u062a\u0639\u0644\u064a\u0642 \u0623\u0648 \u0627\u0644\u062a\u0641\u0627\u0639\u0644."
-      : "Sign in with GitHub to leave a comment or react.";
+  const embedRef = useRef<HTMLDivElement>(null);
+  const [isNear, setIsNear] = useState(false);
+  const labels = ARTICLE_LABELS[lang].discussion;
 
   useEffect(() => {
-    if (shouldLoad) {
-      return;
-    }
+    const embed = embedRef.current;
+    if (!embed || isNear) return;
 
-    const container = containerRef.current;
-
-    if (!container) {
-      return;
-    }
-
-    const observer = new IntersectionObserver(
-      (entries) => {
-        if (entries.some((entry) => entry.isIntersecting)) {
-          setShouldLoad(true);
-          observer.disconnect();
-        }
-      },
-      {
-        rootMargin: "640px 0px",
-      },
-    );
-
-    observer.observe(container);
-
-    return () => observer.disconnect();
-  }, [shouldLoad]);
+    return whenNear(embed, () => setIsNear(true), { rootMargin: ROOT_MARGIN });
+  }, [isNear]);
 
   useEffect(() => {
-    const container = containerRef.current;
+    const embed = embedRef.current;
+    if (!embed || !isNear) return;
 
-    if (!container || !shouldLoad) {
-      return;
-    }
-
-    container.innerHTML = "";
-
-    const script = document.createElement("script");
-    script.src = GISCUS_SRC;
+    const script = document.createElement('script');
+    script.src = 'https://giscus.app/client.js';
     script.async = true;
-    script.crossOrigin = "anonymous";
-    script.setAttribute("data-repo", GISCUS_CONFIG.repo);
-    script.setAttribute("data-repo-id", GISCUS_CONFIG.repoId);
-    script.setAttribute("data-category", GISCUS_CONFIG.category);
-    script.setAttribute("data-category-id", GISCUS_CONFIG.categoryId);
-    script.setAttribute("data-mapping", GISCUS_CONFIG.mapping);
-    script.setAttribute("data-strict", GISCUS_CONFIG.strict);
-    script.setAttribute(
-      "data-reactions-enabled",
-      GISCUS_CONFIG.reactionsEnabled,
-    );
-    script.setAttribute("data-emit-metadata", GISCUS_CONFIG.emitMetadata);
-    script.setAttribute("data-input-position", GISCUS_CONFIG.inputPosition);
-    script.setAttribute("data-theme", GISCUS_CONFIG.theme);
-    script.setAttribute("data-lang", lang);
-    script.setAttribute("data-loading", GISCUS_CONFIG.loading);
-
-    container.appendChild(script);
-
-    return () => {
-      container.innerHTML = "";
-    };
-  }, [lang, postId, shouldLoad]);
+    script.crossOrigin = 'anonymous';
+    Object.assign(script.dataset, GISCUS_OPTIONS, { lang });
+    embed.replaceChildren(script);
+    return () => embed.replaceChildren();
+  }, [isNear, lang, postId]);
 
   return (
     <section className="post-discussion-shell" aria-labelledby={headingId}>
       <m3e-divider className="post-discussion-divider" />
-      <div
-        className="post-discussion-header"
-        dir={lang === "ar" ? "rtl" : "ltr"}
-      >
-        <h2 className="post-discussion-title" id={headingId}>
-          {sectionTitle}
-        </h2>
-        <p className="post-discussion-note">{sectionNote}</p>
+      <div className="post-discussion-header" dir={ARTICLE_LANGUAGES[lang].dir}>
+        <h2 className="post-discussion-title" id={headingId}>{labels.title}</h2>
+        <p className="post-discussion-note">{labels.note}</p>
       </div>
-      <div
-        className="giscus post-discussion-embed"
-        data-post-id={postId}
-        ref={containerRef}
-      />
+      <div className="giscus post-discussion-embed" data-post-id={postId} ref={embedRef} />
     </section>
   );
 }
 
-export default memo(PostDiscussion);
+export default memo(ArticleDiscussion);

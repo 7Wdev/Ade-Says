@@ -1,6 +1,6 @@
 import react from '@astrojs/react';
 import { defineConfig, fontProviders } from 'astro/config';
-import { ARTICLE_LANGUAGE_LABELS } from './src/features/article/article-languages.ts';
+import { ARTICLE_LANGUAGES } from './src/features/article/article-languages.ts';
 import { GREETINGS } from './src/features/home/greeting/greetings.ts';
 import { materialSymbols as materialSymbolsProvider } from './src/lib/assets/material-symbols-provider.ts';
 import { modulePreloads } from './src/lib/assets/module-preloads.ts';
@@ -140,7 +140,7 @@ export default defineConfig({
       options: {
         experimental: {
           // Without its own space, the browser would load the full family for the line height.
-          glyphs: [...ARTICLE_LANGUAGE_LABELS.ar, ' '],
+          glyphs: [...ARTICLE_LANGUAGES.ar.label, ' '],
         },
       },
       provider: fontProviders.google(),

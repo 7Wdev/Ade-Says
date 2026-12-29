@@ -1,0 +1,306 @@
+.article-content {
+  font-family: var(--md-sys-typescale-body-font);
+  font-size: 18px;
+  line-height: 1.8;
+  color: var(--md-sys-color-on-surface);
+  --article-list-indent: 24px;
+  --article-media-frame-radius: var(--md-sys-shape-corner-extra-large);
+  --article-media-frame-width: 12px;
+  animation: fadeIn 0.6s cubic-bezier(0.2, 0, 0, 1) both 0.1s;
+}
+
+.article-content[dir="rtl"] {
+  --article-list-indent: 28px;
+}
+
+.article-content :is(h1, h2, h3, h4, h5, h6) {
+  scroll-margin-top: 7.5rem;
+}
+
+.article-content h1 {
+  font-family: var(--md-sys-typescale-display-font);
+  font-size: 48px;
+  font-weight: 800;
+  color: var(--md-sys-color-primary);
+  margin: 64px 0 24px;
+  line-height: 1.1;
+  letter-spacing: -1.5px;
+}
+
+.article-content h2 {
+  font-family: var(--md-sys-typescale-display-font);
+  font-size: 36px;
+  font-weight: 800;
+  color: var(--md-sys-color-primary);
+  margin: 56px 0 20px;
+  line-height: 1.15;
+  letter-spacing: -1px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.article-content h3 {
+  font-family: var(--md-sys-typescale-display-font);
+  font-size: 26px;
+  font-weight: 700;
+  color: var(--md-sys-color-primary);
+  margin: 40px 0 16px;
+  line-height: 1.2;
+  letter-spacing: -0.5px;
+}
+
+.article-content h4 {
+  font-family: var(--md-sys-typescale-display-font);
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--md-sys-color-primary);
+  margin: 32px 0 12px;
+  line-height: 1.3;
+}
+
+.article-content h5,
+.article-content h6 {
+  font-family: var(--md-sys-typescale-display-font);
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--md-sys-color-primary);
+  margin: 28px 0 10px;
+  line-height: 1.4;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+}
+
+.article-content p {
+  margin-bottom: 24px;
+}
+
+.article-content strong {
+  color: var(--md-sys-color-on-surface);
+  font-weight: 700;
+}
+
+.article-content em {
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+.article-content .inline-red,
+.article-content .inline-green,
+.article-content .inline-blue,
+.article-content .inline-yellow,
+.article-content .inline-secret,
+.article-content .inline-carrier,
+.article-content .inline-loud,
+.article-content .inline-quiet {
+  font-weight: 900;
+}
+
+.article-content .inline-red {
+  color: #ff8a80;
+}
+
+.article-content .inline-green,
+.article-content .inline-secret {
+  color: #9bd77f;
+}
+
+.article-content .inline-blue {
+  color: #82b4ff;
+}
+
+.article-content .inline-yellow,
+.article-content .inline-carrier,
+.article-content .inline-loud {
+  color: var(--mag-accent-yellow);
+}
+
+.article-content .inline-cover-hex {
+  color: #ffc359;
+  font-weight: 900;
+}
+
+.article-content .inline-secret-hex {
+  color: #8fc56c;
+  font-weight: 900;
+}
+
+.article-content .inline-carrier-hex {
+  color: #f8cc56;
+  font-weight: 900;
+}
+
+.article-content .inline-quiet {
+  color: #80d8ff;
+}
+
+.article-content .inline-hex {
+  display: inline-block;
+  padding: 1px 7px;
+  border: 1px solid var(--md-sys-color-outline-variant);
+  border-radius: 6px;
+  background: var(--md-sys-color-surface-container);
+  color: var(--md-sys-color-on-surface);
+  font-family: "JetBrains Mono", "Fira Code", "Consolas", "Monaco", monospace;
+  font-size: 0.92em;
+  font-weight: 900;
+  direction: ltr;
+  unicode-bidi: isolate;
+}
+
+.article-content a {
+  color: var(--md-sys-color-primary);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-thickness: 1px;
+  transition:
+    color 0.2s,
+    text-decoration-color 0.2s;
+}
+
+.article-content a:hover {
+  color: var(--md-sys-color-tertiary);
+  text-decoration-color: var(--md-sys-color-outline);
+}
+
+.article-content ul,
+.article-content ol {
+  margin: 0 0 24px;
+  padding-inline-start: var(--article-list-indent);
+  list-style-position: outside;
+}
+
+.article-content ul {
+  list-style: disc;
+}
+
+.article-content ol {
+  list-style: decimal;
+}
+
+.article-content li {
+  margin-bottom: 8px;
+  padding-inline-start: 4px;
+}
+
+.article-content li::marker {
+  color: var(--md-sys-color-primary);
+  font-family: var(--md-sys-typescale-body-font) !important;
+}
+
+.article-content[dir="rtl"] ul li::marker {
+  font-size: 0.82em;
+}
+
+.article-content blockquote {
+  position: relative;
+  margin: 32px 0;
+  padding: 20px 24px 20px 28px;
+  border-left: 4px solid var(--md-sys-color-primary);
+  background: var(--md-sys-color-surface-container-low);
+  border-radius: 0 var(--md-sys-shape-corner-medium)
+    var(--md-sys-shape-corner-medium) 0;
+  font-style: italic;
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+.article-content blockquote p:last-child {
+  margin-bottom: 0;
+}
+
+.article-content .article-divider {
+  display: block;
+  width: 100%;
+  margin: 48px 0;
+}
+
+.article-content table {
+  width: 100%;
+  margin: 32px 0;
+  border-collapse: collapse;
+  border: 1px solid var(--md-sys-color-outline-variant);
+  border-radius: var(--md-sys-shape-corner-medium);
+  overflow: hidden;
+  font-size: 15px;
+}
+
+.article-content thead {
+  background: var(--md-sys-color-surface-container);
+}
+
+.article-content th {
+  text-align: left;
+  padding: 14px 18px;
+  color: var(--md-sys-color-on-surface);
+  font-weight: 700;
+  font-size: 13px;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  border-bottom: 2px solid var(--md-sys-color-outline-variant);
+}
+
+.article-content td {
+  padding: 12px 18px;
+  border-bottom: 1px solid var(--md-sys-color-outline-variant);
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+.article-content tbody tr:hover {
+  background: var(--md-sys-color-surface-container-low);
+}
+
+@media (max-width: 980px) {
+  .article-content h1 {
+    font-size: 38px;
+  }
+
+  .article-content h2 {
+    font-size: 30px;
+  }
+
+  .article-content h3 {
+    font-size: 24px;
+  }
+}
+
+@media (max-width: 620px) {
+  .article-content {
+    font-size: 17px;
+  }
+
+  .article-content h1 {
+    font-size: 34px;
+    margin: 48px 0 20px;
+  }
+
+  .article-content h2 {
+    font-size: 28px;
+    margin: 40px 0 16px;
+  }
+
+  .article-content h3 {
+    font-size: 22px;
+    margin: 32px 0 14px;
+  }
+
+  .article-content {
+    --article-media-frame-width: 8px;
+  }
+}
+
+@media (max-width: 430px) {
+  .article-content {
+    font-size: 16px;
+    line-height: 1.75;
+  }
+
+  .article-content h1 {
+    font-size: 30px;
+  }
+
+  .article-content h2 {
+    font-size: 24px;
+  }
+
+  .article-content h3 {
+    font-size: 20px;
+  }
+}

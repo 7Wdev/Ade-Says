@@ -1,0 +1,77 @@
+.page-shell.gallery-page {
+  max-width: clamp(1320px, 68vw, 1760px);
+  margin-bottom: 0;
+}
+
+.gallery-page .photography-heading h1 {
+  color: #100f13;
+}
+
+.gallery-page .photography-heading p {
+  color: #49454f;
+}
+
+.gallery-page .page-kicker {
+  color: #7a5b00;
+}
+
+.gallery-hero {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 28px;
+  margin-bottom: 20px;
+}
+
+html.gallery-view-active {
+  color-scheme: light;
+  scrollbar-color: rgba(16, 15, 19, 0.38) transparent;
+}
+
+html.gallery-view-active,
+html.gallery-view-active body {
+  background-color: #fff;
+  color: #100f13;
+}
+
+html.gallery-view-active .navbar {
+  border-bottom-color: rgba(16, 15, 19, 0.1);
+  background: rgba(255, 225, 53, 0.96);
+  box-shadow: 0 12px 40px rgba(16, 15, 19, 0.12);
+}
+
+html.gallery-view-active .navbar-brand {
+  color: #100f13;
+}
+
+html.gallery-view-active .navbar-links,
+html.gallery-view-active .mobile-links-container {
+  --md-sys-color-secondary: #fff;
+  --md-sys-color-on-secondary: #100f13;
+  --md-sys-color-secondary-container: #100f13;
+  --md-sys-color-on-secondary-container: #fff;
+}
+
+html.gallery-view-active .navbar-toggle {
+  --md-sys-color-secondary-container: #000000;
+  --md-sys-color-on-secondary-container: #ffffff;
+  --m3e-tonal-icon-button-container-color: #000000;
+  --m3e-tonal-icon-button-unselected-container-color: #000000;
+  --m3e-tonal-icon-button-selected-container-color: #000000;
+  --m3e-tonal-icon-button-icon-color: #ffffff;
+  --m3e-tonal-icon-button-hover-icon-color: #ffffff;
+  --m3e-tonal-icon-button-focus-icon-color: #ffffff;
+  --m3e-tonal-icon-button-pressed-icon-color: #ffffff;
+  --m3e-tonal-icon-button-hover-state-layer-color: #ffffff;
+  --m3e-tonal-icon-button-focus-state-layer-color: #ffffff;
+  --m3e-tonal-icon-button-pressed-state-layer-color: #ffffff;
+}
+
+html.gallery-view-active .mobile-menu-overlay {
+  --menu-surface: rgba(255, 225, 53, 0.98);
+}
+
+html.gallery-view-active ::-webkit-scrollbar-thumb {
+  background-color: rgba(16, 15, 19, 0.38);
+}

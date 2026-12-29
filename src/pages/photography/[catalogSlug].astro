@@ -6,7 +6,10 @@ import { photoCatalogs } from '@/generated/photo-catalogs';
 import SiteLayout from '@/layouts/SiteLayout.astro';
 import { buildPhotographyCatalogSeo } from '@/lib/seo/seo-metadata';
 import type { PhotoCatalog } from '@/types/photography';
-import '@/features/photography/styles/photography.css';
+import '@/features/photography/photography-page.css';
+import '@/features/photography/gallery/gallery-page.css';
+import '@/features/photography/gallery/gallery.css';
+import '@/features/photography/lightbox/lightbox.css';
 
 export function getStaticPaths() {
   return photoCatalogs.map((catalog) => ({

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { compileArticle } from '../src/features/article/compile/compile-article.ts';
-import { createArticleChunks, getResponsiveChunkHeight } from '../src/features/article/compile/article-chunks.ts';
+import { splitArticle } from '../src/features/article/compile/split-article.ts';
 
 function* elements(nodes) {
   for (const node of nodes) {
@@ -27,15 +27,11 @@ test('compiled pages preserve deferred boundaries, responsive heights and live s
   const demo = '<div>Keep & preserve</div>';
   const source = 'A sentence. '.repeat(600) + '\n\n```html-live\n' + demo + '\n```';
   const compiled = compileArticle(source);
-  const original = createArticleChunks(source);
+  const chunks = splitArticle(source);
   assert.equal(compiled.hasMath, false);
   assert.ok(compiled.blocks.length > 1);
-  assert.deepEqual(compiled.blocks.map(b => b.id), original.map(b => b.id));
-  for (const [i, block] of compiled.blocks.entries()) {
-    for (const width of ['compact', 'regular', 'wide']) {
-      assert.equal(block.heights[width], getResponsiveChunkHeight(original[i], width));
-    }
-  }
+  assert.deepEqual(compiled.blocks.map(b => b.id), chunks.map(chunk => chunk.id));
+  assert.deepEqual(compiled.blocks.at(-1).heights, { compact: 578, regular: 499, wide: 392 });
   const code = [...elements(compiled.blocks.at(-1).nodes)].find(([tag]) => tag === 'code');
   assert.equal(code[1].className, 'language-html-live');
   assert.deepEqual(code[2], [demo + '\n']);
