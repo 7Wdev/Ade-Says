@@ -1,7 +1,7 @@
-import type { PostSummary } from '../../types/content';
+import type { PostSummary } from '@/types/content';
 import { allPosts } from './post-repository';
 
-export type { PostSummary } from '../../types/content';
+export type { PostSummary } from '@/types/content';
 
 export const allPostSummaries: PostSummary[] = allPosts.map((post) => ({
   meta: post.meta,

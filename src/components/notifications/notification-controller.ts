@@ -1,5 +1,5 @@
-import { onPageActivated } from '../../lib/client/page-activation';
-import type { OneSignalSdk } from '../../types/onesignal';
+import { onPageActivated } from '@/lib/client/page-activation';
+import type { OneSignalSdk } from '@/types/onesignal';
 import { loadOneSignal, OneSignalUnavailableError } from './onesignal-loader';
 import {
   NOTIFICATION_STATUS_KEY,

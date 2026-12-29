@@ -1,7 +1,7 @@
 import type { APIRoute } from 'astro';
-import { photoCatalogs } from '../generated/photo-catalogs';
-import { allPosts } from '../lib/content/post-repository';
-import { createSitemapEntries, serializeSitemap } from '../lib/seo/sitemap';
+import { photoCatalogs } from '@/generated/photo-catalogs';
+import { allPosts } from '@/lib/content/post-repository';
+import { createSitemapEntries, serializeSitemap } from '@/lib/seo/sitemap';
 
 export const prerender = true;
 

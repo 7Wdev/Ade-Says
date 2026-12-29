@@ -1,6 +1,6 @@
 import type { APIRoute } from 'astro';
-import { allPosts } from '../lib/content/post-repository';
-import type { SearchIndexDocument } from '../types/search';
+import { allPosts } from '@/lib/content/post-repository';
+import type { SearchIndexDocument } from '@/types/search';
 
 export const prerender = true;
 

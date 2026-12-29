@@ -1,8 +1,8 @@
-import type { PhotoCatalog } from "../../types/photography";
-import type { PostRecord } from "../../types/content";
-import type { SeoMetadata } from "../../types/seo";
+import type { PhotoCatalog } from "@/types/photography";
+import type { PostRecord } from "@/types/content";
+import type { SeoMetadata } from "@/types/seo";
 
-export type { SeoMetadata } from "../../types/seo";
+export type { SeoMetadata } from "@/types/seo";
 
 export const SITE_ORIGIN = "https://ade-says.vercel.app";
 export const SITE_NAME = "Ade Says";

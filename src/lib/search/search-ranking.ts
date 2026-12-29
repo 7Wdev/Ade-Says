@@ -1,4 +1,4 @@
-import type { SearchIndexDocument } from '../../types/search';
+import type { SearchIndexDocument } from '@/types/search';
 import { expandSearchToken } from './search-expansion.ts';
 import { getSearchIndex, type SearchIndex } from './search-index.ts';
 import { scoreSearchDocument } from './search-scoring.ts';

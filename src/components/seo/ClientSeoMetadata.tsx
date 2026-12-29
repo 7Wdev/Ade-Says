@@ -1,6 +1,6 @@
 import { memo, useEffect } from 'react';
 
-import { buildAbsoluteUrl, DEFAULT_ROBOTS, SITE_NAME, type SeoMetadata } from '../../lib/seo/seo-metadata';
+import { buildAbsoluteUrl, DEFAULT_ROBOTS, SITE_NAME, type SeoMetadata } from '@/lib/seo/seo-metadata';
 
 const MANAGED_SEO_SELECTOR = '[data-ade-seo]';
 const MANAGED_JSON_LD_SELECTOR = 'script[data-ade-seo-json-ld="true"]';

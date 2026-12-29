@@ -1,5 +1,5 @@
-import type { ArticleTocHeadingDescriptor } from '../features/article/lib/article-toc';
-import type { ArticleWidthClass } from '../features/article/lib/article-virtualization';
+import type { ArticleTocHeadingDescriptor } from '@/features/article/compile/article-headings';
+import type { ArticleWidthClass } from '@/features/article/compile/article-chunks';
 
 export type ReaderNode = string | [tag: string, attributes: Record<string, unknown> | null, children: ReaderNode[]];
 

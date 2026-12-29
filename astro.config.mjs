@@ -1,7 +1,7 @@
 import react from '@astrojs/react';
 import { defineConfig, fontProviders } from 'astro/config';
-import { ARTICLE_LANGUAGE_LABELS } from './src/features/article/model/article-languages.ts';
-import { GREETINGS } from './src/features/home/model/greetings.ts';
+import { ARTICLE_LANGUAGE_LABELS } from './src/features/article/article-languages.ts';
+import { GREETINGS } from './src/features/home/greeting/greetings.ts';
 import { materialSymbols as materialSymbolsProvider } from './src/lib/assets/material-symbols-provider.ts';
 import { modulePreloads } from './src/lib/assets/module-preloads.ts';
 

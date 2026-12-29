@@ -1,5 +1,5 @@
 import { prefetch } from 'astro:prefetch';
-import { onPageActivated } from '../../lib/client/page-activation';
+import { onPageActivated } from '@/lib/client/page-activation';
 import { resumeFeedback, startFeedback } from './navbar-feedback';
 import { prerenderMenu } from './page-prerender';
 

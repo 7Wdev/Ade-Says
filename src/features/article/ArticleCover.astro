@@ -1,0 +1,36 @@
+---
+import { picturePreview } from '@/lib/assets/picture-preview';
+
+interface Props {
+  src: string;
+}
+
+const { src } = Astro.props;
+// The cover hides its preview once it has loaded.
+const backgroundImage = [`url(${JSON.stringify(src)})`, await picturePreview(src)].filter(Boolean).join(', ');
+---
+
+<div aria-hidden="true" class="post-banner" id="article-cover" style={{ backgroundImage }} />
+
+<style>
+  .post-banner {
+    position: absolute;
+    inset: 0 0 auto;
+    width: 100%;
+    height: 50vh;
+    min-height: 400px;
+    background-size: cover;
+    background-position: center;
+    z-index: 1;
+    opacity: 0.45;
+    pointer-events: none;
+    -webkit-mask-image: linear-gradient(to bottom, #000, transparent);
+    mask-image: linear-gradient(to bottom, #000, transparent);
+    animation: fadeIn 1s cubic-bezier(0.2, 0, 0, 1) both;
+  }
+
+  :global([data-native-entry]) .post-banner {
+    opacity: 1;
+    animation: none;
+  }
+</style>

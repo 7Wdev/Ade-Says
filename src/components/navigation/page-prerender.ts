@@ -1,4 +1,4 @@
-import { onPageActivated } from '../../lib/client/page-activation';
+import { onPageActivated } from '@/lib/client/page-activation';
 import { canReturnToArchive } from './article-return';
 
 const LINKS = 'a[href], m3e-button[href]';

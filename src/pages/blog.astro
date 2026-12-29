@@ -1,8 +1,8 @@
 ---
-import BlogPage from '../features/blog/components/BlogPage.astro';
-import SiteLayout from '../layouts/SiteLayout.astro';
-import { allPosts } from '../lib/content/post-repository';
-import { buildBlogSeo, resolvePostSeoImage } from '../lib/seo/seo-metadata';
+import BlogPage from '@/features/blog/BlogPage.astro';
+import SiteLayout from '@/layouts/SiteLayout.astro';
+import { allPosts } from '@/lib/content/post-repository';
+import { buildBlogSeo, resolvePostSeoImage } from '@/lib/seo/seo-metadata';
 
 const metadata = buildBlogSeo(resolvePostSeoImage(allPosts[0]?.meta));
 ---

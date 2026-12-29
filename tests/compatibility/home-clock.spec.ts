@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { clockDigitPatterns, normalizeClockAngle, type ClockDigit } from '../../src/features/home/model/analogue-clock-model';
+import { clockDigitPatterns, normalizeClockAngle, type ClockDigit } from '../../src/features/home/clock/analogue-clock-model';
 
 test.use({ locale: 'en-US', timezoneId: 'UTC' });
 

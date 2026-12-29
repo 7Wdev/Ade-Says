@@ -1,7 +1,7 @@
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { parseMarkdownDocument } from '../../src/lib/content/post-parser.ts';
-import { parseBilingualContent } from '../../src/features/article/lib/bilingual-content.ts';
+import { parseBilingualContent } from '../../src/lib/content/bilingual-content.ts';
 
 const slug = process.argv[2];
 if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(slug ?? '')) throw Error('Expected a post slug');

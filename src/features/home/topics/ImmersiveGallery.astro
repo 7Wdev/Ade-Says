@@ -1,0 +1,124 @@
+---
+import type { ShapeName } from '@m3e/web/shape';
+import { picturePreview } from '@/lib/assets/picture-preview';
+import { EDITORIAL_PALETTE } from '@/styles/editorial-palette';
+import { buildTopicShapeStyles } from './topic-shapes';
+import './immersive-gallery.css';
+
+type GalleryCategory = {
+  color: string;
+  /** Height of the 1000px wide file. */
+  height: number;
+  hoverShape: ShapeName;
+  src: string;
+  title: string;
+};
+
+const categories: GalleryCategory[] = [
+  {
+    title: "Photography",
+    src: "/uq/a.webp",
+    height: 539,
+    color: EDITORIAL_PALETTE[0].accent,
+    hoverShape: "12-sided-cookie",
+  },
+  {
+    title: "Computer Science",
+    src: "/uq/b.webp",
+    height: 532,
+    color: EDITORIAL_PALETTE[1].accent,
+    hoverShape: "arch",
+  },
+  {
+    title: "Physics / Mathematics",
+    src: "/uq/c.webp",
+    height: 532,
+    color: EDITORIAL_PALETTE[2].accent,
+    hoverShape: "flower",
+  },
+  {
+    title: "Art / Design",
+    src: "/uq/d.webp",
+    height: 533,
+    color: EDITORIAL_PALETTE[3].accent,
+    hoverShape: "pixel-circle",
+  },
+  {
+    title: "Society",
+    src: "/uq/e.webp",
+    height: 534,
+    color: EDITORIAL_PALETTE[4].accent,
+    hoverShape: "4-leaf-clover",
+  },
+  {
+    title: "Economics",
+    src: "/uq/f.webp",
+    height: 534,
+    color: EDITORIAL_PALETTE[5].accent,
+    hoverShape: "pixel-triangle",
+  },
+  {
+    title: "Philosophy / Life",
+    src: "/uq/g.webp",
+    height: 536,
+    color: EDITORIAL_PALETTE[6].accent,
+    hoverShape: "square",
+  },
+];
+
+const pictures = await Promise.all(categories.map(async (category) => (
+  { ...category, preview: await picturePreview(category.src, { removed: true }) }
+)));
+const shapeStyles = buildTopicShapeStyles(['square', ...categories.map(({ hoverShape }) => hoverShape)]);
+---
+
+<style is:inline set:html={shapeStyles}></style>
+<section class="immersive-gallery-section home-enter home-enter-1" data-pixel-cover id="home-topics">
+  <div class="immersive-gallery-header">
+    <div class="section-heading-row">
+      <div>
+        <span class="page-kicker">Explore</span>
+        <h2>Topics</h2>
+      </div>
+    </div>
+  </div>
+  <div class="immersive-gallery">
+    {pictures.map((category, index) => (
+      <div class="gallery-panel" data-hover-shape={category.hoverShape} style={{ '--panel-color': category.color }}>
+        <div class="gallery-panel-shape">
+          <div class="gallery-panel-mask" data-shape="square">
+            <div class="gallery-picture" style={{ '--picture-ratio': `1000 / ${category.height}` }}>
+              <img
+                alt={category.title}
+                class="gallery-img"
+                decoding="async"
+                fetchpriority="low"
+                height={category.height}
+                loading="eager"
+                src={category.src}
+                style={{ '--picture-preview': category.preview }}
+                width="1000"
+              />
+            </div>
+            <span aria-hidden="true" class="gallery-image-scrim"></span>
+          </div>
+        </div>
+        <div class="gallery-panel-overlay">
+          <span class="gallery-panel-title-vertical">{category.title}</span>
+          <div class="gallery-panel-title-wrapper">
+            <span class="gallery-panel-number">0{index + 1}</span>
+            <h3 class="gallery-panel-title">{category.title}</h3>
+          </div>
+        </div>
+        <button aria-expanded="false" aria-label={category.title} class="gallery-panel-trigger" type="button"></button>
+      </div>
+    ))}
+  </div>
+</section>
+
+<script>
+  import { installTopicGallery } from './topic-gallery';
+
+  const gallery = document.querySelector<HTMLElement>('.immersive-gallery');
+  if (gallery) installTopicGallery(gallery);
+</script>

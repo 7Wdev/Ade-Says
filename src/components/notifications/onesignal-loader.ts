@@ -1,4 +1,4 @@
-import type { OneSignalSdk } from '../../types/onesignal';
+import type { OneSignalSdk } from '@/types/onesignal';
 import { readSubscriptionHint } from './subscription-cache';
 
 const SDK_URL = 'https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js';

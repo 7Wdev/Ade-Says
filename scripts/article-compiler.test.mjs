@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { compileArticle } from '../src/lib/content/compile-article.ts';
-import { createArticleChunks, getResponsiveChunkHeight } from '../src/features/article/lib/article-virtualization.ts';
+import { compileArticle } from '../src/features/article/compile/compile-article.ts';
+import { createArticleChunks, getResponsiveChunkHeight } from '../src/features/article/compile/article-chunks.ts';
 
 function* elements(nodes) {
   for (const node of nodes) {

@@ -1,4 +1,4 @@
-import { onPageActivated } from '../../lib/client/page-activation';
+import { onPageActivated } from '@/lib/client/page-activation';
 
 /** Loads the fonts and pictures that other pages show first, once this page is idle. */
 export function installAssetWarmup() {

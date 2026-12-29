@@ -1,5 +1,5 @@
 import { chromium } from '@playwright/test';
-import { getNarrationTargets } from '../../src/features/article/lib/narration.ts';
+import { getNarrationTargets } from '../../src/features/article/narration/narration-timeline.ts';
 
 /** Collects the targets from the real page, including formulas and code. */
 export async function renderedTargets(slug, language) {

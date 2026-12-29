@@ -1,20 +1,20 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { isArticleWordToken, splitArticleTextTokens } from '../src/features/article/lib/article-words.ts';
+import { isArticleWordToken, splitArticleTextTokens } from '../src/features/article/reader/word-tokens.ts';
 import {
   ARTICLE_BOOKMARK_STORAGE_KEY,
   readArticleBookmarks,
   writeArticleBookmarks,
-} from '../src/features/article/lib/article-bookmarks.ts';
-import { extractArticleTocHeadings } from '../src/features/article/lib/article-toc.ts';
-import { parseBilingualContent } from '../src/features/article/lib/bilingual-content.ts';
+} from '../src/features/article/bookmarks/bookmark-store.ts';
+import { extractArticleTocHeadings } from '../src/features/article/compile/article-headings.ts';
+import { parseBilingualContent } from '../src/lib/content/bilingual-content.ts';
 import {
   buildMasonryLayout,
   getColumnDurationMs,
   getGalleryColumnCount,
   getVirtualColumnItems,
   getVisibleCanvasRange,
-} from '../src/features/photography/lib/gallery-layout.ts';
+} from '../src/features/photography/gallery/gallery-layout.ts';
 import {
   buildNotFoundSeo,
   buildPortfolioSeo,

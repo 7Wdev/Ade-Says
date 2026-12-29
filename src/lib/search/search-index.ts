@@ -1,4 +1,4 @@
-import type { SearchIndexDocument } from '../../types/search';
+import type { SearchIndexDocument } from '@/types/search';
 import {
   SEARCH_FIELD_WEIGHTS,
   SEARCH_SCORING,

@@ -1,12 +1,12 @@
 ---
-import GalleryHeading from '../../features/photography/components/GalleryHeading.astro';
-import OpeningThumbnails from '../../features/photography/components/OpeningThumbnails.astro';
-import GalleryViewer from '../../features/photography/components/GalleryViewer';
-import { photoCatalogs } from '../../generated/photo-catalogs';
-import SiteLayout from '../../layouts/SiteLayout.astro';
-import { buildPhotographyCatalogSeo } from '../../lib/seo/seo-metadata';
-import type { PhotoCatalog } from '../../types/photography';
-import '../../features/photography/styles/photography.css';
+import GalleryHeading from '@/features/photography/gallery/GalleryHeading.astro';
+import OpeningThumbnails from '@/features/photography/gallery/OpeningThumbnails.astro';
+import GalleryViewer from '@/features/photography/gallery/GalleryViewer';
+import { photoCatalogs } from '@/generated/photo-catalogs';
+import SiteLayout from '@/layouts/SiteLayout.astro';
+import { buildPhotographyCatalogSeo } from '@/lib/seo/seo-metadata';
+import type { PhotoCatalog } from '@/types/photography';
+import '@/features/photography/styles/photography.css';
 
 export function getStaticPaths() {
   return photoCatalogs.map((catalog) => ({

@@ -6,7 +6,7 @@ import sharp from 'sharp';
 // The blurred shadow is an image, because a live filter this wide is slow on phones.
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const OUTPUT_FILE = resolve(ROOT, 'src/generated/portrait-shadow.webp');
-const COMPONENT = readFileSync(resolve(ROOT, 'src/features/home/components/DeveloperBioImage.astro'), 'utf8');
+const COMPONENT = readFileSync(resolve(ROOT, 'src/features/home/portrait/DeveloperBioImage.astro'), 'utf8');
 
 const VIEW = { width: 282, height: 281 };
 const MARGIN = 141;

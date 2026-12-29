@@ -1,23 +1,23 @@
 ---
 import { Font, getImage } from 'astro:assets';
 import { fontData } from 'astro/assets/fonts/runtime.js';
-import portrait from '../assets/dev.webp';
-import MaterialSymbolsFont from '../components/icons/MaterialSymbolsFont.astro';
-import MobileMenuController from '../components/navigation/MobileMenuController.astro';
-import NavbarLink from '../components/navigation/NavbarLink.astro';
-import PageTransitionReveal from '../components/navigation/PageTransitionReveal.astro';
-import SeoMetadata from '../components/seo/SeoMetadata.astro';
-import { getCatalogCover, PLASTIC_WRAP } from '../features/photography/lib/catalog-cover';
-import { photoCatalogs } from '../generated/photo-catalogs';
-import type { SeoMetadata as SeoMetadataContract } from '../lib/seo/seo-metadata';
-import '../styles/tokens.css';
-import '../styles/base.css';
-import '../styles/motion.css';
-import '../styles/page-transitions.css';
-import '../styles/page-layout.css';
-import '../styles/navigation.css';
-import '../styles/navigation-fallback.css';
-import '../styles/shell.css';
+import portrait from '@/assets/dev.webp';
+import MaterialSymbolsFont from '@/components/icons/MaterialSymbolsFont.astro';
+import MobileMenuController from '@/components/navigation/MobileMenuController.astro';
+import NavbarLink from '@/components/navigation/NavbarLink.astro';
+import PageTransitionReveal from '@/components/navigation/PageTransitionReveal.astro';
+import SeoMetadata from '@/components/seo/SeoMetadata.astro';
+import { getCatalogCover, PLASTIC_WRAP } from '@/features/photography/catalogs/catalog-cover';
+import { photoCatalogs } from '@/generated/photo-catalogs';
+import type { SeoMetadata as SeoMetadataContract } from '@/lib/seo/seo-metadata';
+import '@/styles/tokens.css';
+import '@/styles/base.css';
+import '@/styles/motion.css';
+import '@/styles/page-transitions.css';
+import '@/styles/page-layout.css';
+import '@/styles/navigation.css';
+import '@/styles/navigation-fallback.css';
+import '@/styles/shell.css';
 
 type FontVariable = keyof typeof fontData;
 type NavigationSection = 'home' | 'blog' | 'photography' | 'portfolio';
@@ -106,10 +106,10 @@ const navigationItems: Array<{
       import '@m3e/web/icon-button';
     </script>
     <script>
-      import { installAssetWarmup } from '../components/navigation/asset-warmup';
-      import { installNavbarLinks } from '../components/navigation/navbar-links';
-      import { installPagePrerender } from '../components/navigation/page-prerender';
-      import { installTooltipSuppression } from '../lib/client/tooltip-suppression';
+      import { installAssetWarmup } from '@/components/navigation/asset-warmup';
+      import { installNavbarLinks } from '@/components/navigation/navbar-links';
+      import { installPagePrerender } from '@/components/navigation/page-prerender';
+      import { installTooltipSuppression } from '@/lib/client/tooltip-suppression';
 
       installTooltipSuppression();
       installNavbarLinks();

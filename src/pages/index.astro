@@ -1,8 +1,8 @@
 ---
-import HomePage from '../features/home/components/HomePage.astro';
-import SiteLayout from '../layouts/SiteLayout.astro';
-import { allPosts } from '../lib/content/post-repository';
-import { buildHomeSeo, resolvePostSeoImage } from '../lib/seo/seo-metadata';
+import HomePage from '@/features/home/HomePage.astro';
+import SiteLayout from '@/layouts/SiteLayout.astro';
+import { allPosts } from '@/lib/content/post-repository';
+import { buildHomeSeo, resolvePostSeoImage } from '@/lib/seo/seo-metadata';
 
 const metadata = buildHomeSeo(resolvePostSeoImage(allPosts[0]?.meta));
 ---

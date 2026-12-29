@@ -1,6 +1,6 @@
 import { getCollection } from 'astro:content';
-import { articleImageMetadata } from '../../generated/article-image-metadata';
-import type { PostMeta, PostPage, PostRecord } from '../../types/content';
+import { articleImageMetadata } from '@/generated/article-image-metadata';
+import type { PostMeta, PostPage, PostRecord } from '@/types/content';
 import {
   isExternalOrRootContentPath,
   resolveRelativeContentAssetPath,
@@ -12,7 +12,7 @@ import {
   parseMarkdownDocument,
 } from './post-parser';
 
-export type { PostMeta, PostPage, PostRecord } from '../../types/content';
+export type { PostMeta, PostPage, PostRecord } from '@/types/content';
 
 type ArticleMarkdownFile = {
   articleId: string;
