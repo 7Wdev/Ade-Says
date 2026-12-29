@@ -3,7 +3,6 @@
   aspect-ratio: 282 / 281;
 }
 
-.developer-bio-shadow,
 .developer-silk-mask,
 .developer-bio-photo {
   position: absolute;
@@ -12,9 +11,14 @@
   height: 100%;
 }
 
+/* The file reaches 141 units beyond the 282 x 281 view box on every side. */
 .developer-bio-shadow {
-  overflow: visible;
-  filter: url("#portrait-shadow");
+  position: absolute;
+  top: calc(-100% * 141 / 281);
+  left: -50%;
+  width: 200%;
+  max-width: none;
+  height: calc(100% * 563 / 281);
 }
 
 .developer-silk-mask {

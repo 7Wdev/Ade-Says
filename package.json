@@ -27,6 +27,7 @@
     "generate:photos": "node scripts/generate-photo-catalogs.mjs",
     "generate:article-images": "node scripts/generate-article-image-metadata.mjs",
     "generate:footer-shapes": "node scripts/generate-footer-shapes.mjs",
+    "generate:portrait-shadow": "node scripts/generate-portrait-shadow.mjs",
     "generate:tikz": "node scripts/prerender-tikz.mjs",
     "test:clock": "node --experimental-strip-types --test scripts/analogue-clock.test.mjs"
   },

@@ -47,3 +47,18 @@ test('archive actions align with the edges of the search bar', async ({ page }) 
     );
   }).toBeLessThanOrEqual(1);
 });
+
+test('nothing on Home changes its height while the page is scrolled for the first time', async ({ page }) => {
+  await page.goto('/');
+  await page.evaluate(() => document.fonts.ready);
+  const heights = await page.evaluate(async () => {
+    const seen = new Set<number>();
+    for (let top = 0; top < document.documentElement.scrollHeight; top += innerHeight / 2) {
+      scrollTo({ top, behavior: 'instant' });
+      await new Promise((resolve) => setTimeout(resolve, 100));
+      seen.add(document.documentElement.scrollHeight);
+    }
+    return [...seen];
+  });
+  expect(heights).toHaveLength(1);
+});

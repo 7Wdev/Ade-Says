@@ -3,24 +3,27 @@ import { steadyImage } from '../../../lib/client/steady-image';
 /** Coordinates pointer hover and button activation for the homepage topic cards. */
 export function installTopicGallery(gallery: HTMLElement) {
   let activePanel: HTMLElement | null = null;
-  let settleTimer = 0;
   const touchInput = window.matchMedia('(hover: none) and (pointer: coarse)');
 
   const updatePanel = (panel: HTMLElement, expanded: boolean) => {
+    const mask = panel.querySelector<HTMLElement>('.gallery-panel-mask');
+    if (mask && !mask.hasAttribute('data-morphing')) {
+      // Put the closed outline in place first, so there is a shape to start from.
+      mask.setAttribute('data-morphing', '');
+      void getComputedStyle(mask).clipPath;
+    }
     panel.toggleAttribute('data-expanded', expanded);
     panel.querySelector('button')?.setAttribute('aria-expanded', String(expanded));
-    panel.querySelector('.gallery-panel-mask')?.setAttribute('data-shape', expanded ? panel.dataset.hoverShape ?? 'square' : 'square');
+    mask?.setAttribute('data-shape', expanded ? panel.dataset.hoverShape ?? 'square' : 'square');
   };
+
+  gallery.addEventListener('transitionend', (event) => {
+    const mask = event.target as HTMLElement;
+    if (event.propertyName === 'clip-path' && mask.dataset.shape === 'square') mask.removeAttribute('data-morphing');
+  });
 
   const select = (panel: HTMLElement | null) => {
     if (panel === activePanel) return;
-    if (touchInput.matches) {
-      // Every sibling changes size. Keep the backing surface and WebKit's image layers until
-      // the longest image transition finishes, including when another tap reverses it.
-      gallery.setAttribute('data-resizing', '');
-      window.clearTimeout(settleTimer);
-      settleTimer = window.setTimeout(() => gallery.removeAttribute('data-resizing'), 850);
-    }
     if (activePanel) updatePanel(activePanel, false);
     activePanel = panel;
     if (panel) updatePanel(panel, true);

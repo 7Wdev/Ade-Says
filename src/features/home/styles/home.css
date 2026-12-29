@@ -51,10 +51,20 @@
   }
 }
 
+/* The entrance ends in the element's own style, so it must not hold its last frame. A held animation
+   keeps every section in a layer of its own for the whole visit. On a phone those layers take more
+   memory than the browser may use, and it draws parts of the page again during each scroll. */
 .home-enter {
-  animation: homeEnter 0.75s cubic-bezier(0.2, 0, 0, 1) both;
+  animation: homeEnter 0.75s cubic-bezier(0.2, 0, 0, 1) backwards;
   animation-delay: var(--home-enter-delay, 0ms);
-  backface-visibility: hidden;
+  isolation: isolate;
+}
+
+/* In one column these start below the second screen, where nobody can see them enter. */
+@media (max-width: 768px) {
+  .home-editorial-section .home-enter {
+    animation: none;
+  }
 }
 
 .home-enter-0 {
@@ -313,12 +323,18 @@
   overflow: visible;
   transform-origin: center;
   transition: transform 0.8s cubic-bezier(0.2, 0.8, 0.2, 1);
-  backface-visibility: hidden;
-  will-change: transform;
 }
 
 .profile-block:hover .developer-bio-image {
   transform: scale(1.04);
+}
+
+/* Only a mouse enlarges the portrait. */
+@media (hover: hover) and (pointer: fine) {
+  .developer-bio-image {
+    backface-visibility: hidden;
+    will-change: transform;
+  }
 }
 
 .profile-info h2 {
@@ -404,15 +420,12 @@
   transition:
     transform var(--md-sys-motion-spring-default-spatial),
     box-shadow var(--md-sys-motion-spring-default-effects);
+  /* No `content-visibility` here. The browser would have to guess the height of a card it has not
+     drawn yet, and a wrong guess moves the rest of the page while a visitor scrolls. */
   contain: layout paint style;
-  backface-visibility: hidden;
-  content-visibility: auto;
-  contain-intrinsic-size: auto 400px;
-  will-change: transform;
 }
 
 .editorial-card:hover {
-  transform: translateY(-12px);
   box-shadow: 0 30px 60px rgba(0, 0, 0, 0.5);
   z-index: 10;
 }
@@ -450,7 +463,7 @@
 
 .editorial-card:hover .card-thumbnail {
   opacity: 0.86;
-  transform: translateZ(0) scale(1.05);
+  transform: scale(1.05);
 }
 
 .editorial-card.has-thumbnail {
@@ -672,17 +685,8 @@
 
 /* A tap leaves :hover behind until the next one. Answer the press itself instead. */
 @media (hover: none) {
-  .developer-bio-image,
-  .editorial-card {
-    will-change: auto;
-  }
-
-  .editorial-card:hover {
-    transform: none;
-  }
-
   .editorial-card:hover .card-thumbnail {
-    transform: translateZ(0);
+    transform: none;
   }
 
   .editorial-card:active {

@@ -210,12 +210,9 @@
   object-fit: cover;
   z-index: 0;
   opacity: 0.72;
-  backface-visibility: hidden;
-  transform: translateZ(0);
   transition:
     opacity 0.4s ease,
     transform 0.4s ease;
-  will-change: opacity, transform;
 }
 
 .post-card-content,
@@ -283,8 +280,9 @@
   }
 }
 
-@media (hover: none) {
+/* Only a mouse zooms the picture. A permanent layer per card would cost a phone memory for nothing. */
+@media (hover: hover) and (pointer: fine) {
   .card-thumbnail {
-    will-change: auto;
+    will-change: opacity, transform;
   }
 }

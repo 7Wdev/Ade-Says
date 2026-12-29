@@ -6,6 +6,8 @@ import '../styles/immersive-gallery.css';
 
 type GalleryCategory = {
   color: string;
+  /** Height of the 1000 px wide file. */
+  height: number;
   hoverShape: ShapeName;
   src: string;
   title: string;
@@ -15,42 +17,49 @@ const categories: GalleryCategory[] = [
   {
     title: "Photography",
     src: "/uq/a.webp",
+    height: 539,
     color: EDITORIAL_PALETTE[0].accent,
     hoverShape: "12-sided-cookie",
   },
   {
     title: "Computer Science",
     src: "/uq/b.webp",
+    height: 532,
     color: EDITORIAL_PALETTE[1].accent,
     hoverShape: "arch",
   },
   {
     title: "Physics / Mathematics",
     src: "/uq/c.webp",
+    height: 532,
     color: EDITORIAL_PALETTE[2].accent,
     hoverShape: "flower",
   },
   {
     title: "Art / Design",
     src: "/uq/d.webp",
+    height: 533,
     color: EDITORIAL_PALETTE[3].accent,
     hoverShape: "pixel-circle",
   },
   {
     title: "Society",
     src: "/uq/e.webp",
+    height: 534,
     color: EDITORIAL_PALETTE[4].accent,
     hoverShape: "4-leaf-clover",
   },
   {
     title: "Economics",
     src: "/uq/f.webp",
+    height: 534,
     color: EDITORIAL_PALETTE[5].accent,
     hoverShape: "pixel-triangle",
   },
   {
     title: "Philosophy / Life",
     src: "/uq/g.webp",
+    height: 536,
     color: EDITORIAL_PALETTE[6].accent,
     hoverShape: "square",
   },
@@ -74,14 +83,18 @@ const shapeStyles = buildTopicShapeStyles(['square', ...categories.map(({ hoverS
       <div class="gallery-panel" data-hover-shape={category.hoverShape} style={{ '--panel-color': category.color }}>
         <div class="gallery-panel-shape">
           <div class="gallery-panel-mask" data-shape="square">
-            <img
-              alt={category.title}
-              class="gallery-img"
-              decoding="async"
-              fetchpriority="low"
-              loading="lazy"
-              src={category.src}
-            />
+            <div class="gallery-picture" style={{ '--picture-ratio': `1000 / ${category.height}` }}>
+              <img
+                alt={category.title}
+                class="gallery-img"
+                decoding="async"
+                fetchpriority="low"
+                height={category.height}
+                loading="lazy"
+                src={category.src}
+                width="1000"
+              />
+            </div>
             <span aria-hidden="true" class="gallery-image-scrim"></span>
           </div>
         </div>

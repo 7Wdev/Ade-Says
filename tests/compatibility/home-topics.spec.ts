@@ -71,7 +71,8 @@ test('Topics preserves shape and selection for touch, mouse, and keyboard', asyn
     await economics.tap();
     await expect(panel).toHaveCSS('transition-property', /flex/);
     await expect(panel.locator('.gallery-img')).toHaveCount(1);
-    await expect(panel.locator('.gallery-img')).toHaveCSS('transition-property', /transform/);
+    // Chromium and Firefox zoom through a registered property, WebKit through the transform itself.
+    await expect(panel.locator('.gallery-img')).toHaveCSS('transition-property', /transform|--topic-zoom/);
     await expect(economics).toHaveAttribute('aria-expanded', 'true');
     await expect(shape).toHaveAttribute('data-shape', 'pixel-triangle');
     await expect.poll(() => panel.evaluate((element) => element.clientHeight)).toBeGreaterThan(initialHeight);
@@ -107,24 +108,46 @@ test('rapid changes between Topics retain the selected artwork throughout the re
   const gallery = page.locator('.immersive-gallery');
   await gallery.scrollIntoViewIfNeeded();
   await expect(gallery.locator('.gallery-img[data-ready]')).toHaveCount(7);
-  const hasTouch = await gallery.evaluate(async (element) => {
+  await gallery.evaluate(async (element) => {
     const buttons = element.querySelectorAll('button');
     for (const index of [5, 3, 0, 5, 3]) {
       buttons[index].click();
       await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
     }
-    return matchMedia('(hover: none) and (pointer: coarse)').matches;
   });
   const design = gallery.locator('[data-hover-shape="pixel-circle"]');
   await expect(gallery.locator('[aria-expanded="true"]')).toHaveCount(1);
   await expect(design.locator('button')).toHaveAttribute('aria-expanded', 'true');
-  if (hasTouch) {
-    await expect(design.locator('.gallery-panel-mask')).toHaveCSS('background-color', 'rgb(16, 15, 19)');
-  }
-  await expect(gallery).not.toHaveAttribute('data-resizing', '');
-  await expect(design.locator('.gallery-panel-mask')).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
   await expect(design).toHaveCSS('flex-grow', '6');
   await expect(design.locator('.gallery-panel-mask')).toHaveAttribute('data-shape', 'pixel-circle');
+});
+
+test('opening and closing a Topics card never moves a picture to another layer', async ({ browserName, page }) => {
+  test.skip(browserName !== 'chromium', 'Only Chromium reports its layers.');
+  await page.goto('/');
+  const gallery = page.locator('.immersive-gallery');
+  await gallery.evaluate((element) => element.scrollIntoView({ block: 'center' }));
+  await expect(gallery.locator('.gallery-img[data-ready]')).toHaveCount(7);
+
+  // A phone draws a picture again when it enters or leaves a layer, which shows as a flicker.
+  const inGallery = new Set<string>();
+  const session = await page.context().newCDPSession(page);
+  const { root } = await session.send('DOM.getDocument', { depth: -1 });
+  const topics = await session.send('DOM.querySelectorAll', { nodeId: root.nodeId, selector: '.immersive-gallery, .immersive-gallery *' });
+  const nodes = new Set(await Promise.all(topics.nodeIds.map(async (nodeId) => (
+    (await session.send('DOM.describeNode', { nodeId })).node.backendNodeId
+  ))));
+  session.on('LayerTree.layerTreeDidChange', ({ layers = [] }) => {
+    for (const { backendNodeId, layerId } of layers) if (backendNodeId && nodes.has(backendNodeId)) inGallery.add(layerId);
+  });
+  await session.send('LayerTree.enable');
+
+  const panel = gallery.locator('.gallery-panel').nth(2);
+  await panel.locator('button').press('Enter');
+  await expect(panel).toHaveCSS('flex-grow', '6');
+  await panel.locator('button').press('Escape');
+  await expect(panel).toHaveCSS('flex-grow', '1');
+  expect([...inGallery]).toEqual([]);
 });
 
 test('Topics has its final collapsed crop before JavaScript loads', async ({ browser, baseURL, page }) => {
@@ -139,7 +162,8 @@ test('Topics has its final collapsed crop before JavaScript loads', async ({ bro
     const staticPage = await context.newPage();
     await staticPage.goto('/');
     const crop = await getCrop(staticPage);
-    expect(crop.path).toMatch(/^polygon\(/);
+    // A closed card draws no outline. Its shape would lie outside the panel and only cost time.
+    expect(crop.path).toBe('none');
     expect(crop).toEqual(await getCrop(page));
   } finally {
     await context.close();

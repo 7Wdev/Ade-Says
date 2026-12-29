@@ -106,17 +106,36 @@
   transition: clip-path var(--shape-motion);
 }
 
-/* Back the moving image on the mask itself. Remove the backing color at
-   rest so the silhouette retains its original antialiased edges. */
-.immersive-gallery[data-resizing] .gallery-panel-mask {
-  background-color: #100f13;
+/* The closed outline runs outside its panel, so it clips nothing a visitor can see. Leaving it out
+   makes a closed card three times cheaper to draw. */
+.gallery-panel-mask[data-shape="square"]:not([data-morphing]) {
+  clip-path: none;
 }
 
-/* WebKit filters a picture without a layer of its own on the processor for every frame of the
-   resize, and brightens it before the panel has had time to open. Other engines gain nothing. */
-@supports (-webkit-hyphens: auto) {
-  .immersive-gallery[data-resizing] .gallery-img {
-    will-change: transform, filter;
+/* A picture must never change how it is composited or sampled while a visitor looks at it. Phones
+   show every such change as a flicker of the whole picture: when it moves to a layer of its own, when
+   it returns from there, and when it is rasterized again at another size. */
+.gallery-picture {
+  position: absolute;
+  inset: 0;
+}
+
+/* The picture keeps one size and follows the crop with a scale, which gives the same result as
+   `object-fit: cover` without rounding the picture to whole pixels in every frame. */
+@supports (scale: tan(atan2(1px, 1px))) and (width: 1cqw) {
+  .gallery-panel-mask {
+    container-type: size;
+  }
+
+  .gallery-picture {
+    --picture-width: 500px;
+    --picture-height: calc(var(--picture-width) / (var(--picture-ratio)));
+    inset: auto;
+    top: calc(50% - var(--picture-height) / 2);
+    left: calc(50% - var(--picture-width) / 2);
+    width: var(--picture-width);
+    height: var(--picture-height);
+    scale: max(tan(atan2(100cqw, var(--picture-width))), tan(atan2(100cqh, var(--picture-height))));
   }
 }
 
@@ -169,6 +188,14 @@
 .gallery-panel[data-expanded] .gallery-img {
   transform: scale(1.05);
   filter: saturate(1.2) brightness(0.95) contrast(1.05);
+}
+
+/* WebKit filters a picture without a layer of its own on the processor in every frame. There the
+   layer is permanent, so it neither appears nor disappears during a visit to the cards. */
+@supports (-webkit-hyphens: auto) {
+  .gallery-img {
+    will-change: transform, filter;
+  }
 }
 
 .gallery-image-scrim {
@@ -317,6 +344,69 @@
   }
   .gallery-panel-number {
     font-size: 18px;
+  }
+}
+
+/* A transition of `filter`, `transform` or `opacity` runs in a layer of its own, which exists only as
+   long as the transition. Registered properties give the same curves inside the page's own layer. The
+   colour syntax stands for the engines that support them (Chromium 119, Firefox 128). */
+@property --topic-zoom { syntax: "<number>"; inherits: false; initial-value: 1; }
+@property --topic-saturation { syntax: "<number>"; inherits: false; initial-value: 0.3; }
+@property --topic-brightness { syntax: "<number>"; inherits: false; initial-value: 0.4; }
+@property --topic-contrast { syntax: "<number>"; inherits: false; initial-value: 1.1; }
+@property --topic-label { syntax: "<number>"; inherits: false; initial-value: 1; }
+@property --topic-title { syntax: "<number>"; inherits: false; initial-value: 0; }
+@property --topic-title-shift { syntax: "<length>"; inherits: false; initial-value: -30px; }
+
+@supports (color: rgb(from red r g b)) and (not (-webkit-hyphens: auto)) {
+  .gallery-panel .gallery-img {
+    transform: scale(var(--topic-zoom));
+    filter: saturate(var(--topic-saturation)) brightness(var(--topic-brightness)) contrast(var(--topic-contrast));
+    transition:
+      --topic-zoom 0.8s cubic-bezier(0.2, 0.8, 0.2, 1),
+      --topic-saturation 0.8s ease,
+      --topic-brightness 0.8s ease,
+      --topic-contrast 0.8s ease;
+  }
+
+  .gallery-panel[data-expanded] .gallery-img {
+    --topic-zoom: 1.05;
+    --topic-saturation: 1.2;
+    --topic-brightness: 0.95;
+    --topic-contrast: 1.05;
+  }
+
+  .gallery-panel .gallery-panel-title-vertical {
+    --topic-label-shift: calc(-20px * (1 - var(--topic-label)));
+    opacity: var(--topic-label);
+    transform: translateX(-50%) rotate(180deg) translateY(var(--topic-label-shift));
+    transition: --topic-label 0.3s ease;
+  }
+
+  .gallery-panel[data-expanded] .gallery-panel-title-vertical {
+    --topic-label: 0;
+  }
+
+  .gallery-panel .gallery-panel-title-wrapper {
+    opacity: var(--topic-title);
+    transform: translateX(var(--topic-title-shift));
+    transition: --topic-title 0.5s ease, --topic-title-shift 0.5s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+
+  .gallery-panel[data-expanded] .gallery-panel-title-wrapper {
+    --topic-title: 1;
+    --topic-title-shift: 0px;
+    transition-delay: 0.1s;
+  }
+
+  @media (max-width: 768px) {
+    .gallery-panel .gallery-panel-title-vertical {
+      transform: translateY(50%) translateX(var(--topic-label-shift));
+    }
+
+    .gallery-panel .gallery-panel-title-wrapper {
+      transform: translateY(50%) translateX(var(--topic-title-shift));
+    }
   }
 }
 

@@ -1,7 +1,17 @@
+/* Carries the sign's soft shadow. On the tilted sign itself the browser blurs it the slow way, which
+   costs a phone several frames when the sign scrolls into view. One degree is invisible in a blur
+   this wide. */
 .profile-socials {
   display: flex;
   gap: 12px;
   flex-wrap: wrap;
+  border-radius: 8px;
+  box-shadow: 0 20px 34px rgba(0, 0, 0, 0.28);
+  transition: box-shadow 0.28s ease;
+}
+
+.profile-socials:has(> .photography-sign:hover) {
+  box-shadow: 0 28px 48px rgba(0, 0, 0, 0.34);
 }
 
 .photography-sign {
@@ -33,9 +43,7 @@
     #ffeaf3;
   color: #111;
   text-decoration: none;
-  box-shadow:
-    8px 8px 0 var(--mag-accent-yellow),
-    0 20px 34px rgba(0, 0, 0, 0.28);
+  box-shadow: 8px 8px 0 var(--mag-accent-yellow);
   transform: rotate(-1deg);
   transition:
     transform 0.28s ease,
@@ -257,9 +265,7 @@
 
 .photography-sign:hover {
   transform: translate(-3px, -5px) rotate(0deg);
-  box-shadow:
-    12px 12px 0 var(--mag-accent-yellow),
-    0 28px 48px rgba(0, 0, 0, 0.34);
+  box-shadow: 12px 12px 0 var(--mag-accent-yellow);
 }
 
 .photography-sign:hover m3e-icon {
