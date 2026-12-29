@@ -1,19 +1,15 @@
-import { dirname, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
-import { PORTRAIT_HEAD, PORTRAIT_OUTLINE, PORTRAIT_VIEW } from '../src/features/home/portrait/portrait-shape.ts';
+import { PORTRAIT_HEAD, PORTRAIT_OUTLINE, PORTRAIT_VIEW } from '../../src/features/home/portrait/portrait-shape.ts';
+import { fromRoot, writeGeneratedFile } from '../project-files.mjs';
 
 // The blurred shadow is an image, because a live filter this wide is slow on phones.
-const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const OUTPUT_FILE = resolve(ROOT, 'src/generated/portrait-shadow.webp');
-
 const MARGIN = 141;
 const BLUR = 38;
 const OFFSET = 24;
 const OPACITY = 0.45;
 const UNITS_PER_PIXEL = 4;
 
-const photo = await sharp(resolve(ROOT, 'src/assets/dev.webp')).png().toBuffer();
+const photo = await sharp(fromRoot('src/assets/dev.webp')).png().toBuffer();
 
 const width = PORTRAIT_VIEW.width + 2 * MARGIN;
 const height = PORTRAIT_VIEW.height + 2 * MARGIN;
@@ -42,8 +38,8 @@ const shadow = await sharp(blurred, { raw: { width, height, channels: 1 } })
   .raw()
   .toBuffer();
 
-const { size } = await sharp({ create: { ...small, channels: 3, background: '#000' } })
+const image = await sharp({ create: { ...small, channels: 3, background: '#000' } })
   .joinChannel(shadow, { raw: { ...small, channels: 1 } })
   .webp({ quality: 80, alphaQuality: 100, effort: 6 })
-  .toFile(OUTPUT_FILE);
-console.log(`Wrote src/generated/portrait-shadow.webp (${small.width} x ${small.height}, ${size} bytes)`);
+  .toBuffer();
+writeGeneratedFile(fromRoot('src/generated/portrait-shadow.webp'), image);

@@ -18,6 +18,7 @@ export default defineConfig({
   retries: process.env.CI ? 2 : 0,
   snapshotPathTemplate: '{testDir}/__screenshots__/{testFilePath}/{arg}{ext}',
   testDir: './tests',
+  testMatch: '**/*.spec.ts',
   timeout: 30_000,
   use: {
     ...devices['Desktop Chrome'],

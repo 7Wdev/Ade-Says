@@ -7,7 +7,7 @@ import {
   nearestEquivalentAngle,
   normalizeClockAngle,
   resolveClockHandAngles,
-} from '../src/features/home/clock/analogue-clock-model.ts';
+} from '../../src/features/home/clock/analogue-clock-model.ts';
 
 // From https://learn.sparkfun.com/tutorials/the-clockclock-project/software-setup-and-programming
 const sparkFunMotorAngles = [

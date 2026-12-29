@@ -1,10 +1,6 @@
-import { writeFileSync } from 'node:fs';
-import { dirname, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { M3eShapeElement } from '@m3e/web/shape';
+import { fromRoot, writeGeneratedFile } from '../project-files.mjs';
 
-const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const OUTPUT_FILE = resolve(ROOT, 'src/generated/footer-shapes.svg');
 // Material publishes hundredths of a percent.
 const SCALE = 100;
 const SIZE = 100 * SCALE;
@@ -53,5 +49,7 @@ const symbols = shapeStyles.map(({ cssText }) => {
   return `<symbol id="${match[1]}" viewBox="0 0 ${SIZE} ${SIZE}"><path d="${toPath(simplify(points))}"/></symbol>`;
 });
 
-writeFileSync(OUTPUT_FILE, `<svg xmlns="http://www.w3.org/2000/svg">\n${symbols.join('\n')}\n</svg>\n`);
-console.log(`Wrote ${symbols.length} shapes to src/generated/footer-shapes.svg`);
+writeGeneratedFile(
+  fromRoot('src/generated/footer-shapes.svg'),
+  `<svg xmlns="http://www.w3.org/2000/svg">\n${symbols.join('\n')}\n</svg>\n`,
+);

@@ -7,7 +7,7 @@ import {
   readFrontmatter,
   sendNotification,
   waitForPost,
-} from './notify-subscribers.mjs';
+} from '../../scripts/notify-subscribers.mjs';
 
 const pause = async () => undefined;
 const answer = (status, body) => new Response(typeof body === 'string' ? body : JSON.stringify(body), { status });

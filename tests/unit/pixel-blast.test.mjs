@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { createPixelField } from '../src/features/home/background/pixel-blast-field.ts';
-import { createPixelPlayback } from '../src/features/home/background/pixel-blast-playback.ts';
-import { createPixelScene } from '../src/features/home/background/pixel-blast-scene.ts';
+import { createPixelField } from '../../src/features/home/background/pixel-blast-field.ts';
+import { createPixelPlayback } from '../../src/features/home/background/pixel-blast-playback.ts';
+import { createPixelScene } from '../../src/features/home/background/pixel-blast-scene.ts';
 
 function createClock(t) {
   let now = 0;

@@ -1,48 +1,72 @@
-import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
-import { parseMarkdownDocument } from '../../src/lib/content/post-parser.ts';
+// Drafts the spoken text of an article: npm run narration:prepare -- <post-slug>
+import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { parseBilingualContent } from '../../src/lib/content/bilingual-content.ts';
+import { parseMarkdownDocument } from '../../src/lib/content/post-parser.ts';
+import { fromRoot } from '../project-files.mjs';
+import { assertSlug, readDictionary } from './narration-files.mjs';
 
-const slug = process.argv[2];
-if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(slug ?? '')) throw Error('Expected a post slug');
-const post = join('src/content/posts', slug);
-if (readdirSync(post).filter(file => file.endsWith('.md')).length !== 1) {
-  throw Error('Multi-page posts require separate reader timelines. Review the pages manually.');
+const MAX_CHAPTER_LENGTH = 2200;
+const NOTATION = /^```[^\n]*\n([^]*?)^```|\$\$([^]*?)\$\$|`([^`]+)`|\$([^$]+)\$/gm;
+const MARKUP = /[<>$`\\^#&]/;
+
+/** Replaces formulas and code with their spoken form, and marks the ones that have none yet. */
+function toSpokenText(body, dictionary) {
+  const unresolved = [];
+  const speak = (_match, ...groups) => {
+    const notation = groups.slice(0, 4).find((group) => group !== undefined).trim();
+    if (Object.hasOwn(dictionary, notation)) return dictionary[notation];
+    return `[REVIEW ${unresolved.push(notation)}]`;
+  };
+
+  const text = body
+    .replaceAll('\r', '')
+    .replace(/^```html-live[^]*?^```\s*$/gm, '')
+    .replace(/!\[[^\]]*\]\([^)]+\)/g, '')
+    .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
+    .replace(NOTATION, speak)
+    .replace(/^#{1,6} +(.+)$/gm, (_match, heading) => heading + (/[.!?؟]$/.test(heading) ? '' : '.'))
+    .replace(/^[-*] /gm, '')
+    .replace(/\*\*([^*]+)\*\*/g, '$1');
+  return { text, unresolved };
 }
-const { fields, content } = parseMarkdownDocument(readFileSync(join(post, 'index.md'), 'utf8'));
-const destination = join('.cache/narration', slug, 'draft');
-mkdirSync(destination, { recursive: true });
+
+/** Keeps paragraphs whole. */
+function splitChapters(title, text) {
+  const chapters = [title];
+  for (const paragraph of text.split(/\n\s*\n/).filter(Boolean)) {
+    const chapter = chapters.at(-1);
+    const isFull = chapter !== title && chapter.length + paragraph.length > MAX_CHAPTER_LENGTH;
+    if (isFull) chapters.push(paragraph);
+    else chapters[chapters.length - 1] = `${chapter}\n\n${paragraph}`;
+  }
+  return chapters;
+}
+
+const slug = assertSlug(process.argv[2]);
+const post = fromRoot('src/content/posts', slug);
+if (readdirSync(post).filter((file) => file.endsWith('.md')).length !== 1) {
+  throw new Error('A post with several pages needs one timeline for each page. Prepare it by hand.');
+}
+
+const { content, fields } = parseMarkdownDocument(readFileSync(`${post}/index.md`, 'utf8'));
+const titles = { ar: fields.titleAr, en: fields.title };
+const drafts = `.cache/narration/${slug}/draft`;
+mkdirSync(fromRoot(drafts), { recursive: true });
 
 for (const [language, body] of Object.entries(parseBilingualContent(content))) {
   if (!body) continue;
-  const title = language === 'ar' ? fields.titleAr : fields.title;
-  if (!title) throw Error('Missing title for ' + language);
-  const path = join('narration', slug, language + '.json');
-  const dictionary = existsSync(path) ? JSON.parse(readFileSync(path, 'utf8')) : {};
-  const review = [];
-  const prose = body.replaceAll('\r', '')
-    .replace(/^`{3}html-live[^]*?^`{3}\s*$/gm, '')
-    .replace(/!\[[^\]]*\]\([^)]+\)/g, '')
-    .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
-    .replace(/^`{3}[^\n]*\n([^]*?)^`{3}|\$\$([^]*?)\$\$|`([^`]+)`|\$([^$]+)\$/gm,
-      (_, block, display, code, math) => {
-        const key = (block ?? display ?? code ?? math).trim();
-        if (Object.hasOwn(dictionary, key)) return dictionary[key];
-        review.push(key);
-        return '[REVIEW ' + review.length + ']';
-      })
-    .replace(/^#{1,6} +(.+)$/gm, (_, heading) => heading + (/[.!?؟]$/.test(heading) ? '' : '.'))
-    .replace(/^[-*] /gm, '').replace(/\*\*([^*]+)\*\*/g, '$1');
-  const parts = [title];
-  for (const paragraph of prose.split(/\n\s*\n/).filter(Boolean)) {
-    if (parts.at(-1).length + paragraph.length > 2200 && parts.at(-1) !== title) parts.push(paragraph);
-    else parts[parts.length - 1] += '\n\n' + paragraph;
-  }
-  parts.forEach((part, index) => writeFileSync(join(destination, language + '-' + (index + 1) + '.txt'), part.trim() + '\n'));
-  writeFileSync(join(destination, language + '-review.json'), JSON.stringify(review, null, 2));
-  console.log(destination, language, parts.length, 'chapters,', review.length, 'unresolved expressions');
-  if (review.length || /[<>$`\\^#&]/.test(prose)) {
-    console.error('Resolve notation and inspect the draft before recording ' + language);
+  if (!titles[language]) throw new Error(`The post has no ${language} title.`);
+
+  const { text, unresolved } = toSpokenText(body, readDictionary(slug, language));
+  const chapters = splitChapters(titles[language], text);
+  chapters.forEach((chapter, index) => {
+    writeFileSync(fromRoot(drafts, `${language}-${index + 1}.txt`), `${chapter.trim()}\n`);
+  });
+  writeFileSync(fromRoot(drafts, `${language}-review.json`), JSON.stringify(unresolved, null, 2));
+  console.log(`${drafts}: ${language}, ${chapters.length} chapters, ${unresolved.length} unresolved expressions`);
+
+  if (unresolved.length > 0 || MARKUP.test(text)) {
+    console.error(`Resolve the notation and read the ${language} draft before you record it.`);
     process.exitCode = 1;
   }
 }

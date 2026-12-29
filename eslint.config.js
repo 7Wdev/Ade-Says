@@ -40,7 +40,7 @@ export default defineConfig([
     },
   },
   {
-    files: ['scripts/**/*.{cjs,mjs,js}', '*.config.{cjs,mjs,js,ts}'],
+    files: ['scripts/**/*.mjs', 'tests/unit/*.mjs', '*.config.{js,mjs,ts}'],
     languageOptions: {
       globals: globals.node,
     },

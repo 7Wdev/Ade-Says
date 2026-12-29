@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { compileArticle } from '../src/features/article/compile/compile-article.ts';
-import { splitArticle } from '../src/features/article/compile/split-article.ts';
+import { compileArticle } from '../../src/features/article/compile/compile-article.ts';
+import { splitArticle } from '../../src/features/article/compile/split-article.ts';
 
 function* elements(nodes) {
   for (const node of nodes) {
