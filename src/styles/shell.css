@@ -69,7 +69,6 @@
 }
 
 .navbar-links {
-  /* Invert the selected pill against the white navbar. */
   --md-sys-color-secondary: #000000;
   --md-sys-color-on-secondary: #ffffff;
   --md-sys-color-secondary-container: var(--app-nav-tonal-container);
@@ -166,8 +165,7 @@ body.mobile-menu-open {
   overscroll-behavior: none;
 }
 
-/* The four links fit next to the brand from here on, so unfolded phones and small tablets show them.
-   MobileMenuController.astro uses the same width. */
+/* Keep in sync with MobileMenuController.astro. */
 @media (max-width: 659px) {
   .navbar {
     display: flex !important;
@@ -196,7 +194,6 @@ body.mobile-menu-open {
     height: 100dvh;
     overflow-y: auto;
     overscroll-behavior: contain;
-    /* Nearly opaque. A blur behind it cannot be seen, and it slows the reveal on phones. */
     --menu-surface: rgba(14, 13, 17, 0.98);
     flex-direction: column;
     justify-content: center;
@@ -208,9 +205,7 @@ body.mobile-menu-open {
     z-index: 9999;
   }
 
-  /* The surface is a growing circle, not a clip on the menu. Phones move a finished layer on the
-     graphics processor, but they repaint the whole screen for every step of a clip. Its radius
-     ends at 150% of the CSS reference length, the width and height's quadratic mean. */
+  /* A growing circle instead of a clip-path, which phones repaint in every frame. */
   .mobile-menu-overlay::before {
     --radius: 120vmax;
     content: "";
@@ -251,7 +246,7 @@ body.mobile-menu-open {
     display: inline-block;
     z-index: 10000;
     opacity: 0;
-    /* Appear and leave with the edge of the surface, which passes the button at these moments. */
+    /* Timed to the edge of the circle. */
     transition: opacity 0.1s linear 0.4s;
   }
 
@@ -284,7 +279,6 @@ body.mobile-menu-open {
     transform: translateY(0);
   }
 
-  /* The first two links are already moving when the edge of the surface uncovers them. */
   .mobile-menu-overlay.is-open .nav-button:nth-child(1) { transition-delay: 0.25s, 0.1s; transition-duration: 0.05s, 0.5s; }
   .mobile-menu-overlay.is-open .nav-button:nth-child(2) { transition-delay: 0.27s, 0.2s; transition-duration: 0.13s, 0.5s; }
   .mobile-menu-overlay.is-open .nav-button:nth-child(3) { transition-delay: 0.3s; }
@@ -332,7 +326,6 @@ body.mobile-menu-open {
   }
 }
 
-/* A phone on its side has little height to spare. */
 @media (max-height: 500px) and (min-width: 560px) {
   .app-container {
     padding-top: 8px;

@@ -33,7 +33,6 @@ function prepareClock() {
   }
 }
 
-/** The outlines share one cached file. Request it once the hero no longer needs the bandwidth. */
 function prepareFooter() {
   const footer = document.querySelector('.home-footer');
   if (!footer) return;
@@ -47,7 +46,6 @@ function prepareFooter() {
   scheduleHomeWarmup(showShapes);
 }
 
-/** Share one startup module while keeping each rendering engine independently deferred. */
 export function prepareHomeEffects() {
   preparePortrait();
   prepareClock();

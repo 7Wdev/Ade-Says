@@ -5,7 +5,6 @@ type StartThumbnail = (visible: boolean) => void;
 const pendingThumbnails = new Map<HTMLImageElement, StartThumbnail>();
 let thumbnailObserver: IntersectionObserver | undefined;
 
-/** Starts thumbnail requests near the viewport using one observer for the moving grid. */
 export function observeGalleryThumbnail(image: HTMLImageElement, start: StartThumbnail) {
   thumbnailObserver ??= new IntersectionObserver((entries, observer) => {
     for (const entry of entries) {

@@ -10,7 +10,6 @@ interface NotificationButtonProps {
   lang: 'ar' | 'en';
 }
 
-/** Places the shared notification action in the article's React action menu. */
 function NotificationButton({ lang }: NotificationButtonProps) {
   const [status, setStatus] = useState<NotificationStatus>('idle');
   const controller = useRef<ReturnType<typeof connectNotifications> | null>(null);

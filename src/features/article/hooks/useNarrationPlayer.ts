@@ -26,7 +26,6 @@ interface NarrationPlayerOptions {
   tracks: NarrationTrackMap;
 }
 
-/** Owns narration loading, playback, transcript alignment, and seeking state. */
 export function useNarrationPlayer({
   expanded: isExpanded,
   lang,
@@ -54,7 +53,7 @@ export function useNarrationPlayer({
   const activeSrc = activeTrack?.src ?? '';
   if (isExpanded && !hasOpenedPlayer) setHasOpenedPlayer(true);
 
-  // Leave the source attached after collapsing so playback and position are retained.
+  // Keep the source after collapsing, so the position survives.
   const mediaSrc = hasOpenedPlayer ? activeSrc : '';
   const activeTranscriptSrc = mediaSrc ? activeTrack?.transcriptSrc ?? '' : '';
   const effectiveDuration = duration;
@@ -215,7 +214,7 @@ export function useNarrationPlayer({
     }
 
     const boundedTime = getBoundedTime(time);
-    // Seeking to or beyond the media endpoint can immediately fire ended in WebKit.
+    // WebKit fires `ended` right away when seeking to the very end.
     const mediaEnd = Number.isFinite(audio.duration) && audio.duration > 0
       ? Math.max(0, audio.duration - END_SEEK_MARGIN_SECONDS)
       : boundedTime;

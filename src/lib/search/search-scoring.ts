@@ -41,7 +41,7 @@ function normalizeTitle(value: string) {
   return value.replace(/[^a-z0-9\s]/g, '').trim();
 }
 
-/** Applies field-weighted BM25 scoring plus the established title and recency boosts. */
+/** BM25 with boosts for title and recency. */
 export function scoreSearchDocument(
   document: IndexedSearchDocument,
   queryTokens: readonly string[],

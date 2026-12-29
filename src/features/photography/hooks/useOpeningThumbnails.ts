@@ -2,10 +2,7 @@ import { useEffect, useState, type RefObject } from 'react';
 
 const OPENING_TIMEOUT_MS = 3000;
 
-/**
- * Reports when the photos of the first viewport have finished, so photos beyond it do not share a slow
- * connection with them. Scrolling or a stalled download ends the wait.
- */
+/** True once the first photos have loaded, or when the visitor scrolls or waits too long. */
 export function useOpeningThumbnailsSettled(frameRef: RefObject<HTMLElement | null>, mounted: boolean) {
   const [settled, setSettled] = useState(false);
 
@@ -21,7 +18,6 @@ export function useOpeningThumbnailsSettled(frameRef: RefObject<HTMLElement | nu
     const finish = ({ target }: Event) => {
       if (pending.delete(target as HTMLImageElement) && pending.size === 0) settle();
     };
-    // Load and error events do not bubble, but the frame can observe them while capturing.
     frame.addEventListener('load', finish, { capture: true, signal });
     frame.addEventListener('error', finish, { capture: true, signal });
     window.addEventListener('scroll', settle, { once: true, passive: true, signal });

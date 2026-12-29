@@ -16,7 +16,6 @@ test('article controls are drawn at their final place before any module runs', a
       return [selector, ...[box.x, box.y, box.width, box.height].map(Math.round)];
     })
   ));
-  // Positions are compared at rest, without the entrance.
   await page.emulateMedia({ reducedMotion: 'reduce' });
   const rail = page.locator('.article-toc-rail');
   await page.goto('/post/02-steganography');
@@ -70,7 +69,6 @@ test('decorative drawing rests while the mobile menu covers the home page', asyn
   await page.locator('[data-mobile-menu-open]').click();
   await expect(greeting).toHaveAttribute('data-paused');
   await expect(page.locator('.app-container')).toHaveAttribute('inert');
-  // The surface has to reach the opposite corner of the screen.
   await expect.poll(() => menu.evaluate((element) => {
     const { width } = getComputedStyle(element, '::before');
     const scale = new DOMMatrix(getComputedStyle(element, '::before').transform).a;

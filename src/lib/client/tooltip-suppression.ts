@@ -13,7 +13,6 @@ function removeTooltipArtifacts(root: Document | Element) {
   if (root.childElementCount) root.querySelectorAll(TOOLTIP_ARTIFACTS).forEach(suppressTooltip);
 }
 
-/** Scan inserted subtrees once. A component changing its role only affects that element. */
 export function installTooltipSuppression(root: Document | Element = document) {
   removeTooltipArtifacts(root);
 

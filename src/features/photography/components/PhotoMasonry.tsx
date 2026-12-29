@@ -51,11 +51,9 @@ const GallerySkeleton = memo(function GallerySkeleton() {
 });
 
 interface PhotoTileProps {
-  /** Photos beyond the viewport wait for the ones the visitor sees first. */
+  /** Photos further away wait for the visible ones. */
   readonly loadNearby: boolean;
-  /** The tile is close enough to appear before the next measurement. */
   readonly nearby: boolean;
-  /** The tile was on screen at the last measurement. */
   readonly visible: boolean;
   readonly item: MasonryItem;
   readonly onOpenPhoto: OpenPhoto;
@@ -71,7 +69,6 @@ const PhotoTile = memo(function PhotoTile({
   top,
 }: PhotoTileProps) {
   const [requestPriority, setRequestPriority] = useState<'high' | 'low' | null>(null);
-  // Tiles mount after the client measures the frame. Older browsers use native lazy loading.
   const nativeLoading = typeof IntersectionObserver === 'undefined';
   const requested = nativeLoading || requestPriority !== null;
   const { attempt, status, imageRef, onLoad, onError } = usePhotoLoad(requested, true);
@@ -82,7 +79,7 @@ const PhotoTile = memo(function PhotoTile({
     return observeGalleryThumbnail(image, (visible) => setRequestPriority(visible ? 'high' : 'low'));
   }, [imageRef, loadNearby, requested]);
 
-  // A transformed column can enter the viewport without an observer notification.
+  // Observers can miss tiles that move in with their column.
   if (visible && requestPriority !== 'high') setRequestPriority('high');
   else if (loadNearby && nearby && requestPriority === null) setRequestPriority('low');
   const style = useMemo<GalleryTileStyle>(() => ({
@@ -189,7 +186,6 @@ interface PhotoMasonryProps {
   readonly onOpenPhoto: OpenPhoto;
 }
 
-/** Renders the continuously moving, viewport-virtualized photo grid. */
 function PhotoMasonry({ photos, onOpenPhoto }: PhotoMasonryProps) {
   const [containerRef, containerMetrics] = useElementMetrics<HTMLDivElement>();
   const loadNearby = useOpeningThumbnailsSettled(containerRef, containerMetrics.width > 0);

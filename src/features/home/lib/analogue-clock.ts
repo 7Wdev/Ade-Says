@@ -58,7 +58,6 @@ function bindClockFace(face: HTMLElement) {
   };
 }
 
-/** Updates the server-rendered faces on the visitor's wall clock without hydrating a framework. */
 export function connectAnalogueClock(clock: HTMLTimeElement) {
   const accessibleTime = clock.querySelector('.clock-accessible-time');
   const digits = Array.from(clock.querySelectorAll('.analogue-clock-digit'), (digit) => (
@@ -82,7 +81,7 @@ export function connectAnalogueClock(clock: HTMLTimeElement) {
   const withoutTransition = (updateHands: () => void) => {
     clock.classList.add('is-rebasing');
     updateHands();
-    // Let the browser paint the rebased angles before re-enabling transitions.
+    // Paint the new angles before turning transitions back on.
     releaseFrame = window.requestAnimationFrame(() => {
       releaseFrame = window.requestAnimationFrame(() => {
         clock.classList.remove('is-rebasing');
@@ -139,8 +138,7 @@ export function connectAnalogueClock(clock: HTMLTimeElement) {
       lastOffset = offset;
     }
 
-    // Both the hands and accessible label display minutes. Align each wakeup
-    // to wall time so a late frame never shifts the following minute.
+    // Wake up on the minute, so a late frame never adds up.
     updateTimer = window.setTimeout(update, getAlignedTimerDelay(timestamp, MINUTE_MS, TIMER_SLOP_MS));
   };
 

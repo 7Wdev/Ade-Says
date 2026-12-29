@@ -3,7 +3,6 @@ import { readdirSync, mkdirSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 
-// The six completed AI Studio players have unique durations. Never rely on download order.
 const source = resolve(process.argv[2] ?? join(homedir(), 'Downloads'));
 const output = resolve('narration/02-steganography');
 const expected = { ar: [185.31, 271.87, 228.41], en: [176.98, 267.27, 215.98] };
@@ -20,7 +19,6 @@ for (const [language, chapters] of Object.entries(expected)) {
     if (candidates.length !== 1) throw new Error('Expected one ' + seconds + ' second WAV, found ' + candidates.length);
     return candidates[0].path;
   });
-  // Concatenate uncompressed samples first, then encode only once for browser playback.
   const master = join(output,language + '.wav');
   execFileSync('ffmpeg',['-v','error','-n', ...inputs.flatMap(path => ['-i',path]),
     '-filter_complex','[0:a][1:a][2:a]concat=n=3:v=0:a=1[out]','-map','[out]','-c:a','pcm_s16le',master]);

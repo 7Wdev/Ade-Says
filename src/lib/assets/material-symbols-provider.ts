@@ -1,23 +1,19 @@
 import { createHash } from 'node:crypto';
 import type { FontProvider } from 'astro';
 
-// Google picks the file format by browser. This one gets WOFF2.
+// Google sends WOFF2 only to modern browsers.
 const USER_AGENT = 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36';
 
 type SymbolOptions = { glyphs: readonly string[] };
 
-/**
- * Google's icon fonts with only the settings this site draws: optical size 24, normal grade, and
- * weights 400 and 500, both outlined and filled. The outlines are the same as in the full font that
- * Astro's own provider requests, and the file is a third of its size.
- */
+/** Google's icon font with only the axes this site uses, a third of the usual size. */
 export function materialSymbols(): FontProvider<SymbolOptions> {
   let fetchCss: ((url: string) => Promise<string>) | undefined;
 
   return {
     name: 'material-symbols',
     init({ fetch, storage }) {
-      // The build cache ignores the query of a key, so the address itself would mix up the icon sets.
+      // Astro's cache ignores queries, so hash the whole URL.
       fetchCss = (url) => storage.getItem(`${createHash('sha256').update(url).digest('hex')}.css`, async () => (
         (await fetch(url, { headers: { 'user-agent': USER_AGENT } })).text()
       ));

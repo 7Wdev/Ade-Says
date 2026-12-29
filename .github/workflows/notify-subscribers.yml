@@ -5,7 +5,7 @@ on:
     branches: [main]
     paths:
       - "src/content/posts/**"
-  # Announce an article by hand, for example after a failed run.
+  # Announces an article by hand.
   workflow_dispatch:
     inputs:
       slug:
@@ -32,7 +32,7 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@v4
         with:
-          # The pushed range can span any number of commits. Only text is needed from it.
+          # The push can span many commits.
           fetch-depth: 0
           filter: blob:none
           sparse-checkout: |

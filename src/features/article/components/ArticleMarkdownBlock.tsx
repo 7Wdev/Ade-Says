@@ -21,7 +21,6 @@ export const ArticleBlockSkeleton = memo(function ArticleBlockSkeleton({
   );
 });
 
-/** Recreate elements only when their virtual block mounts. Single text children stay strings. */
 function renderNode(node: ReaderNode, key: number): ReactNode {
   if (typeof node === 'string') return node;
   const [tag, attributes, children] = node;

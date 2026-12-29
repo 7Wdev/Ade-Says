@@ -15,7 +15,6 @@ async function openHome(page: Page) {
 }
 
 async function measureColoredPixels(page: Page) {
-  // Sample the area below the navigation and above the greeting, with the canvas visible.
   const width = await page.evaluate(() => window.innerWidth);
   const screenshot = await page.screenshot({
     clip: { x: Math.round(width * 0.16), y: 120, width: Math.round(width * 0.68), height: 95 },
@@ -32,7 +31,6 @@ async function measureColoredPixels(page: Page) {
 }
 
 async function expectSparsePixels(page: Page) {
-  // The worker can report readiness before the browser composites its first frame.
   let coloredShare = 0;
   await expect.poll(async () => {
     coloredShare = await measureColoredPixels(page);

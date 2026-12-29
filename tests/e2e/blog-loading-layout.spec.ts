@@ -37,7 +37,6 @@ test('archive geometry stays stable while Material components download', async (
 
     for (const [index, box] of firstPaint.entries()) {
       expect(Math.abs(box.top - finished[index]!.top), selectors[index]).toBeLessThanOrEqual(1);
-      // Offscreen cards acquire their intrinsic height as they enter the rendering range.
       if (selectors[index] !== '.blog-results-grid') {
         expect(Math.abs(box.height - finished[index]!.height), selectors[index]).toBeLessThanOrEqual(1);
       }

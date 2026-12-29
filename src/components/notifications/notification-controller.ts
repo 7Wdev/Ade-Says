@@ -8,7 +8,7 @@ import {
 } from './subscription-cache';
 
 const REQUEST_TIMEOUT_MS = 15_000;
-/** How long a subscription may take to receive its push token before it counts as missing. */
+/** Time for a new subscription to receive its push token. */
 const TOKEN_TIMEOUT_MS = 10_000;
 
 export type NotificationStatus = 'denied' | 'granted' | 'idle' | 'requesting';
@@ -20,7 +20,7 @@ const MESSAGES = {
   blocked: { ar: '\u0627\u0644\u0625\u0634\u0639\u0627\u0631\u0627\u062a \u0645\u062d\u0638\u0648\u0631\u0629 \u0641\u064a \u0625\u0639\u062f\u0627\u062f\u0627\u062a \u0627\u0644\u0645\u062a\u0635\u0641\u062d', en: 'Notifications are blocked in your browser settings' },
   unsubscribed: { ar: '\u062a\u0645 \u0625\u064a\u0642\u0627\u0641 \u0625\u0634\u0639\u0627\u0631\u0627\u062a \u0627\u0644\u0645\u062f\u0648\u0646\u0629', en: 'Blog notifications turned off' },
   subscribed: { ar: '\u062a\u0645 \u062a\u0641\u0639\u064a\u0644 \u0625\u0634\u0639\u0627\u0631\u0627\u062a \u0627\u0644\u0645\u062f\u0648\u0646\u0629', en: 'Blog notifications turned on' },
-  // iOS offers web notifications only to sites on the Home Screen.
+  // iOS allows web push only for sites on the Home Screen.
   homeScreen: { ar: 'أضف الموقع إلى الشاشة الرئيسية، ثم اشترك من هناك', en: 'Tap Share, choose Add to Home Screen, then subscribe from there' },
   unavailable: { ar: 'تعذّر تحميل خدمة الإشعارات. قد يكون مانع الإعلانات هو السبب', en: 'The notification service could not load. An ad blocker may be stopping it' },
   failed: { ar: '\u062a\u0639\u0630\u0651\u0631 \u062a\u062d\u062f\u064a\u062b \u0625\u0639\u062f\u0627\u062f\u0627\u062a \u0627\u0644\u0625\u0634\u0639\u0627\u0631\u0627\u062a', en: 'Could not update notification settings' },
@@ -56,7 +56,7 @@ function needsHomeScreen() {
   return isAppleTouch && !window.matchMedia('(display-mode: standalone)').matches;
 }
 
-/** Opting in can finish before the push service has answered with a token. */
+/** Opting in can finish before the push token arrives. */
 function waitForToken(subscription: Subscription) {
   return new Promise<void>((resolve) => {
     if (isSubscribed(subscription)) {
@@ -100,7 +100,7 @@ async function showMessage(message: string, failed = false) {
   else M3eSnackbar.open(message, { duration: 2600 });
 }
 
-/** Synchronizes the archive and article controls with the same OneSignal lifecycle. */
+/** Keeps every notification button on the page in sync. */
 export function connectNotifications(onStatus: (status: NotificationStatus) => void) {
   let sdk: OneSignalSdk | undefined;
   let disposed = false;
@@ -119,7 +119,7 @@ export function connectNotifications(onStatus: (status: NotificationStatus) => v
 
     const active = isSubscribed(subscription);
     if (!active && subscription.optedIn && !tokenIsLate && readSubscriptionHint() === 'subscribed') {
-      // The SDK is still restoring this device's token. Keep the button as it is until that is settled.
+      // The SDK is still restoring the token.
       tokenTimer ||= window.setTimeout(() => {
         tokenIsLate = true;
         synchronize();
@@ -139,7 +139,7 @@ export function connectNotifications(onStatus: (status: NotificationStatus) => v
 
   const onStorage = (event: StorageEvent) => {
     if (event.key === NOTIFICATION_STATUS_KEY || event.key === null) {
-      // The other tab completed its action. This tab's SDK snapshot can lag behind it.
+      // Another tab finished first. This SDK may lag behind.
       preferOtherTab = true;
       synchronize();
     }
@@ -171,7 +171,7 @@ export function connectNotifications(onStatus: (status: NotificationStatus) => v
   window.addEventListener('focus', onVisibilityChange);
   document.addEventListener('visibilitychange', onVisibilityChange);
 
-  // Returning visitors can be reconciled immediately. Other visits keep the SDK off the critical path.
+  // Only returning subscribers need the SDK right away.
   let idleCallback: number | undefined;
   let timer: number | undefined;
   onPageActivated(() => {
@@ -219,7 +219,7 @@ export function connectNotifications(onStatus: (status: NotificationStatus) => v
       onStatus('requesting');
       try {
         if (!sdk && 'PushManager' in window && navigator.serviceWorker && getPermission() === 'default') {
-          // Begin the native prompt within the click, before a cold SDK download can lose activation.
+          // Ask within the click, before its activation expires.
           if (await Notification.requestPermission() !== 'granted') return;
         }
         if (!sdk) await withTimeout(prepare());

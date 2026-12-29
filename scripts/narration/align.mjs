@@ -2,7 +2,7 @@ import { execFileSync } from 'node:child_process';
 import { mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
-/** Use sample counts for offsets. MP3 padding and rounded player durations drift across chapters. */
+/** Offsets come from sample counts, because MP3 padding adds up across chapters. */
 export function chaptersFor(directory, language) {
   const files = readdirSync(directory).filter(name => new RegExp('^' + language + '-[1-9][0-9]*\\.txt$').test(name));
   if (!files.length) throw Error('Missing approved scripts for ' + language);
@@ -22,7 +22,6 @@ export function chaptersFor(directory, language) {
   });
 }
 
-/** ASR independently checks the recording. Forced alignment then uses the approved words. */
 export function runModel(chapters, directory, task) {
   const cwd = resolve(directory, task);
   mkdirSync(cwd, { recursive: true });

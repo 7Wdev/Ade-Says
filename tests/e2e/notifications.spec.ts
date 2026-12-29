@@ -175,7 +175,6 @@ test('a push token that arrives late neither resets the button nor fails a new s
   await mockPermission(page, 'granted');
   await page.route(SDK_ROUTE, (route) => route.fulfill({ body: `document.documentElement.dataset.tokenPending = 'yes';${SDK_FIXTURE}`, contentType: 'text/javascript' }));
   await page.addInitScript((key) => {
-    // The SDK remembers the subscription but is still asking the push service for its token.
     localStorage.setItem(key, 'subscribed');
     localStorage.setItem('test:onesignal-subscribed', 'yes');
   }, NOTIFICATION_STATUS_KEY);

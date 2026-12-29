@@ -8,7 +8,7 @@ type DeferredArticleBlockProps = {
   renderNow: boolean;
 };
 
-/** Renders a chunk near the viewport and retains its state when readers scroll away. */
+/** Renders a block when it comes near the viewport and keeps it afterwards. */
 function DeferredArticleBlock({ children, estimatedHeight, renderNow }: DeferredArticleBlockProps) {
   const rootRef = useRef<HTMLDivElement>(null);
   const [hasEnteredViewport, setHasEnteredViewport] = useState(false);

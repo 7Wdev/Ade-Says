@@ -1,8 +1,4 @@
-/**
- * Browsers may leave an `async` picture out of a frame and add it later, both when it scrolls into
- * view and when its size changes. Once the picture is decoded, waiting for it costs nothing, so it
- * can be painted together with its surroundings. Resolves to whether the picture is usable.
- */
+/** Decodes the picture and paints it in sync afterwards, so it never misses a frame. */
 export async function steadyImage(image: HTMLImageElement) {
   if (!image.complete) {
     await new Promise<void>((resolve) => {
@@ -16,7 +12,6 @@ export async function steadyImage(image: HTMLImageElement) {
   return image.naturalWidth > 0;
 }
 
-/** Keep every picture below the given element steady from the moment it has arrived. */
 export function steadyImages(root: ParentNode | null) {
   for (const image of root?.querySelectorAll('img') ?? []) void steadyImage(image);
 }

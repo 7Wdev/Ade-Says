@@ -39,9 +39,7 @@ const article = metadata.type === 'article';
 const articleFont = article && fontData['--font-body-core'][0]?.src[0]?.url;
 const home = metadata.canonicalPath === '/';
 const uprightFont = fontData['--font-display-core'].find(({ style }) => style === 'normal')?.src[0]?.url;
-// The site name is italic and most headings are upright. A face that the head does not name arrives
-// after the pictures. Portfolio has no upright heading, Home shows its own after the opening text, a
-// gallery needs its viewer before the site name, and an article settles its title and text together.
+// Upright headings follow later on some pages, so preload that font only where it shows first.
 const openingStyles = article || home || section === 'portfolio'
   ? ['italic']
   : gallery ? ['normal'] : ['normal', 'italic'];

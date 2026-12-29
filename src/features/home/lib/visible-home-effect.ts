@@ -1,13 +1,9 @@
 import { scheduleHomeWarmup } from './home-warmup';
 
-// Starting ahead of the viewport lets a fast scroll arrive at a finished component.
+// Start early, so a fast scroll arrives at a finished component.
 const START_MARGIN = '800px 0px';
 
-/**
- * Warm a below-the-fold module after the page paints. Initialize its observers and timers only when
- * it is needed. Graphics can connect early instead, so that their shader compiles while the visitor
- * is still reading the first screen and not in the middle of a scroll.
- */
+/** Loads a module after the first paint and starts it near the viewport. */
 export function connectVisibleHomeEffect<T>(
   target: Element,
   load: () => Promise<T>,

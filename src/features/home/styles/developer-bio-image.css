@@ -11,7 +11,7 @@
   height: 100%;
 }
 
-/* The file reaches 141 units beyond the 282 x 281 view box on every side. */
+/* The shadow file reaches 141 units beyond the 282 × 281 view box. */
 .developer-bio-shadow {
   position: absolute;
   top: calc(-100% * 141 / 281);

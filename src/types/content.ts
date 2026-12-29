@@ -34,7 +34,7 @@ export interface PostRecord {
   pages: PostPage[];
 }
 
-/** The reader uses each page independently. The concatenated body serves full-text search. */
+/** All pages joined, for the search index. */
 export interface PostReaderRecord {
   meta: PostMeta;
   pages: Array<Pick<PostPage, 'id' | 'label' | 'labelAr'> & {

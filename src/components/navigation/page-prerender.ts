@@ -2,14 +2,14 @@ import { onPageActivated } from '../../lib/client/page-activation';
 import { canReturnToArchive } from './article-return';
 
 const LINKS = 'a[href], m3e-button[href]';
-// Crossing a link on the way to another should not build its page.
+// Ignores links the pointer only crosses.
 const HOVER_INTENT_MS = 60;
-// A finger gives no warning before a tap, and most touches on a card start a scroll. Reading one is the hint.
+// On touch screens, resting on a card is the hint.
 const READING_MS = 600;
 const CARDS = 'a[data-astro-prefetch]';
-// Chrome assumes about 1.4 for 4G until it has measured the connection, and blurs every value by 10%.
+// Chrome reports about 1.4 for 4G until it has measured.
 const MIN_DOWNLINK_MBPS = 1.2;
-// The menu builds three pages at once. On less than this they would delay each other.
+// The menu builds three pages at once.
 const MIN_MENU_DOWNLINK_MBPS = 2.5;
 
 type Connection = { downlink?: number; effectiveType?: string; saveData?: boolean };
@@ -22,7 +22,6 @@ function getConnection() {
   return (navigator as Navigator & { connection?: Connection }).connection;
 }
 
-/** A page costs more than its HTML. Guess only where the extra requests cannot slow the current page. */
 function canSpeculate(minDownlink = MIN_DOWNLINK_MBPS) {
   const connection = getConnection();
   return !connection?.saveData
@@ -34,9 +33,8 @@ function getDestination(link: Element | null) {
   const href = link?.getAttribute('href');
   if (!href || link?.getAttribute('target') === '_blank') return;
   const url = new URL(href, location.href);
-  // Photo originals and other files are not pages.
   if (url.origin !== location.origin || url.pathname === location.pathname || url.pathname.includes('.')) return;
-  // This button goes back in history, where the finished archive is already waiting.
+  // Goes back in history instead.
   if (link?.matches('.post-back-link') && canReturnToArchive()) return;
   return url.origin + url.pathname + url.search;
 }
@@ -49,7 +47,7 @@ function addRules(urls: string[]) {
   return rules;
 }
 
-/** Reports the card closest to the middle of the screen once the page has rested for a moment. */
+/** Reports the card closest to the middle once scrolling stops. */
 function watchReading(onRead: (card: Element) => void) {
   const cards = document.querySelectorAll(CARDS);
   if (!cards.length) return;
@@ -87,11 +85,7 @@ function watchReading(onRead: (card: Element) => void) {
   });
 }
 
-/**
- * Builds the next page in the background once a visitor points at its link or stops at its card, so
- * the click shows it with its type, controls and images in place. Only Chromium supports this. Other
- * browsers keep the HTML prefetch.
- */
+/** Prerenders the page a visitor is about to open. Chromium only, others keep Astro's prefetch. */
 export function installPagePrerender() {
   if (!supportsPrerender()) return;
 
@@ -101,7 +95,6 @@ export function installPagePrerender() {
 
   const prerender = (url: string) => {
     if (url === current) return;
-    // Removing the previous rules releases a page that the visitor moved past.
     rules?.remove();
     current = url;
     rules = addRules([url]);
@@ -115,7 +108,7 @@ export function installPagePrerender() {
   }, { passive: true });
 
   document.addEventListener('pointerdown', (event) => {
-    // On a touch screen this can also be the start of a scroll.
+    // On touch this may be the start of a scroll.
     if (event.pointerType !== 'mouse' || event.button !== 0) return;
     if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || getConnection()?.saveData) return;
     const url = event.target instanceof Element && getDestination(event.target.closest(LINKS));
@@ -130,7 +123,6 @@ export function installPagePrerender() {
   }
 }
 
-/** Builds every destination of the mobile menu while the visitor chooses one. */
 export function prerenderMenu(links: Iterable<Element>) {
   if (!supportsPrerender() || !canSpeculate(MIN_MENU_DOWNLINK_MBPS)) return;
   const urls = [...new Set(Array.from(links, getDestination).filter((url) => url !== undefined))];

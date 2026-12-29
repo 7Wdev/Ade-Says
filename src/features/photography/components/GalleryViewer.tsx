@@ -7,7 +7,6 @@ interface GalleryViewerProps {
   readonly photos: readonly PhotoAsset[];
 }
 
-/** Coordinates photo selection between the masonry and its lightbox. */
 function GalleryViewer({ photos }: GalleryViewerProps) {
   const [activePhoto, setActivePhoto] = useState<PhotoAsset | null>(null);
   const openerRef = useRef<{ frame: HTMLElement | null; tile: HTMLButtonElement } | null>(null);
@@ -21,7 +20,7 @@ function GalleryViewer({ photos }: GalleryViewerProps) {
     if (!opener) return;
     openerRef.current = null;
 
-    // A resize can replace the tile while the dialog is open.
+    // A resize can replace the tile while the photo is open.
     const target = opener.tile.isConnected ? opener.tile : opener.frame;
     target?.focus({ preventScroll: true });
   }, []);

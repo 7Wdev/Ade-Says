@@ -1,4 +1,3 @@
-/** Normalizes searchable prose while retaining letters and digits from every script. */
 export function tokenizeSearchText(text: string): string[] {
   return text
     .toLowerCase()
@@ -33,7 +32,7 @@ export function calculateDiceCoefficient(first: Set<string>, second: Set<string>
   return (2 * intersectionSize) / (first.size + second.size);
 }
 
-/** Returns early when the edit distance cannot remain within the requested bound. */
+/** Edit distance that stops early once it exceeds the limit. */
 export function calculateBoundedEditDistance(
   first: string,
   second: string,

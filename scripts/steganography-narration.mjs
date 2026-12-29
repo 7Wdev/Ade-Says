@@ -1,7 +1,6 @@
 import { readFileSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-/** Spoken forms for this particular article. Unknown notation must be reviewed before recording. */
 const phrases = {
   '0':['zero','صِفر'], '1':['one','واحد'], '9':['nine','تِسعة'], '255':['two hundred fifty five','ميتين وخمسة وخمسين'],
   'A':['the letter A','حَرف إيه'], 'F':['the letter F','حَرف إف'], '00':['zero zero','صِفر صِفر'], 'FF':['double F','إف إف'],
@@ -57,5 +56,4 @@ for (const [i,body] of sections.entries()) {
     console.log(name,part.length,part.split(/\s+/).length,part.slice(0,42));
   });
 }
-
 

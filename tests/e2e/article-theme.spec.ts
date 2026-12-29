@@ -29,7 +29,6 @@ test('published articles preserve the original palette before and after hydratio
           await expect(cover).toHaveCSS('mask-image', /linear-gradient/);
           const coverUrl = await cover.evaluate((element) => {
             const value = getComputedStyle(element).backgroundImage;
-            // The picture comes first and covers its small preview.
             return new URL(/^url\(["']?([^"')]+)/.exec(value)![1]!, document.baseURI).href;
           });
           const hint = target.locator('head link[rel="preload"][as="image"]');

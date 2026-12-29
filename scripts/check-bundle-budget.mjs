@@ -146,7 +146,6 @@ function analyzeRoute(route) {
   const html = htmlBuffer.toString('utf8');
   const modules = collectStaticModuleGraph(collectHtmlModuleRoots(html));
   const stylesheets = collectStylesheets(html);
-  // Include executable inline code in the JS budget even though it travels with the HTML.
   const inlineCode = Array.from(html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi))
     .filter(([, attributes]) => {
       const type = getAttribute(attributes, 'type');
@@ -180,9 +179,6 @@ function formatKilobytes(bytes) {
 const analyses = ROUTE_BUDGETS.map(analyzeRoute);
 const failures = [];
 
-// Bound the parser savings on both a prose page and a math-heavy page. Count the
-// markup separately because it carries compiled elements for both languages. Its
-// embedded styles have their own limit, so neither can hide growth in the other.
 const MAX_READER_STYLES = 30_000;
 for (const [slug, maxMarkup] of [['01-my-first-post', 20_000], ['02-steganography', 60_000]]) {
   const reader = analyzeRoute({ htmlPath: join('post', slug, 'index.html') });
@@ -227,8 +223,7 @@ for (const analysis of analyses) {
   );
 }
 
-// The CSS minifier removes a standard property that precedes its prefixed copy. Only Safari reads the
-// copy, so Chrome, Edge and Firefox would silently lose the effect. The lightbox leaves it out on purpose.
+// The lightbox uses the prefixed property alone on purpose.
 const LIGHTBOX_BACKDROP = /@keyframes lightbox(?:In|Out)\{(?:[^{}]*\{[^{}]*\})*\}|\.photo-lightbox\{[^{}]*\}/g;
 for (const htmlPath of ['index.html', ...['blog', 'photography', 'photography/crete', 'post/02-steganography']
   .map((route) => join(route, 'index.html'))]) {

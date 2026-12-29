@@ -7,10 +7,7 @@ export interface SitemapEntry {
   path: string;
 }
 
-/**
- * Preserves the last content update from the pre-migration sitemap. Update this
- * value when a shared static page or photography catalog changes.
- */
+/** Update when a static page or a photo catalog changes. */
 export const SITE_CONTENT_LAST_MODIFIED = '2026-08-29T18:01:10.652Z';
 
 const STATIC_PATHS = ['/', '/blog', '/photography', '/portfolio'] as const;
@@ -24,7 +21,6 @@ function escapeXml(value: string) {
     .replace(/'/g, '&apos;');
 }
 
-/** Creates the canonical sitemap entry set in stable navigation order. */
 export function createSitemapEntries(
   posts: readonly PostRecord[],
   catalogs: readonly PhotoCatalog[],
@@ -45,7 +41,6 @@ export function createSitemapEntries(
   ];
 }
 
-/** Serializes sitemap entries without exposing build-time repository data. */
 export function serializeSitemap(entries: readonly SitemapEntry[]) {
   const urls = entries.map(({ lastModified, path }) => [
     '  <url>',

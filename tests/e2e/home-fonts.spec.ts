@@ -134,7 +134,7 @@ test('slowly arriving fonts do not pull in the full families', async ({ browser,
         offline: false, latency: 150, downloadThroughput: 200_000, uploadThroughput: 100_000,
       });
     }
-    // The idle warm-up starts after the load event and fetches other faces on purpose.
+    // Switches off the idle warm-up, which loads other fonts on purpose.
     await page.addInitScript(() => { window.requestIdleCallback = () => 0; });
     await page.goto(route);
     await context.close();

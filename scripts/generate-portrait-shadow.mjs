@@ -3,13 +3,7 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
 
-/**
- * Bakes the shadow behind the home portrait. It never changes, and as a live filter its blur is so
- * wide that a phone spends several frames on it when the portrait scrolls into view.
- *
- * Units are those of the portrait's view box. `developer-bio-image.css` places the file with the
- * same margins.
- */
+// The blurred shadow is an image, because a live filter this wide is slow on phones.
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const OUTPUT_FILE = resolve(ROOT, 'src/generated/portrait-shadow.webp');
 const COMPONENT = readFileSync(resolve(ROOT, 'src/features/home/components/DeveloperBioImage.astro'), 'utf8');
@@ -19,7 +13,6 @@ const MARGIN = 141;
 const BLUR = 38;
 const OFFSET = 24;
 const OPACITY = 0.45;
-// The blur leaves no detail finer than this.
 const UNITS_PER_PIXEL = 4;
 
 const silhouette = /const silhouette = '([^']+)'/.exec(COMPONENT)?.[1];

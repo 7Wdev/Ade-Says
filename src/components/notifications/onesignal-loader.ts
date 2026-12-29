@@ -10,19 +10,19 @@ const SDK_OPTIONS = {
 
 let sdkPromise: Promise<OneSignalSdk> | undefined;
 
-/** The download never arrived, which usually means that a content blocker stopped it. */
+/** Usually a content blocker. */
 export class OneSignalUnavailableError extends Error {}
 
-/** Shares one initialization per page and lets a later action retry a failed one. */
+/** One setup per page. A failed one can be retried. */
 export function loadOneSignal(): Promise<OneSignalSdk> {
   sdkPromise ??= new Promise((resolve, reject) => {
-    // OneSignal replaces this array when it loads. Its own push() then runs the callback at once.
+    // OneSignal replaces this array and runs the callback.
     const deferred = window.OneSignalDeferred ??= [];
     const initialize = async (sdk: OneSignalSdk) => {
       try {
         await sdk.init({ ...SDK_OPTIONS, autoResubscribe: readSubscriptionHint() !== 'unsubscribed' });
       } catch (error) {
-        // An attempt that failed late can still have completed the setup.
+        // A late success still counts.
         if (!/already initialized/i.test(String(error))) {
           sdkPromise = undefined;
           reject(error);

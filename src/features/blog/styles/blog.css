@@ -110,7 +110,6 @@
   contain: layout paint style;
 }
 
-/* Only a mouse lifts the cards. On a phone each of these layers would take memory for nothing. */
 @media (hover: hover) and (pointer: fine) {
   .blog-result-card {
     backface-visibility: hidden;
@@ -118,7 +117,7 @@
   }
 }
 
-/* Lay out the first two cards before history restores the archive's scroll position. */
+/* Lay out the first cards before the browser restores the scroll position. */
 .blog-result-card:nth-child(n+3) {
   content-visibility: auto;
   contain-intrinsic-size: auto 320px;
@@ -290,7 +289,6 @@
 }
 
 @media (max-width: 980px) {
-
   .blog-result-card {
     min-height: 340px;
     padding: 28px;
@@ -302,7 +300,6 @@
 }
 
 @media (max-width: 699px) {
-
   .blog-results-grid {
     grid-template-columns: 1fr;
   }
@@ -313,7 +310,6 @@
 }
 
 @media (max-width: 620px) {
-
   .blog-result-card {
     padding: 26px;
   }
@@ -328,7 +324,6 @@
 }
 
 @media (max-width: 430px) {
-
   .blog-result-card h2 {
     font-size: 32px;
   }
@@ -338,7 +333,7 @@
   }
 }
 
-/* A tap leaves :hover behind until the next one. Answer the press itself instead. */
+/* Touch keeps :hover until the next tap, so use :active instead. */
 @media (hover: none) {
   .blog-result-card {
     will-change: auto;

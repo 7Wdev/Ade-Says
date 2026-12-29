@@ -29,7 +29,6 @@ test('bookmark navigation reuses word positions until article content changes', 
   const words = reader.locator('.article-word');
   await expect(words.first()).toHaveAttribute('data-article-word-index', '0');
 
-  // Count full-reader scans independently from per-block bookmark indexing.
   await reader.evaluate((element) => {
     const queryAll = element.querySelectorAll.bind(element);
     element.dataset.wordScans = '0';
@@ -45,7 +44,6 @@ test('bookmark navigation reuses word positions until article content changes', 
   await reader.focus();
   await reader.press('ArrowRight');
   await expect(words.first()).toBeFocused();
-  // Keep the keys in one task so newly mounted lazy blocks cannot invalidate indexes mid-sample.
   const scans = await reader.evaluate((element) => {
     const firstScan = Number(element.dataset.wordScans);
     for (let index = 1; index <= 8; index++) {

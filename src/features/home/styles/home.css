@@ -21,10 +21,7 @@
   }
 }
 
-/*
- * Each word plays two animations that meet in an unmoving state. One long animation would hold that
- * state with keyframes instead, and an animated blur keeps the main thread rendering every frame.
- */
+/* Two short animations instead of one with a pause, because an animated blur renders every frame. */
 @keyframes greetingEnter {
   from {
     opacity: 0;
@@ -51,16 +48,13 @@
   }
 }
 
-/* The entrance ends in the element's own style, so it must not hold its last frame. A held animation
-   keeps every section in a layer of its own for the whole visit. On a phone those layers take more
-   memory than the browser may use, and it draws parts of the page again during each scroll. */
+/* No fill mode. A held animation keeps its section in a layer, and phones run out of memory. */
 .home-enter {
   animation: homeEnter 0.75s cubic-bezier(0.2, 0, 0, 1) backwards;
   animation-delay: var(--home-enter-delay, 0ms);
   isolation: isolate;
 }
 
-/* In one column these start below the second screen, where nobody can see them enter. */
 @media (max-width: 768px) {
   .home-editorial-section .home-enter {
     animation: none;
@@ -112,7 +106,6 @@
   visibility: hidden;
 }
 
-/* The squares arrive after the shader has compiled. Let them light up instead of popping in. */
 [data-home-background] {
   opacity: 0;
   transition: opacity 0.5s ease;
@@ -150,7 +143,6 @@
   z-index: 2;
 }
 
-/* The squares behind the introduction stay visible, but no longer compete with its letters. */
 .hero-text::before {
   content: "";
   position: absolute;
@@ -212,7 +204,7 @@
 
 .greeting-measure-word[lang="ru"],
 .greeting-word[lang="ru"] {
-  /* Keep the display face's space metrics for the line box around the Cyrillic subset. */
+  /* Keep the line height of the main display font. */
   font-family: var(--font-russian-greeting), var(--md-sys-typescale-display-font);
 }
 
@@ -293,7 +285,6 @@
   position: sticky;
   top: 140px;
   background: #181818;
-  /* This panel is opaque. Sampling the animated backdrop cannot affect its color. */
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
   border: 1px solid rgba(255, 255, 255, 0.05);
@@ -329,7 +320,6 @@
   transform: scale(1.04);
 }
 
-/* Only a mouse enlarges the portrait. */
 @media (hover: hover) and (pointer: fine) {
   .developer-bio-image {
     backface-visibility: hidden;
@@ -420,8 +410,7 @@
   transition:
     transform var(--md-sys-motion-spring-default-spatial),
     box-shadow var(--md-sys-motion-spring-default-effects);
-  /* No `content-visibility` here. The browser would have to guess the height of a card it has not
-     drawn yet, and a wrong guess moves the rest of the page while a visitor scrolls. */
+  /* No `content-visibility`. A wrong height guess makes the page jump while scrolling. */
   contain: layout paint style;
 }
 
@@ -510,7 +499,6 @@
 }
 
 @media (max-width: 1180px) {
-
   .home-editorial-section {
     left: auto;
     right: auto;
@@ -543,7 +531,6 @@
 }
 
 @media (max-width: 980px) {
-
   .hero-section {
     padding: 82px 0 76px;
     margin-bottom: 58px;
@@ -589,7 +576,6 @@
   }
 }
 
-/* Unfolded phones and tablets have room for the portrait next to the text. */
 @media (min-width: 660px) and (max-width: 980px) {
   .profile-block {
     display: grid;
@@ -615,7 +601,6 @@
 }
 
 @media (max-width: 620px) {
-
   .hero-section {
     padding: 68px 0 76px;
     margin-bottom: 56px;
@@ -667,7 +652,6 @@
 }
 
 @media (max-width: 430px) {
-
   .profile-info h2 {
     font-size: 40px;
   }
@@ -683,7 +667,6 @@
   }
 }
 
-/* A tap leaves :hover behind until the next one. Answer the press itself instead. */
 @media (hover: none) {
   .editorial-card:hover .card-thumbnail {
     transform: none;
@@ -695,7 +678,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-
   .greeting-word {
     animation: none !important;
     filter: none;

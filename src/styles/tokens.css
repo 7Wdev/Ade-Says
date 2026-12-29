@@ -5,7 +5,7 @@
   --google-green: #34A853;
   --google-on-color: #000000;
 
-  /* Material 3 Expressive Dark Theme Variables */
+  /* Material 3 dark theme */
   --md-sys-color-primary: #d0bcff;
   --md-sys-color-on-primary: #381e72;
   --md-sys-color-primary-container: #4f378b;
@@ -40,7 +40,7 @@
   --md-sys-color-error-container: #93000a;
   --md-sys-color-on-error-container: #ffdad6;
 
-  /* Vibrant magazine accent colors */
+  /* Editorial accents */
   --mag-accent-yellow: #ffe135;
   --mag-accent-green: #4caf50;
   --mag-accent-blue: #2962ff;
@@ -73,12 +73,12 @@
   --md-sys-color-shadow: #000;
   --md-sys-color-scrim: #000;
 
-  /* Page widths. They are fixed up to a 1920 px screen and grow with larger ones. */
+  /* Fixed up to 1920px, then growing with the screen */
   --app-shell-width: clamp(1400px, 72vw, 1880px);
   --app-content-width: calc(var(--app-shell-width) - 48px);
   --app-page-width: clamp(1120px, 57vw, 1460px);
 
-  /* Elevations & Shapes */
+  /* Elevation and shape */
   --md-sys-elevation-1:
     0px 1px 3px 1px rgba(0, 0, 0, 0.15), 0px 1px 2px 0px rgba(0, 0, 0, 0.3);
   --md-sys-elevation-2:
@@ -98,7 +98,7 @@
   --md-sys-shape-corner-extra-large: 32px;
   --md-sys-shape-corner-full: 999px;
 
-  /* Material 3 Expressive motion and interaction state system */
+  /* Motion and state layers */
   --md-sys-motion-easing-standard: cubic-bezier(0.2, 0, 0, 1);
   --md-sys-motion-easing-standard-decelerate: cubic-bezier(0, 0, 0, 1);
   --md-sys-motion-easing-standard-accelerate: cubic-bezier(0.3, 0, 1, 1);
@@ -113,13 +113,12 @@
   --md-sys-state-focus-state-layer-opacity: 10%;
   --md-sys-state-pressed-state-layer-opacity: 10%;
 
-  /* Editorial Typography Base */
+  /* Typography */
   --md-sys-typescale-display-font: var(--font-display-core), var(--font-display);
   --md-sys-typescale-body-font: var(--font-body-core), var(--font-body);
   --md-sys-typescale-arabic-font: var(--font-arabic);
   --md-sys-typescale-hebrew-font: var(--font-hebrew);
 
-  /* M3E typescale roles. Font families intentionally remain project-owned. */
   --md-sys-typescale-display-large-font-size: 3.5625rem;
   --md-sys-typescale-display-large-font-weight: 400;
   --md-sys-typescale-display-large-line-height: 4rem;

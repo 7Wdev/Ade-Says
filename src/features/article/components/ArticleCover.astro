@@ -6,7 +6,7 @@ interface Props {
 }
 
 const { src } = Astro.props;
-// The first image covers the second one once it has arrived.
+// The cover hides its preview once it has loaded.
 const backgroundImage = [`url(${JSON.stringify(src)})`, await picturePreview(src)].filter(Boolean).join(', ');
 ---
 

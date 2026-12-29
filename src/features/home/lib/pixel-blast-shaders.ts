@@ -1,4 +1,3 @@
-/** WebGL program setup and the shader that turns the calculated field into colored squares. */
 const vertexShader = `
 attribute vec2 aPosition;
 
@@ -103,7 +102,7 @@ export async function createProgram(gl: WebGLRenderingContext, fragmentShader: s
   gl.deleteShader(vertex);
   gl.deleteShader(fragment);
 
-  // Poll completion before querying link status, which can block on driver compilation.
+  // Asking for the link status too early blocks the page.
   if (parallelCompile) {
     while (!gl.isContextLost() && !gl.getProgramParameter(program, parallelCompile.COMPLETION_STATUS_KHR)) {
       await new Promise<number>((resolve) => requestAnimationFrame(resolve));

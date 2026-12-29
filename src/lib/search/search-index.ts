@@ -106,7 +106,6 @@ function createSearchIndex(posts: SearchIndexDocument[]): SearchIndex {
   };
 }
 
-/** Reuses an index while the caller retains the same document-array identity. */
 export function getSearchIndex(posts: SearchIndexDocument[]): SearchIndex {
   if (!cachedIndex || cachedDocuments !== posts) {
     cachedDocuments = posts;

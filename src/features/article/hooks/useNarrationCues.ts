@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, type RefObject } from 'react';
 import { findNarrationTarget, getNarrationTargets, type NarrationTimeline } from '../lib/narration';
 
-/** Playback only mutates the old and new highlight. The reader never rerenders per word. */
+/** Highlights words directly in the DOM, without a React render per word. */
 export function useNarrationCues(src: string, audio: RefObject<HTMLAudioElement | null>) {
   const timeline = useRef<NarrationTimeline | null>(null);
   const targets = useRef<HTMLElement[]>([]);
@@ -22,7 +22,7 @@ export function useNarrationCues(src: string, audio: RefObject<HTMLAudioElement 
     const controller = new AbortController();
     let frame = 0;
 
-    // A jump to a deferred chapter must wait for math and code to finish mounting.
+    // Wait until deferred math and code have mounted.
     const collect = () => {
       const data = timeline.current;
       if (!data) return;
@@ -44,7 +44,7 @@ export function useNarrationCues(src: string, audio: RefObject<HTMLAudioElement 
         observer.observe(reader, { childList: true, subtree: true });
         collect();
       })
-      .catch(() => { /* Audio remains playable if the timing file is unavailable. */ });
+      .catch(() => { /* The audio still plays without timings. */ });
     return () => {
       controller.abort();
       observer.disconnect();

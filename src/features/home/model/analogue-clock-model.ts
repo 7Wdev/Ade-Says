@@ -23,8 +23,7 @@ export const clockHands = {
   westSouth: [270, 180],
 } as const satisfies Record<string, HandPair>;
 
-// Row-major adaptation of SparkFun's published ClockClock glyphs:
-// top-left, top-right, middle-left, middle-right, bottom-left, bottom-right.
+// SparkFun's ClockClock digits, row by row.
 export const clockDigitPatterns = {
   0: [clockHands.eastSouth, clockHands.westSouth, clockHands.northSouth, clockHands.northSouth, clockHands.eastNorth, clockHands.westNorth],
   1: [clockHands.idle, clockHands.south, clockHands.idle, clockHands.northSouth, clockHands.idle, clockHands.north],
@@ -120,6 +119,6 @@ export function resolveClockHandAngles(
   const directTravel = Math.abs(direct[0] - current[0]) + Math.abs(direct[1] - current[1]);
   const swappedTravel = Math.abs(swapped[0] - current[0]) + Math.abs(swapped[1] - current[1]);
 
-  // A tie keeps each physical hand's identity stable instead of swapping it.
+  // On a tie, keep each hand where it is.
   return swappedTravel < directTravel ? swapped : direct;
 }

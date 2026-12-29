@@ -4,7 +4,7 @@ const FEEDBACK_KEY = 'ade:navbar-feedback';
 const RIPPLE_MS = 450;
 const SELECTION_MS = 200;
 
-/** Start the request immediately. Only the unfinished part of a fast navigation crosses documents. */
+/** Hands an unfinished ripple and selection over to the next page. */
 export function startFeedback(button: HTMLElement, destination: string, event: MouseEvent) {
   const ripple = button.shadowRoot?.querySelector<M3eRippleElement>('m3e-ripple');
   const rect = button.getBoundingClientRect();
@@ -12,17 +12,16 @@ export function startFeedback(button: HTMLElement, destination: string, event: M
   const y = event.detail ? (event.clientY - rect.top) / rect.height : 0.5;
   if (ripple && !ripple.visible) ripple.show(rect.left + rect.width * x, rect.top + rect.height * y);
 
-  // The mobile dialog closes with its document. Only the desktop bar persists visually.
   if (!button.closest('.navbar-links')) return;
   const from = document.querySelector('.navbar-links [aria-current="page"]')?.getAttribute('href');
   try {
     sessionStorage.setItem(FEEDBACK_KEY, JSON.stringify({ from, destination, x, y, started: Date.now() }));
   } catch {
-    // Private browsing can restrict session storage. Navigation remains native.
+    // Storage can be blocked.
   }
 }
 
-/** Continue M3E's selection and ripple using elapsed time so a slow response never replays them. */
+/** Resumes the animation where the previous page left it. */
 export async function resumeFeedback(buttons: HTMLElement[], reducedMotion: MediaQueryList) {
   try {
     const saved = sessionStorage.getItem(FEEDBACK_KEY);
@@ -58,6 +57,6 @@ export async function resumeFeedback(buttons: HTMLElement[], reducedMotion: Medi
       }
     }
   } catch {
-    // An unavailable effect or a stale entry must never interrupt the destination.
+    // The feedback is only decoration.
   }
 }

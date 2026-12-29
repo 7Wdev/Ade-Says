@@ -1,6 +1,6 @@
 import { M3eShapeElement, type ShapeName } from '@m3e/web/shape';
 
-/** Reads Material's generated polygons at build time so the first paint uses the final crop. */
+/** Turns M3E's shapes into CSS at build time. */
 export function buildTopicShapeStyles(names: readonly ShapeName[]) {
   const [, shapeStyles] = M3eShapeElement.styles;
   if (!Array.isArray(shapeStyles)) throw new Error('The Material shape stylesheet format has changed.');
@@ -8,7 +8,7 @@ export function buildTopicShapeStyles(names: readonly ShapeName[]) {
     const cssText = 'cssText' in style ? style.cssText : '';
     const match = /^:host\(\[name="([^"]+)"\]\) \.wrapper \{ clip-path: (polygon\([^)]+\)); \}$/.exec(cssText);
     if (!match) throw new Error('The Material shape stylesheet format has changed.');
-    // Keep every vertex for interpolation, dropping only redundant decimal zeros.
+    // Shapes only morph with an equal number of points, so keep them all.
     const polygon = match[2].replaceAll(', ', ',').replace(/\d+\.\d+(?=%)/g, value => String(Number(value)));
     return [match[1], polygon];
   }));

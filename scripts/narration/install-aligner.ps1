@@ -1,4 +1,4 @@
-# Portable, project-local dependencies for word timing on Windows with NVIDIA CUDA.
+# Word timing on Windows with NVIDIA CUDA, installed inside this project.
 $ErrorActionPreference = 'Stop'
 $root = Join-Path $PSScriptRoot '../../.cache/align'
 New-Item -ItemType Directory -Force -Path $root | Out-Null

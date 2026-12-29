@@ -137,7 +137,7 @@ test('a sandbox can recover from a failed first font transfer', async ({ page })
     return route.continue();
   });
   await page.goto('/post/02-steganography');
-  // Virtual blocks can mount out of order. Keep the same demo targeted through hydration.
+  // Blocks can mount out of order, so find the demo by its content.
   const frame = page.locator('iframe[srcdoc*="pixel-canvas"]');
   await frame.scrollIntoViewIfNeeded();
   await expect(frame).toHaveClass(/sandbox-ready/);

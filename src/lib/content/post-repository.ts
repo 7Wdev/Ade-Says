@@ -278,7 +278,6 @@ function createPost(articleId: string, files: ArticleMarkdownFile[]): PostRecord
   };
 }
 
-// Read validated entries from Astro and keep raw Markdown for the legacy frontmatter and token contracts.
 const articleFileGroups = (await getCollection('posts')).reduce((groups, entry) => {
   const path = entry.filePath && `../../${toContentAssetKey(entry.filePath)}`;
   const rawContent = path && rawPostFiles[path];

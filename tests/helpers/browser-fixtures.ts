@@ -2,7 +2,6 @@ import { expect, type Page } from '@playwright/test';
 
 const FIXED_TIMESTAMP = Date.UTC(2026, 3, 28, 12, 0, 0);
 
-/** Prevents external integrations from introducing nondeterminism or network traffic. */
 export async function mockThirdParties(page: Page): Promise<void> {
   await page.addInitScript(() => {
     class MockNotification {
@@ -23,7 +22,6 @@ export async function mockThirdParties(page: Page): Promise<void> {
   });
 }
 
-/** Freezes time without replacing timers, animation frames, or browser scheduling. */
 export async function freezeBrowserClock(page: Page): Promise<void> {
   await page.addInitScript((fixedTimestamp) => {
     const NativeDate = Date;
@@ -41,7 +39,6 @@ export async function freezeBrowserClock(page: Page): Promise<void> {
   }, FIXED_TIMESTAMP);
 }
 
-/** Waits for the gallery's clipped, in-view tiles to finish decoding. */
 async function stabilizeGalleryPhotos(gallery: ReturnType<Page['locator']>) {
   await expect(gallery.locator('.photo-masonry-canvas')).toBeAttached();
   await expect.poll(() => gallery.evaluate(async (element) => {
@@ -60,7 +57,6 @@ async function stabilizeGalleryPhotos(gallery: ReturnType<Page['locator']>) {
   })).toBe(true);
 }
 
-/** Waits for self-hosted fonts and disables decorative motion before screenshots. */
 export async function stabilizeVisualPage(page: Page): Promise<void> {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.evaluate(async () => {

@@ -57,7 +57,6 @@ type ArticleTapState = {
 function ArticleRenderer({ bookmark, chunks, lang }: ArticleRendererProps) {
   const rootRef = useRef<HTMLDivElement>(null);
   const bookmarkInstructionsId = useId();
-  // Hydration starts from the server layout. The layout effect measures the reader before paint.
   const [articleWidthClass, setArticleWidthClass] = useState<ArticleWidthClass>('wide');
   const initialRenderCount = useMemo(() => getInitialRenderCount(chunks, articleWidthClass), [articleWidthClass, chunks]);
   const articleRenderKey = useMemo(() => (
@@ -71,7 +70,7 @@ function ArticleRenderer({ bookmark, chunks, lang }: ArticleRendererProps) {
     ? Math.max(idleRenderState.count, initialRenderCount)
     : initialRenderCount;
   const bookmarkedWordIndex = bookmark.activeWordIndex;
-  // A jump needs the complete DOM order, including words in deferred Markdown blocks.
+  // A jump needs every word in the DOM.
   const renderedVirtualCount = bookmark.scrollRequest && bookmarkedWordIndex !== null
     ? chunks.length
     : idleRenderCount;
@@ -318,7 +317,7 @@ function ArticleRenderer({ bookmark, chunks, lang }: ArticleRendererProps) {
       : getArticleWord(root, currentIndex + (forward ? 1 : -1));
     if (!nextWord) return;
 
-    // Keep one tab stop for the reader and move focus between words with arrows.
+    // One tab stop for the reader. Arrows move between words.
     nextWord.tabIndex = -1;
     nextWord.focus();
     event.preventDefault();

@@ -1,4 +1,3 @@
-/** Visible and accessible controls follow the article language, independent of browser locale. */
 export const NARRATION_LABELS = {
   en: {
     language: 'English',

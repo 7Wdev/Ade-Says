@@ -28,7 +28,6 @@ test('photography covers preserve their center crop and rounded corners at rest 
       return route.fallback();
     }
 
-    // The side strips should disappear when a wide cover fills a square.
     return route.fulfill({
       contentType: 'image/svg+xml',
       body: '<svg xmlns="http://www.w3.org/2000/svg" width="600" height="300"><path fill="#f8f8f8" d="M0 0h600v300H0z"/><path fill="#f00" d="M0 0h130v300H0zM470 0h130v300H470z"/></svg>',

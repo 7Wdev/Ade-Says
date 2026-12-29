@@ -1,4 +1,4 @@
-/** Start and end in milliseconds, followed by the rendered speech target index. */
+/** Start in ms, end in ms, target index. */
 export type NarrationCue = readonly [number, number, number];
 
 export interface NarrationTimeline {
@@ -6,7 +6,7 @@ export interface NarrationTimeline {
   cues: NarrationCue[];
 }
 
-/** Silence between cues intentionally clears the highlight. Seeking uses the same lookup. */
+/** Returns -1 in the silence between two cues. */
 export function findNarrationTarget(cues: NarrationCue[], seconds: number) {
   const time = Math.round(seconds * 1000);
   let low = 0;
@@ -20,7 +20,7 @@ export function findNarrationTarget(cues: NarrationCue[], seconds: number) {
   return cue && time < cue[1] ? cue[2] : -1;
 }
 
-/** A complete formula or inline expression receives one cue, without changing bookmark indices. */
+/** A whole formula or code expression is one target. */
 export function getNarrationTargets(reader: HTMLElement) {
   const elements = reader.querySelectorAll<HTMLElement>(
     '.article-word, p code, li code, .article-hex-chip, .katex, .article-code-frame',

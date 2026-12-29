@@ -3,7 +3,7 @@ export interface BilingualContent {
   en: string;
 }
 
-/** Splits the preserved `===AR===` authoring delimiter into language variants. */
+/** Splits a post into its languages at `===AR===`. */
 export function parseBilingualContent(content: string): BilingualContent {
   const [english = '', ...arabicParts] = content.split('===AR===');
 

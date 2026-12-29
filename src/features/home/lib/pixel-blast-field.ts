@@ -3,7 +3,7 @@ const OCTAVES = [
   { frequency: 2 * 1.55, amplitude: 0.7 * 0.58 },
   { frequency: 2 * 1.55 ** 2, amplitude: 0.7 * 0.58 ** 2 },
 ];
-/** Playback time until a ripple is too faint to light a square. */
+/** After this a ripple is too faint to light a square. */
 export const RIPPLE_LIFETIME = 1.1;
 
 export type Ripples = { positions: Float32Array; times: Float32Array };
@@ -11,9 +11,7 @@ type Lattice = {
   columns: number;
   originX: number;
   originY: number;
-  /** The noise between the two time slices around the current frame. */
   values: Float64Array;
-  /** Position of each cell between its four lattice points, which only a resize can change. */
   corners: Uint32Array;
   weightsX: Float64Array;
   weightsY: Float64Array;
@@ -25,11 +23,7 @@ const hash = (n: number) => {
 };
 const ease = (value: number) => value * value * (3 - 2 * value);
 
-/**
- * Calculates one noise and ripple value for every 8 × 8 group of squares. There are a few hundred
- * groups on a phone, so this takes less time than running a shader pass for them, and the graphics
- * driver has one program less to compile while the page is starting.
- */
+/** Noise and ripples for every 8 × 8 group of squares. Cheaper on the CPU than a second shader pass. */
 export function createPixelField() {
   let columns = 0;
   let rows = 0;
@@ -83,7 +77,7 @@ export function createPixelField() {
       texels = new Uint8Array(columns * rows * 4).fill(255);
       lattices = OCTAVES.map(({ frequency }) => createLattice(frequency));
     },
-    /** Returns the values as RGBA texels that hold their fraction in the green channel. */
+    /** RGBA texels with the fraction in the green channel. */
     update(time: number, { positions, times }: Ripples) {
       lattices.forEach(({ columns: latticeColumns, originX: x, originY: y, values }, octave) => {
         const slice = time * 0.045 * OCTAVES[octave].frequency / 2;

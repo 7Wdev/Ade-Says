@@ -1,4 +1,3 @@
-/** Shared by the greeting rotator and the build-time font subset. */
 export const GREETINGS = [
   { language: 'English', lang: undefined, text: 'Hello' },
   { language: 'Arabic', lang: 'ar', text: 'مرحبا' },

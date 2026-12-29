@@ -1,6 +1,6 @@
 import { onPageActivated } from '../../../lib/client/page-activation';
 
-/** Let the hero paint before asking for assets below the fold. */
+/** Lets the hero paint before asking for anything below the fold. */
 export function scheduleHomeWarmup(warm: () => void) {
   const afterLoad = () => {
     window.setTimeout(() => {

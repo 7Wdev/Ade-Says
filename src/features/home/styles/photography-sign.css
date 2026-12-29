@@ -1,6 +1,4 @@
-/* Carries the sign's soft shadow. On the tilted sign itself the browser blurs it the slow way, which
-   costs a phone several frames when the sign scrolls into view. One degree is invisible in a blur
-   this wide. */
+/* Holds the shadow. On the tilted sign itself the blur is slow on phones. */
 .profile-socials {
   display: flex;
   gap: 12px;

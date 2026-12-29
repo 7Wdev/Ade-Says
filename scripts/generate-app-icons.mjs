@@ -1,4 +1,3 @@
-/** Creates the square icons for the Home Screen, the app switcher and notifications from the portrait. */
 import { mkdir } from 'node:fs/promises';
 import sharp from 'sharp';
 

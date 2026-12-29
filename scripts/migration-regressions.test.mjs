@@ -151,7 +151,6 @@ test('bookmark tokens preserve bilingual words, whitespace and punctuation', () 
 });
 
 test('gallery visibility ignores the parts of a tile clipped by the canvas', () => {
-  // Above the fold the grid starts below the viewport top, so tiles projected over it stay hidden.
   assert.deepEqual(getVisibleCanvasRange(-432, 468, 5000), { top: 0, bottom: 468 });
   assert.deepEqual(getVisibleCanvasRange(1000, 1900, 5000), { top: 1000, bottom: 1900 });
   assert.deepEqual(getVisibleCanvasRange(4800, 5700, 5000), { top: 4800, bottom: 5000 });

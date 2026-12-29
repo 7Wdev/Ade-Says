@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 
 type ImageStatus = 'pending' | 'loaded' | 'failed';
 
-/** Track one photo per keyed mount. Cached images can finish before React attaches listeners. */
+/** Cached images can finish before React attaches its listeners. */
 export function usePhotoLoad(requested: boolean, retryOnce = false) {
   const ref = useRef<HTMLImageElement>(null);
   const [status, setStatus] = useState<ImageStatus>('pending');
@@ -23,7 +23,7 @@ export function usePhotoLoad(requested: boolean, retryOnce = false) {
         else onError();
         return;
       }
-      // Only pending requests need a fallback when a browser drops the load event.
+      // Browsers sometimes drop the load event.
       timer = window.setTimeout(reconcile, delay);
       delay = Math.min(delay * 2, 15000);
     };

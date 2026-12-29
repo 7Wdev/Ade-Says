@@ -7,7 +7,6 @@ import { extractArticleTocHeadings } from '../../features/article/lib/article-to
 import { createArticleChunks, getResponsiveChunkHeight } from '../../features/article/lib/article-virtualization.ts';
 import type { ReaderDocument, ReaderNode } from '../../types/article-reader';
 
-/** Preserve Markdown's URL handling and JSX property names, leaving interactive components to the reader. */
 function packChildren(children: ReactNode): ReaderNode[] {
   return Children.toArray(children).map((child): ReaderNode => {
     if (typeof child === 'string') return child;
@@ -19,7 +18,6 @@ function packChildren(children: ReactNode): ReaderNode[] {
   });
 }
 
-/** Parse each language once during the static build, including the deferred blocks. */
 export function compileArticle(content: string): ReaderDocument {
   const chunks = createArticleChunks(content);
   return {

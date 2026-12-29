@@ -4,8 +4,7 @@ import { parseBilingualContent } from '../../features/article/lib/bilingual-cont
 import { compileArticle } from './compile-article';
 import type { PostReaderRecord, PostRecord } from '../../types/content';
 
-// Chromium rounds translucent PNG and WebP pixels differently. Use native-resolution
-// lossless variants for the opaque specimens and keep the translucent cover as PNG.
+// Browsers round translucent pixels differently, so these samples stay lossless.
 const losslessSamples = import.meta.glob<ImageMetadata>(
   '../../content/posts/02-steganography/assets/{carrier-lsb,hidden-source}.png',
   { eager: true, import: 'default' },
@@ -15,7 +14,6 @@ const losslessSampleUrls = import.meta.glob<string>(
   { eager: true, import: 'default', query: '?url' },
 );
 
-/** Projects a repository record into the data needed to render and hydrate the reader. */
 export async function buildPostReader({ meta, pages }: PostRecord): Promise<PostReaderRecord> {
   const variants = new Map(await Promise.all(Object.entries(losslessSamples)
     .filter(([path]) => pages.some(({ content }) => content.includes(losslessSampleUrls[path])))

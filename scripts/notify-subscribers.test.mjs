@@ -12,7 +12,6 @@ import {
 const pause = async () => undefined;
 const answer = (status, body) => new Response(typeof body === 'string' ? body : JSON.stringify(body), { status });
 
-/** Answers each request with the next response and records what was asked. */
 function mockFetch(...responses) {
   const requests = [];
   const fetch = async (url, options) => {

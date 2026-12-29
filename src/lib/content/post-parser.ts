@@ -3,7 +3,7 @@ export interface ParsedMarkdownDocument {
   fields: Record<string, string>;
 }
 
-/** Parses the repository's intentionally flat YAML-compatible frontmatter contract. */
+/** Front matter is a flat list of `key: value` lines. */
 export function parseMarkdownDocument(rawMarkdown: string): ParsedMarkdownDocument {
   const normalizedMarkdown = rawMarkdown.replace(/^\uFEFF/, '');
   const frontmatterMatch = /^---\r?\n([\s\S]+?)\r?\n---\r?\n([\s\S]*)$/.exec(normalizedMarkdown);
@@ -41,7 +41,7 @@ export function parseMarkdownDocument(rawMarkdown: string): ParsedMarkdownDocume
   };
 }
 
-/** Maps the established index, numeric-prefix, and lexical page ordering contract. */
+/** Index first, then numbered files, then the rest. */
 export function getPostPageOrder(filename: string): number {
   if (/^(index|main)\.md$/i.test(filename)) {
     return 0;
@@ -51,7 +51,6 @@ export function getPostPageOrder(filename: string): number {
   return numericPrefix ? Number(numericPrefix) : Number.MAX_SAFE_INTEGER;
 }
 
-/** Produces a stable page identifier without changing nested authoring paths. */
 export function getPostPageId(filename: string): string {
   return filename.replace(/\.md$/i, '').replace(/\\/g, '/');
 }

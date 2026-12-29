@@ -27,7 +27,6 @@ test('portrait clips the animated silk to its silhouette and keeps the photo vis
   if (supportsWebGL) {
     const canvas = portrait.locator('[data-portrait-silk]');
     await expect(canvas).toHaveAttribute('data-silk-renderer', browserName === 'chromium' ? 'worker' : /worker|main/);
-    // A canvas drawn by a worker reports its new size with the next committed frame.
     await expect.poll(() => canvas.evaluate((element: HTMLCanvasElement) => {
       const deviceScale = Math.min(window.devicePixelRatio, 1.35);
       return Math.max(
@@ -35,7 +34,7 @@ test('portrait clips the animated silk to its silhouette and keeps the photo vis
         Math.abs(element.height - element.parentElement!.clientHeight * deviceScale),
       );
     })).toBeLessThanOrEqual(1);
-    // Mobile toolbars fire resize while scrolling. An unchanged size must not redraw the silk.
+    // Mobile toolbars fire resize events while scrolling.
     const [before, after] = await page.evaluate(() => {
       const count = () => document.documentElement.dataset.silkResizes;
       const initial = count();
@@ -45,7 +44,6 @@ test('portrait clips the animated silk to its silhouette and keeps the photo vis
     expect(after).toBe(before);
   }
 
-  // The worker can report readiness before the browser composites its first frame.
   let strongestSilk = 0;
   let corners: number[] = [];
   const measure = async () => {
@@ -64,7 +62,6 @@ test('portrait clips the animated silk to its silhouette and keeps the photo vis
   };
 
   await expect.poll(measure).toBeGreaterThan(15);
-  // The top corners should reveal the charcoal card while the silk is visible beside the head.
   expect(Math.max(...corners)).toBeLessThan(10);
 });
 

@@ -1,7 +1,6 @@
 import { NARRATION_LABELS } from '../lib/narration-labels';
 import type { NarrationLang } from '../../../types/narration';
 
-/** Displays while the narration controls are being downloaded. */
 export function NarrationLoading({ lang, onClose }: { lang: NarrationLang; onClose: () => void }) {
   const labels = NARRATION_LABELS[lang];
   return (

@@ -1,6 +1,5 @@
 import { steadyImage } from '../../../lib/client/steady-image';
 
-/** Coordinates pointer hover and button activation for the homepage topic cards. */
 export function installTopicGallery(gallery: HTMLElement) {
   let activePanel: HTMLElement | null = null;
   const touchInput = window.matchMedia('(hover: none) and (pointer: coarse)');
@@ -8,7 +7,7 @@ export function installTopicGallery(gallery: HTMLElement) {
   const updatePanel = (panel: HTMLElement, expanded: boolean) => {
     const mask = panel.querySelector<HTMLElement>('.gallery-panel-mask');
     if (mask && !mask.hasAttribute('data-morphing')) {
-      // Put the closed outline in place first, so there is a shape to start from.
+      // Set the closed outline first, so there is a shape to start from.
       mask.setAttribute('data-morphing', '');
       void getComputedStyle(mask).clipPath;
     }
@@ -33,7 +32,6 @@ export function installTopicGallery(gallery: HTMLElement) {
     const trigger = panel.querySelector('button');
     const image = panel.querySelector<HTMLImageElement>('.gallery-img');
     if (image) {
-      // Decode after the browser's lazy request, before the visitor starts a zoom.
       void steadyImage(image).then((usable) => {
         if (usable) image.dataset.ready = '';
       });
@@ -48,7 +46,7 @@ export function installTopicGallery(gallery: HTMLElement) {
     });
     trigger?.addEventListener('pointerdown', (event) => { lastPointerType = event.pointerType; });
     trigger?.addEventListener('click', (event) => {
-      // Some WebKit versions dispatch click as MouseEvent without a pointerType.
+      // Some WebKit versions send a click without a pointerType.
       const pointerType = (event as PointerEvent).pointerType || (event.detail > 0 ? lastPointerType : '');
       lastPointerType = '';
       const usesTouch = pointerType === 'touch' || pointerType === 'pen' || touchInput.matches;

@@ -5,10 +5,10 @@ import { M3eShapeElement } from '@m3e/web/shape';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const OUTPUT_FILE = resolve(ROOT, 'src/generated/footer-shapes.svg');
-// Material publishes hundredths of a percent. Whole numbers at that scale keep every digit.
+// Material publishes hundredths of a percent.
 const SCALE = 100;
 const SIZE = 100 * SCALE;
-// The footer draws each shape about 42 px wide, so this moves an edge by about 0.02 px.
+// About 0.02 px at the size of the footer.
 const TOLERANCE = 0.05 * SCALE;
 
 function distanceToSegment([x, y], [x1, y1], [x2, y2]) {
@@ -19,7 +19,7 @@ function distanceToSegment([x, y], [x1, y1], [x2, y2]) {
   return Math.hypot(x - x1 - position * dx, y - y1 - position * dy);
 }
 
-/** Drops vertices that lie on the line between their neighbours. */
+/** Drops points that lie on the line between their neighbours. */
 function simplify(points) {
   let farthest = 0;
   let split = 0;

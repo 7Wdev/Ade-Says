@@ -1,4 +1,4 @@
-/* Match the article controls' intrinsic dimensions before M3E upgrades the markup. */
+/* Sizes and colors of the M3E controls before their elements are defined. */
 .post-back-link:not(:defined) {
   position: relative;
   display: inline-flex;
@@ -96,7 +96,6 @@
   background-color: var(--md-sys-color-outline-variant);
 }
 
-/* The hint next to the button is taller, and the row is centered on it. */
 @media (max-width: 768px), (hover: none) and (pointer: coarse) {
   .article-floating-actions {
     min-block-size: 3.5rem;
@@ -109,7 +108,6 @@
   }
 }
 
-/* The floating controls belong to the first paint too, so they use the finished sizes and colors. */
 :is(.article-share-fab, .article-toc-toggle):not(:defined) {
   place-items: center;
   cursor: pointer;
@@ -146,7 +144,6 @@
     color: var(--md-sys-color-on-primary-container);
   }
 
-  /* The drawer rests outside the viewport, so its handle can appear before its list is measured. */
   .article-toc-rail.is-handle-ready {
     visibility: visible;
     opacity: 1;

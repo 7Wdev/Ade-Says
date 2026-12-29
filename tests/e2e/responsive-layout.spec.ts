@@ -33,7 +33,6 @@ for (const { name, width, height } of SCREENS) {
         document.documentElement.scrollWidth - document.documentElement.clientWidth
       )), `${route} scrolls sideways`).toBeLessThanOrEqual(0);
 
-      // The brand and the controls share one row of the navbar at every width.
       const navbar = await box(page, '.navbar');
       const controls = await box(page, width < 660 ? '.navbar-toggle' : '.navbar-links');
       const brand = await box(page, '.navbar-brand');
@@ -50,7 +49,6 @@ test('the menu button gives way to the links at 660 pixels', async ({ page }) =>
   const opener = page.locator('[data-mobile-menu-open]');
   await opener.click();
   await expect(page.locator('#mobile-navigation')).toBeVisible();
-  // Unfolding the phone closes the menu, because its button is gone.
   await page.setViewportSize({ width: 660, height: 800 });
   await expect(page.locator('#mobile-navigation')).toBeHidden();
   await expect(opener).toBeHidden();
@@ -103,7 +101,6 @@ test('article tools share one row and the bookmark hint stays compact', async ({
     const back = await box(page, '.post-back-link');
     const languages = await box(page, '.lang-switcher');
     expect(Math.abs(back.y + back.height / 2 - languages.y - languages.height / 2), `at ${width} pixels`).toBeLessThan(2);
-    // The entrance scales the hint, so compare its layout width.
     const hint = page.locator('.article-bookmark-toast');
     await expect(hint).toBeAttached();
     expect(await hint.evaluate((element: HTMLElement) => element.offsetWidth)).toBeLessThanOrEqual(544);

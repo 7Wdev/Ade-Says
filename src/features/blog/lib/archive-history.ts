@@ -2,7 +2,7 @@ type ArchiveLocation = {
   scrollY: number;
 };
 
-/** Save the archive position on its own history entry before opening a result. */
+/** Remembers the scroll position in the archive's own history entry. */
 export function installArchiveHistory(archive: HTMLElement) {
   archive.addEventListener('click', (event) => {
     if (event.defaultPrevented || event.button !== 0 || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
@@ -12,7 +12,7 @@ export function installArchiveHistory(archive: HTMLElement) {
     history.replaceState({ ...history.state, archivePosition: position }, '');
   }, { capture: true });
 
-  // A history visit can clamp the position before the toolbar and fonts settle.
+  // The browser may clamp the position before the fonts settle.
   const restore = async (position: ArchiveLocation) => {
     const toolbar = archive.querySelector('m3e-toolbar');
     const search = archive.querySelector('m3e-search-bar');

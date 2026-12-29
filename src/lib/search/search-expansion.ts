@@ -53,7 +53,7 @@ function findFuzzyMatches(queryToken: string, index: SearchIndex): ExpandedSearc
     }));
 }
 
-/** Expands a query token through exact, prefix, typo, then substring matching. */
+/** Tries exact, prefix, typo, then substring matches. */
 export function expandSearchToken(
   queryToken: string,
   index: SearchIndex,

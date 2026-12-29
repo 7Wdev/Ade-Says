@@ -9,7 +9,6 @@ for (const [slug, openingWord] of [
     await page.setViewportSize({ width: 390, height: 844 });
     await mockThirdParties(page);
     await page.addInitScript(() => {
-      // Install before parser execution so brief removal also fails the test.
       const trackReader = new MutationObserver((records) => {
         for (const record of records) {
           for (const node of record.removedNodes) {

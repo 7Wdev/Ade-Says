@@ -13,7 +13,6 @@ const { fields, content } = parseMarkdownDocument(readFileSync(join(post, 'index
 const destination = join('.cache/narration', slug, 'draft');
 mkdirSync(destination, { recursive: true });
 
-// Drafts deliberately expose unhandled notation. Never feed raw markup to Studio automatically.
 for (const [language, body] of Object.entries(parseBilingualContent(content))) {
   if (!body) continue;
   const title = language === 'ar' ? fields.titleAr : fields.title;

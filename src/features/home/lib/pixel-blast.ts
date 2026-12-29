@@ -3,7 +3,7 @@ import { startCanvasWorker } from './canvas-worker';
 import type { Viewport } from './pixel-blast-playback';
 import type { PixelWorkerMessage } from './pixel-blast-worker';
 
-/** A momentum scroll reports positions every frame. This much silence means that it has stopped. */
+/** Momentum scrolls report every frame. This much silence means it stopped. */
 const SCROLL_REST_MS = 140;
 
 type Renderer = {
@@ -47,7 +47,6 @@ async function startLocal(canvas: HTMLCanvasElement, timeOffset: number, economy
   if (scene) return createPixelPlayback(scene, timeOffset, economy);
 }
 
-/** Bridges DOM measurements, visibility, and pointer input to the pixel renderer. */
 export async function mountPixelBlast(canvas: HTMLCanvasElement) {
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   const mobile = window.matchMedia('(max-width: 768px)');
@@ -113,18 +112,17 @@ export async function mountPixelBlast(canvas: HTMLCanvasElement) {
     }
     if (nextCovered === covered) return;
     covered = nextCovered;
-    // A paused WebGL canvas can still be composited behind the opaque section.
+    // A paused canvas behind the opaque section still costs compositing.
     surface?.toggleAttribute('data-pixel-occluded', covered);
     syncPlayback();
   };
   const scheduleCoverUpdate = () => { visibilityFrame ||= window.requestAnimationFrame(updateCover); };
-  // A single delivery can include both an exit and an entry during a fast scroll.
+  // A fast scroll can deliver an exit and an entry together.
   const trackCovers = () => {
     if (nearbyCovers.size) window.addEventListener('scroll', scheduleCoverUpdate, { passive: true });
     else window.removeEventListener('scroll', scheduleCoverUpdate);
     scheduleCoverUpdate();
   };
-  // Drawing the page's next rows and drawing this canvas share one graphics queue on a phone.
   const restDuringScroll = () => {
     if (scrollTimer) window.clearTimeout(scrollTimer);
     else activeRenderer.setScrolling(true);

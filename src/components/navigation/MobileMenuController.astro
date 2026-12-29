@@ -1,4 +1,4 @@
-<!-- A slow module download must not block the first tap or native links. -->
+{/* Inline, so the menu works before any module has loaded. */}
 <script is:inline>
   (() => {
     const opener = document.querySelector('[data-mobile-menu-open]');
@@ -11,11 +11,9 @@
     let settleTimer = 0;
     let uncoverTimer = 0;
 
-    // See src/lib/client/page-cover.ts. The page is uncovered once the closing animation ends.
     const reportCover = (covered) => document.dispatchEvent(new CustomEvent('ade:page-cover', { detail: covered }));
 
-    // Restyles the entire page, so it follows the first animation frame instead of delaying it.
-    // The overlay covers the page and keeps the keyboard focus in the meantime.
+    // Restyles the whole page, so it waits for the first animation frame.
     function settle(open) {
       content.toggleAttribute('inert', open);
       document.body.classList.toggle('mobile-menu-open', open);

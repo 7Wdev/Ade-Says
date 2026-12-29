@@ -4,7 +4,6 @@ import { createPixelField } from '../src/features/home/lib/pixel-blast-field.ts'
 import { createPixelPlayback } from '../src/features/home/lib/pixel-blast-playback.ts';
 import { createPixelScene } from '../src/features/home/lib/pixel-blast-scene.ts';
 
-/** Advance one display refresh at a time, including pauses when the canvas is covered. */
 function createClock(t) {
   let now = 0;
   let callback;

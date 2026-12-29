@@ -1,4 +1,3 @@
-/** DOM helpers for stable bookmark word indices. */
 export type ArticleBookmarkLineMarkerState = {
   sequence: number;
   side: 'left' | 'right';
@@ -27,10 +26,10 @@ function getWordIndexState(root: HTMLElement) {
   return state;
 }
 
-/** Assigns bookmark indexes in document order after the rendered words change. */
+/** Numbers the words in document order. Bookmarks are stored by this index. */
 export function normalizeArticleWordIndexes(root: HTMLElement) {
   const state = typeof MutationObserver === 'undefined' ? undefined : getWordIndexState(root);
-  // React can commit a block immediately before a key or pointer handler runs.
+  // React may have added a block just before this event.
   if (state && state.observer.takeRecords().length === 0 && !state.dirty) return;
 
   const words = root.querySelectorAll<HTMLElement>('.article-word');

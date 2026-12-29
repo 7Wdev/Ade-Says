@@ -9,7 +9,6 @@ import {
 const VIRTUAL_MOTION_REFRESH_MS = 1000;
 const REDUCED_MOTION_QUERY = '(prefers-reduced-motion: reduce)';
 
-/** Tracks the operating-system motion preference without assuming matchMedia support. */
 export function useReducedMotionPreference() {
   const [reducedMotion, setReducedMotion] = useState(() => (
     typeof window !== 'undefined'
@@ -32,7 +31,6 @@ export function useReducedMotionPreference() {
   return reducedMotion;
 }
 
-/** Measures a masonry container and remains functional without ResizeObserver. */
 export function useElementMetrics<TElement extends HTMLElement>() {
   const ref = useRef<TElement | null>(null);
   const [metrics, setMetrics] = useState(() => ({ pageTop: 0, width: 0 }));
@@ -89,7 +87,7 @@ export function useElementMetrics<TElement extends HTMLElement>() {
   return [ref, metrics] as const;
 }
 
-/** Recenter the virtual window only after the visitor has used part of its overscan. */
+/** Updates only after a scroll has used up part of the overscan. */
 export function useWindowMetrics(scrollThreshold: number) {
   const [metrics, setMetrics] = useState(() => ({
     scrollY: typeof window === 'undefined' ? 0 : window.scrollY,
@@ -136,7 +134,6 @@ export function useWindowMetrics(scrollThreshold: number) {
   return metrics;
 }
 
-/** Briefly freezes autonomous column motion while the user scrolls. */
 export function useColumnMotionFreeze() {
   const [scrolling, setScrolling] = useState(false);
 
@@ -162,7 +159,6 @@ export function useColumnMotionFreeze() {
   return scrolling;
 }
 
-/** Maintains a stable animation timeline across temporary motion freezes. */
 export function useMotionTimeline(paused: boolean) {
   const [motionTime, setMotionTime] = useState(0);
   const startedAtRef = useRef<number | null>(null);

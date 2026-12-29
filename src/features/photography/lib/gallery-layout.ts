@@ -2,7 +2,6 @@ import type { PhotoAsset } from '../../../types/photography';
 
 const GALLERY_COLUMN_SPEED_PX_PER_SECOND = 38;
 
-/** The opening thumbnails are selected from these fields before the full photo records are needed. */
 export type MasonryPhoto = Pick<PhotoAsset, 'height' | 'id' | 'thumbSrc' | 'width'>;
 
 export interface MasonryItem<TPhoto extends MasonryPhoto = PhotoAsset> {
@@ -41,7 +40,6 @@ function clamp(value: number, min: number, max: number) {
   return Math.min(Math.max(value, min), max);
 }
 
-/** Returns the responsive column count used by the gallery layout. */
 export function getGalleryColumnCount(width: number) {
   if (width >= 1560) return 5;
   if (width >= 1120) return 4;
@@ -49,12 +47,11 @@ export function getGalleryColumnCount(width: number) {
   return 2;
 }
 
-/** Keeps every column moving at the same apparent pixel speed. */
+/** Every column moves at the same speed in pixels. */
 export function getColumnDurationMs(height: number) {
   return (Math.max(height, 1) / GALLERY_COLUMN_SPEED_PX_PER_SECOND) * 1000;
 }
 
-/** Builds the deterministic masonry geometry shared by rendering and virtualization. */
 export function buildMasonryLayout<TPhoto extends MasonryPhoto>(
   photos: readonly TPhoto[],
   width: number,
@@ -104,7 +101,6 @@ export function buildMasonryLayout<TPhoto extends MasonryPhoto>(
   };
 }
 
-/** Selects only repeated column items that intersect the overscanned viewport. */
 export function getVirtualColumnItems<TPhoto extends MasonryPhoto>(
   column: MasonryColumn<TPhoto>,
   visibleTop: number,
@@ -120,7 +116,7 @@ export function getVirtualColumnItems<TPhoto extends MasonryPhoto>(
 
   if (!column.items.length) return virtualItems;
 
-  // Include the neighboring cycles at fractional boundaries. The tile checks below decide visibility.
+  // Include the neighboring cycles. The checks below decide what is visible.
   const firstRepeat = Math.floor((visibleTop - signedOffset) / cycleHeight) - 1;
   const lastRepeat = Math.ceil((visibleBottom - signedOffset) / cycleHeight);
 
@@ -129,7 +125,7 @@ export function getVirtualColumnItems<TPhoto extends MasonryPhoto>(
     let low = 0;
     let high = column.items.length;
 
-    // Tile bottoms are ordered inside each column, so skip directly to the first visible tile.
+    // Tiles are sorted by their bottom edge, so skip to the first visible one.
     while (low < high) {
       const middle = Math.floor((low + high) / 2);
       const item = column.items[middle];
@@ -153,7 +149,6 @@ export function getVirtualColumnItems<TPhoto extends MasonryPhoto>(
   return virtualItems;
 }
 
-/** The canvas clips repeated tiles above and below it, so only this part of the viewport shows photos. */
 export function getVisibleCanvasRange(viewportTop: number, viewportBottom: number, canvasHeight: number) {
   return { top: Math.max(viewportTop, 0), bottom: Math.min(viewportBottom, canvasHeight) };
 }

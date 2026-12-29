@@ -94,7 +94,7 @@
   gap: 8px;
   width: min(342px, 100%);
   margin-top: 28px;
-  /* Decorative. Leaving the outlines out of hit testing keeps every tap on the page fast. */
+  /* Decoration. Skipping hit tests keeps taps fast. */
   pointer-events: none;
 }
 
@@ -123,7 +123,6 @@
 
 .footer-nav-group m3e-button {
   align-self: flex-start;
-  /* Lines up the label with the heading. */
   margin-inline-start: -12px;
 }
 

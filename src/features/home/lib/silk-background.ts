@@ -25,10 +25,7 @@ async function startWorker(canvas: HTMLCanvasElement, options: SilkOptions, size
   };
 }
 
-/**
- * Renders the silk texture on an HTML canvas so CSS can mask it independently of the portrait SVG.
- * A worker draws it, so compiling the shader and drawing 60 frames a second cannot interrupt a scroll.
- */
+/** Draws the silk in a worker, so it cannot interrupt a scroll. */
 export async function mountSilkBackground(canvas: HTMLCanvasElement, options: SilkOptions) {
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   let target = canvas;

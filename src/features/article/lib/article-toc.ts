@@ -17,7 +17,6 @@ function normalizeMarkdownHeadingLabel(label: string) {
     .trim();
 }
 
-/** Extracts ATX headings while excluding fenced code from the article TOC. */
 export function extractArticleTocHeadings(markdown: string): ArticleTocHeadingDescriptor[] {
   const headings: ArticleTocHeadingDescriptor[] = [];
   let fenceMarker = '';

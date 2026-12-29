@@ -5,7 +5,6 @@ export type ArticleBookmarkStore = Record<string, {
   wordIndex: number;
 }>;
 
-/** Reads and validates bookmark data without changing its persisted schema. */
 export function readArticleBookmarks(): ArticleBookmarkStore {
   if (typeof window === 'undefined') {
     return {};
@@ -43,7 +42,6 @@ export function readArticleBookmarks(): ArticleBookmarkStore {
   }
 }
 
-/** Writes the versioned bookmark store when browser storage is available. */
 export function writeArticleBookmarks(bookmarks: ArticleBookmarkStore) {
   if (typeof window === 'undefined') {
     return;
@@ -52,6 +50,6 @@ export function writeArticleBookmarks(bookmarks: ArticleBookmarkStore) {
   try {
     window.localStorage.setItem(ARTICLE_BOOKMARK_STORAGE_KEY, JSON.stringify(bookmarks));
   } catch {
-    // Private browsing and storage policies must not disable article reading.
+    // Storage can be blocked.
   }
 }

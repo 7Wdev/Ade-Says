@@ -148,7 +148,7 @@ function ArticlePage({ post }: ArticlePageProps) {
     tocRef,
   } = useArticleTocController({ lang, bookmarkKey: narrationKey });
   const tocSourceHeadings = activeContent?.headings ?? [];
-  // The handle is part of the first paint. Its list still has to be measured after hydration.
+  // The handle is in the first paint. Its list is measured after hydration.
   const [initialNarrationKey] = useState(narrationKey);
   const isTocHandleReady = narrationKey === initialNarrationKey && tocSourceHeadings.length > 0;
   const bookmarkKey = narrationKey;
@@ -237,8 +237,7 @@ function ArticlePage({ post }: ArticlePageProps) {
   }, [handleLanguageChange]);
 
   const showArabic = useCallback(() => {
-    // Start the Arabic subset while React prepares the translated blocks.
-    // A failed font transfer must never block switching to the fallback face.
+    // Load the Arabic font while React prepares the blocks.
     const family = getComputedStyle(document.documentElement).getPropertyValue('--font-arabic');
     if (family && document.fonts?.load) {
       void document.fonts.load(`400 18px ${family}`, ARTICLE_LANGUAGE_LABELS.ar).catch(() => undefined);
@@ -358,7 +357,7 @@ function ArticlePage({ post }: ArticlePageProps) {
     }
   }, []);
 
-  // Lets [id].astro repeat a tap that arrived before these handlers existed.
+  // [id].astro repeats a tap that came before hydration.
   useEffect(() => {
     document.dispatchEvent(new Event('ade:article-ready'));
   }, []);

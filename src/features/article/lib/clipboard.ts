@@ -1,4 +1,4 @@
-/** Copies text using the modern API with a compatibility fallback for older browsers. */
+/** Falls back to `execCommand` where the Clipboard API is missing. */
 export async function copyTextToClipboard(text: string) {
   if (navigator.clipboard?.writeText) {
     await navigator.clipboard.writeText(text);

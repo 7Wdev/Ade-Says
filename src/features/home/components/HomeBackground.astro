@@ -7,7 +7,7 @@
 
   const canvas = document.querySelector<HTMLCanvasElement>('[data-home-background]');
   if (canvas) {
-    // Give the browser a paint before compiling and linking the decorative shader.
+    // Let the page paint before compiling the shader.
     window.requestAnimationFrame(() => {
       window.setTimeout(async () => {
         const cleanup = await mountPixelBlast(canvas);

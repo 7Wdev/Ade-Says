@@ -5,19 +5,14 @@ import { GREETINGS } from './src/features/home/model/greetings.ts';
 import { materialSymbols as materialSymbolsProvider } from './src/lib/assets/material-symbols-provider.ts';
 import { modulePreloads } from './src/lib/assets/module-preloads.ts';
 
-/** Keep each greeting's shaping tables and variable weights while requesting only its characters. */
 function greetingOptions(language) {
   const glyphs = GREETINGS.filter(({ lang }) => lang === language).flatMap(({ text }) => [...text]);
   return { experimental: { glyphs } };
 }
 
-/**
- * Every character the interface and English articles use. The core faces come first in their font
- * stacks and hold only these glyphs. The full families follow them, so any other character still
- * resolves to the same design, and downloads the full face only when it appears.
- */
+// All characters of the interface and the English articles. The full fonts load only when needed.
 const coreGlyphs = [
-  // WebKit also looks up the line breaks inside a paragraph, and would fetch the full face for them.
+  // WebKit looks up line breaks too, and would load the full font for them.
   '\n',
   ...Array.from({ length: 0x7f - 0x20 }, (_, index) => String.fromCodePoint(0x20 + index)),
   ...'\u00a0\u200b©·×–—‘’“”•…',
@@ -65,7 +60,7 @@ const materialSymbolGlyphs = [
   'tune',
 ];
 
-/** The icons outside the blog and reader. One small face stays cached across these pages. */
+// Icons used outside the blog and the articles.
 const coreSymbolGlyphs = [
   'arrow_back',
   'arrow_forward',
@@ -86,8 +81,6 @@ const materialSymbols = {
 
 export default defineConfig({
   build: {
-    // A stylesheet request blocks the first paint for a round trip, and on a slow connection it also
-    // shares bandwidth with the fonts and scripts. Every page carries its own styles instead.
     inlineStylesheets: 'always',
   },
   compressHTML: true,
@@ -146,8 +139,7 @@ export default defineConfig({
       name: 'Noto Sans Arabic',
       options: {
         experimental: {
-          // Browsers take the line height from the face that has a space. Without one here, every
-          // English article also downloads the 31 KB Latin face of the full Arabic family.
+          // Without its own space, the browser would load the full family for the line height.
           glyphs: [...ARTICLE_LANGUAGE_LABELS.ar, ' '],
         },
       },
@@ -212,7 +204,6 @@ export default defineConfig({
     service: { entrypoint: './src/lib/assets/image-service.ts', config: {} },
   },
   integrations: [react(), modulePreloads({
-    // Not the articles. Their reader is larger than their cover and would delay it.
     routes: ['/', '/blog', '/photography', '/photography/[catalogSlug]', '/portfolio'],
   })],
   markdown: {

@@ -32,9 +32,8 @@ const hasMath = reader.pages.some(page => page.en.hasMath || page.ar?.hasMath);
     <link as="image" fetchpriority="low" href={post.meta.thumbnail} rel="preload" slot="preload" />
   )}
   <script is:inline>
-    // The article sits inside the theme element. Once that element's code arrives, the browser inserts
-    // the article again and restarts its entrance, long after the reader began on a slow connection.
-    // Continue the entrance from where it was, before the browser draws the next frame.
+    // When M3E defines the theme element, the browser reinserts the article and restarts its entrance.
+    // Continue it from where it was.
     (() => {
       let article;
       let started;
@@ -53,7 +52,7 @@ const hasMath = reader.pages.some(page => page.en.hasMath || page.ar?.hasMath);
     })();
   </script>
   <script is:inline>
-    // The controls are visible before they work. Repeat the last early tap once they do.
+    // Repeat the last tap that came before hydration.
     (() => {
       let pressed;
       const remember = (event) => { pressed = event.target.closest('[data-early-tap]') ?? pressed; };

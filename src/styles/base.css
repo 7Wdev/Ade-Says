@@ -5,7 +5,7 @@
 }
 
 html {
-  /* Phones otherwise enlarge some text after rotating to landscape. */
+  /* Phones enlarge text after rotating. */
   text-size-adjust: 100%;
   color-scheme: dark;
   scrollbar-gutter: stable;
@@ -19,9 +19,9 @@ body {
   font-family: var(--md-sys-typescale-body-font);
   font-size: 16px;
   line-height: 1.5;
-  /* Firefox otherwise ignores the display font's kerning around spaces, which widens headings. */
+  /* Firefox skips kerning around spaces by default. */
   font-kerning: normal;
-  /* macOS draws heavier text by default. The first line covers Safari and Chrome, the second Firefox. */
+  /* macOS draws text heavier by default. */
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   min-height: 100vh;

@@ -38,7 +38,6 @@ test('Topics keeps a dark surface inside the animated crop during a slow downloa
     await stalled;
     await route.continue();
   });
-  // Playwright photographs WebKit only after the load event, which would wait for the stalled file.
   await page.route('/', async (route) => {
     const response = await route.fetch();
     const body = (await response.text()).replaceAll('loading="eager"', 'loading="lazy"');
@@ -77,7 +76,6 @@ test('Topics preserves shape and selection for touch, mouse, and keyboard', asyn
     await economics.tap();
     await expect(panel).toHaveCSS('transition-property', /flex/);
     await expect(panel.locator('.gallery-img')).toHaveCount(1);
-    // Chromium and Firefox zoom through a registered property, WebKit through the transform itself.
     await expect(panel.locator('.gallery-img')).toHaveCSS('transition-property', /transform|--topic-zoom/);
     await expect(economics).toHaveAttribute('aria-expanded', 'true');
     await expect(shape).toHaveAttribute('data-shape', 'pixel-triangle');
@@ -135,7 +133,7 @@ test('opening and closing a Topics card never moves a picture to another layer',
   await gallery.evaluate((element) => element.scrollIntoView({ block: 'center' }));
   await expect(gallery.locator('.gallery-img[data-ready]')).toHaveCount(7);
 
-  // A phone draws a picture again when it enters or leaves a layer, which shows as a flicker.
+  // Phones redraw a picture that enters or leaves a layer, which shows as a flicker.
   const inGallery = new Set<string>();
   const session = await page.context().newCDPSession(page);
   const { root } = await session.send('DOM.getDocument', { depth: -1 });
@@ -168,7 +166,6 @@ test('Topics has its final collapsed crop before JavaScript loads', async ({ bro
     const staticPage = await context.newPage();
     await staticPage.goto('/');
     const crop = await getCrop(staticPage);
-    // A closed card draws no outline. Its shape would lie outside the panel and only cost time.
     expect(crop.path).toBe('none');
     expect(crop).toEqual(await getCrop(page));
   } finally {

@@ -9,7 +9,7 @@ type RenderCanvas = HTMLCanvasElement | OffscreenCanvas;
 
 export function getPixelContext(canvas: RenderCanvas) {
   return canvas.getContext('webgl', {
-    // The page behind is black too. An opaque canvas spares the browser a full-screen blend per frame.
+    // An opaque canvas saves a full-screen blend per frame.
     alpha: false,
     antialias: false,
     powerPreference: 'high-performance',
@@ -17,7 +17,6 @@ export function getPixelContext(canvas: RenderCanvas) {
   }) as WebGLRenderingContext | null;
 }
 
-/** Keeps shader inputs and rendering identical on the main thread and in the worker. */
 export async function createPixelScene(canvas: RenderCanvas, gl: WebGLRenderingContext) {
   const program = await createProgram(gl, compositeShader);
   const vertexBuffer = gl.createBuffer();
@@ -65,7 +64,7 @@ export async function createPixelScene(canvas: RenderCanvas, gl: WebGLRenderingC
     field.resize(width, height, CELL_SIZE * dpr);
     const { columns, rows, originX, originY } = field.size;
 
-    // Mobile toolbar motion can resize the canvas without changing the cell grid.
+    // A mobile toolbar resizes the canvas without changing the grid.
     if (allocated.columns !== columns || allocated.rows !== rows) {
       allocated = { columns, rows };
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, columns, rows, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);

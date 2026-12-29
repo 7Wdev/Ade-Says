@@ -1,4 +1,4 @@
-/* Published articles retain the colors from their original Material theme. */
+/* Colors that these articles were published with. */
 
 :root[data-article-id="01-my-first-post"] {
   --app-nav-tonal-container: #58d4f7;

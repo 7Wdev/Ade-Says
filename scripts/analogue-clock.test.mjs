@@ -9,9 +9,7 @@ import {
   resolveClockHandAngles,
 } from "../src/features/home/model/analogue-clock-model.ts";
 
-// Published SparkFun ClockClock motor order. The UI's six faces use the
-// documented physical-to-row-major permutation below.
-// https://learn.sparkfun.com/tutorials/the-clockclock-project/software-setup-and-programming
+// From https://learn.sparkfun.com/tutorials/the-clockclock-project/software-setup-and-programming
 const sparkFunMotorAngles = [
   [270, 180, 0, 180, 270, 0, 90, 180, 0, 180, 90, 0],
   [180, 180, 0, 180, 0, 0, 225, 225, 225, 225, 225, 225],

@@ -15,7 +15,7 @@ const known = {
   <span data-notification-label>Subscribe</span>
 </m3e-button>
 
-{/* Runs before the button is painted, so a returning subscriber never sees it change color. */}
+{/* Runs before paint, so subscribers never see the color change. */}
 <script is:inline define:vars={{ known }}>
   (() => {
     const permission = window.Notification?.permission;
@@ -23,7 +23,7 @@ const known = {
     try {
       subscribed = localStorage.getItem(known.key) === 'subscribed';
     } catch {
-      // Without storage the live subscription decides, once it is known.
+      // Storage can be blocked.
     }
     const status = permission === 'denied' ? known.denied : permission === 'granted' && subscribed ? known.granted : null;
     if (!status) return;

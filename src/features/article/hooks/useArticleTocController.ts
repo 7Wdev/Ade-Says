@@ -37,7 +37,6 @@ interface ArticleTocControllerOptions {
   bookmarkKey: string;
 }
 
-/** Coordinates M3E TOC selection, article scrolling, and the responsive drawer gesture. */
 export function useArticleTocController({
   lang,
   bookmarkKey,
@@ -153,7 +152,6 @@ export function useArticleTocController({
 
       const top = `${itemTop}px`;
       const height = `${itemHeight}px`;
-      // An active section usually spans many frames of scrolling.
       if (activeIndicator.style.top !== top) activeIndicator.style.top = top;
       if (activeIndicator.style.height !== height) activeIndicator.style.height = height;
       if (activeIndicator.style.visibility !== 'visible') activeIndicator.style.visibility = 'visible';
@@ -222,8 +220,7 @@ export function useArticleTocController({
       let activeHeading = lockedHeading ?? headings[0];
 
       if (!lockedHeading) {
-        // Usually only the two headings surrounding the viewport can change selection.
-        // Read live positions so late images and virtualized chunks can still shift them.
+        // Read live positions, because late images still move the headings.
         let index = Math.max(0, lastActiveHeading ? headings.indexOf(lastActiveHeading) : 0);
         while (index > 0 && headings[index].getBoundingClientRect().top > activationLine) {
           index--;
@@ -276,7 +273,7 @@ export function useArticleTocController({
         return;
       }
 
-      // Heading offsets can change when a placeholder above the jump resolves.
+      // Blocks above the target may have changed height during the jump.
       const margin = Number.parseFloat(window.getComputedStyle(heading).scrollMarginTop) || 0;
       const scrollingElement = document.scrollingElement;
       const maxScroll = scrollingElement
@@ -447,7 +444,7 @@ export function useArticleTocController({
       return;
     }
 
-    // Preserve the two-stage pointer preview and allow direct keyboard activation.
+    // The first tap only pulls the handle out. A key press opens it directly.
     if (!isHandleArmed && event.detail !== 0) {
       setIsHandleArmed(true);
       return;
@@ -572,7 +569,7 @@ export function useArticleTocController({
     const drawer = event.currentTarget;
     dragRef.current = null;
 
-    // A tap is handled by the button's click. Only a drag owns the armed state.
+    // A tap ends in the button's click.
     if (!drag.moved) return;
 
     const deltaX = event.clientX - drag.startX;

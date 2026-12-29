@@ -3,7 +3,6 @@ import { mockThirdParties } from '../helpers/browser-fixtures';
 
 type ArticleWindow = Window & { articleFrames?: number; lowestArticleOpacity?: number };
 
-/** Holds back every matching file until the returned function is called. */
 async function holdFiles(page: Page, pattern: RegExp) {
   const { promise, resolve } = Promise.withResolvers<void>();
   await page.route(pattern, async (route) => {
@@ -29,7 +28,6 @@ for (const [route, pictures] of [
     expect(backgrounds.length).toBeGreaterThan(0);
     for (const { background, size } of backgrounds) {
       expect(background).toMatch(/^url\("data:image\/webp;base64,/);
-      // Every page carries these bytes, so they have to stay few.
       expect(background.length).toBeLessThan(700);
       expect(size).toBe('cover');
     }
@@ -61,8 +59,7 @@ test('the article stays visible when its code arrives late', async ({ page }) =>
     const elements = ['.post-view', '.article-header', '.article-content'].map((selector) => document.querySelector(selector)!);
     const state = window as ArticleWindow;
     state.lowestArticleOpacity = 1;
-    // A resize observer runs after the callbacks of a frame and before its drawing, so it reads
-    // exactly what the reader sees. The probe changes size in every frame to call it.
+    // Resize observers run right before a frame is drawn, so this reads what a visitor sees.
     const probe = document.body.appendChild(document.createElement('div'));
     probe.style.cssText = 'position:fixed;visibility:hidden;height:1px;width:1px';
     new ResizeObserver(() => {
@@ -102,7 +99,6 @@ test('a gallery title never asks for the whole title font', async ({ page }) => 
   await mockThirdParties(page);
   const requested = new Set<string>();
   page.on('request', (request) => requested.add(new URL(request.url()).pathname));
-  // The question comes up only while the small font is on its way.
   await page.route(/\/_astro\/fonts\//, async (route) => {
     await new Promise((resolve) => setTimeout(resolve, 600));
     await route.fallback();

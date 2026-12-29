@@ -1,6 +1,5 @@
 import type { ReactNode } from 'react';
 
-/** Lightweight deterministic syntax highlighting for article code blocks. */
 const languageAliases: Record<string, string> = {
   c: 'c',
   cc: 'cpp',

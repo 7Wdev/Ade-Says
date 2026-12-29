@@ -268,20 +268,17 @@
 }
 
 @media (max-width: 620px) {
-
   .empty-state {
     padding: 26px;
   }
 }
 
 @media (max-width: 430px) {
-
   .empty-state {
     padding: 22px;
   }
 }
 
-/* Only a mouse zooms the picture. A permanent layer per card would cost a phone memory for nothing. */
 @media (hover: hover) and (pointer: fine) {
   .card-thumbnail {
     will-change: opacity, transform;

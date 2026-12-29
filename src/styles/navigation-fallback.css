@@ -1,4 +1,4 @@
-/* Paint the same Material controls before the custom elements are registered. */
+/* Look of the M3E controls before their elements are defined. */
 .navbar-links:not(:defined) {
   gap: var(--m3e-standard-button-group-small-spacing, 12px);
 }

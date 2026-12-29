@@ -1,10 +1,8 @@
 ---
 interface Props {
-  /** Id of the last element in the page's first screen. */
+  /** Id of the last element in the first screen. */
   firstView: string;
-  /** Faces that this page draws in its first screen. */
   fonts: readonly string[];
-  /** Faces and pictures that any page draws in its first screen. See asset-warmup.ts. */
   siteFonts: readonly string[];
   siteImages: readonly string[];
 }
@@ -19,8 +17,6 @@ const { firstView, fonts, siteFonts, siteImages } = Astro.props;
   data-site-fonts={siteFonts.join(' ')}
   data-site-images={siteImages.join(' ')}
 >
-  // Replace the nested entrances with one fade. If a browser declines the native
-  // transition, the destination still fades in when opened from the site.
   (() => {
     const articleRoute = document.documentElement.hasAttribute('data-article-id');
     const from = document.referrer ? new URL(document.referrer) : null;
@@ -30,8 +26,7 @@ const { firstView, fonts, siteFonts, siteImages } = Astro.props;
     if (from?.origin === location.origin) document.documentElement.dataset.siteEntry = '';
     if (articleNavigation && !reducedMotion.matches) document.documentElement.dataset.articleEntry = '';
 
-    // The previous page left the core fonts in the cache, and it stays on screen until this one
-    // renders. Wait for the first screen, so the crossfade never starts from a partial page.
+    // Wait for the first screen, so the crossfade never shows half a page.
     if (from?.origin === location.origin) {
       const { firstView, fonts } = document.currentScript.dataset;
       for (const href of fonts.split(' ')) {
@@ -43,7 +38,7 @@ const { firstView, fonts, siteFonts, siteImages } = Astro.props;
       hold.setAttribute('blocking', 'render');
       document.head.append(hold);
 
-      // Never hold a visitor for long. A page built in the background starts counting when it opens.
+      // Give up after a moment. A prerendered page starts counting when it opens.
       const limitHold = () => setTimeout(() => hold.remove(), 300);
       if (document.prerendering) document.addEventListener('prerenderingchange', limitHold, { once: true });
       else limitHold();

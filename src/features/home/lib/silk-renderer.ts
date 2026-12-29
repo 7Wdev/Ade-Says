@@ -1,4 +1,4 @@
-/** The cloth moves slowly. A 90 or 120 Hz phone gains nothing from drawing it more than 60 times a second. */
+/** The cloth moves slowly, so 60 fps is enough on any screen. */
 const MIN_FRAME_MS = 1000 / 75;
 
 export type SilkOptions = {
@@ -11,7 +11,6 @@ export type SilkOptions = {
 
 export type SilkSize = { width: number; height: number };
 
-// Sample the visible region of the original texture without allocating its full canvas.
 const SILK_CROP = {
   left: 339,
   bottom: 336,
@@ -157,7 +156,6 @@ function createProgram(gl: WebGLRenderingContext) {
   return program;
 }
 
-/** Draws the silk and owns its animation time on the main thread or in the worker. */
 export function createSilkRenderer(canvas: HTMLCanvasElement | OffscreenCanvas, options: SilkOptions) {
   const gl = canvas.getContext('webgl', {
     alpha: true,
@@ -222,8 +220,7 @@ export function createSilkRenderer(canvas: HTMLCanvasElement | OffscreenCanvas, 
   return {
     setRunning,
     resize({ width, height }: SilkSize) {
-      // Mobile toolbar changes can fire window resize without resizing the portrait.
-      // The first draw still needs its uniforms even if the default buffer already fits.
+      // A mobile toolbar fires resize without changing the portrait.
       if (initialized && canvas.width === width && canvas.height === height) return;
       if (canvas.width !== width) canvas.width = width;
       if (canvas.height !== height) canvas.height = height;

@@ -1,8 +1,4 @@
-/* ===================================================================
-   Article / Post View - Material 3 Themed
-   =================================================================== */
-
-/* Match the average advance width of Roboto Flex at article reading sizes. */
+/* Same average letter width as Roboto Flex. */
 @font-face {
   font-family: "Article Body Fallback";
   src: local("Arial");
@@ -201,7 +197,6 @@
   font-style: normal;
 }
 
-/* Original article-tools palette; M3E continues to own shape and states. */
 .article-share-menu-item.is-narration {
   --_fab-menu-item-container-color: var(--mag-accent-yellow);
   --_fab-menu-item-color: #100f13;
@@ -249,7 +244,6 @@
   --_fab-menu-ripple-color: var(--md-sys-color-on-primary-container);
 }
 
-/* Article Header */
 .article-header {
   margin-bottom: 48px;
   padding-bottom: 0;
@@ -304,7 +298,6 @@
   font-style: italic;
 }
 
-/* Base Arabic System Typography Override */
 [dir="rtl"],
 [dir="rtl"] *,
 .arabic-text {
@@ -315,12 +308,10 @@
   font-family: var(--font-symbols) !important;
 }
 
-/* Keep the excerpt italic */
 [dir="rtl"] .article-excerpt {
   font-style: italic !important;
 }
 
-/* Ensure the language buttons explicitly are normal */
 .post-view .lang-switcher {
   --m3e-segmented-button-selected-container-color: var(--md-sys-color-primary);
   --m3e-segmented-button-selected-label-text-color: var(--md-sys-color-on-primary);
@@ -344,7 +335,6 @@
   font-family: var(--font-arabic-language-label), var(--md-sys-typescale-arabic-font) !important;
 }
 
-/* Article content typography system */
 .article-reading-layout {
   position: relative;
 }
@@ -856,7 +846,6 @@
   width: 62%;
 }
 
-/* --- Headings (clear cascade) --- */
 .article-content h1 {
   font-family: var(--md-sys-typescale-display-font);
   font-size: 48px;
@@ -910,7 +899,6 @@
   letter-spacing: 1px;
 }
 
-/* --- Body Elements --- */
 .article-content p {
   margin-bottom: 24px;
 }
@@ -939,7 +927,7 @@
   box-shadow: 0 0 0 2px rgba(255, 225, 53, 0.22);
 }
 
-/* KaTeX applies its own foreground to nested glyphs, including exponents and arrays. */
+/* KaTeX sets its own color on nested glyphs. */
 .article-content .virtual-article .katex.narration-word-active *,
 .article-content .virtual-article .article-hex-chip.narration-word-active .article-hex-chip-code {
   color: #100f13 !important;
@@ -1238,7 +1226,6 @@
   text-decoration-color: var(--md-sys-color-outline);
 }
 
-/* --- Lists --- */
 .article-content ul,
 .article-content ol {
   margin: 0 0 24px;
@@ -1268,7 +1255,6 @@
   font-size: 0.82em;
 }
 
-/* --- Blockquote --- */
 .article-content blockquote {
   position: relative;
   margin: 32px 0;
@@ -1285,14 +1271,12 @@
   margin-bottom: 0;
 }
 
-/* --- Horizontal Rule --- */
 .article-content .article-divider {
   display: block;
   width: 100%;
   margin: 48px 0;
 }
 
-/* --- Inline Code --- */
 .article-content code {
   font-family:
     "JetBrains Mono", "Fira Code", "Consolas", "Monaco", monospace !important;
@@ -1339,10 +1323,8 @@
   box-shadow: inset 0 0 0 1px rgba(16, 15, 19, 0.12);
 }
 
-/* --- Code Blocks --- */
 .article-content .article-code-frame,
 .article-content pre {
-  /* Language themes supply the hue; these keep one consistent M3E tonal scale. */
   --md-sys-color-primary: var(--code-frame-color, #d0bcff);
   --md-sys-color-on-primary: var(--code-on-frame-color, #381e72);
   --md-sys-color-primary-container: var(--code-header-color, #6750a4);
@@ -1380,7 +1362,6 @@
   border-radius: var(--md-sys-shape-corner-extra-large);
 }
 
-/* Each language keeps the same light frame / rich bar / dark surface hierarchy. */
 .article-content .article-code-frame:is([data-code-language="c"], [data-code-language="cpp"], [data-code-language="csharp"]) {
   --code-frame-color: #d0bcff;
   --code-on-frame-color: #381e72;
@@ -1697,7 +1678,6 @@
   font-family: "JetBrains Mono", "Fira Code", "Consolas", "Monaco", monospace !important;
 }
 
-/* --- Tables --- */
 .article-content table {
   width: 100%;
   margin: 32px 0;
@@ -1733,7 +1713,6 @@
   background: var(--md-sys-color-surface-container-low);
 }
 
-/* --- Images --- */
 .article-content img {
   box-sizing: border-box;
   max-width: 100%;
@@ -1744,8 +1723,7 @@
   box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
 }
 
-/* Apply the intrinsic ratio to the pixels inside the frame even before decode.
-   Subtract both borders to preserve the existing outer width at every breakpoint. */
+/* Reserve the picture's space before it decodes, minus both borders. */
 .article-content img[data-intrinsic-size] {
   --frame-total: calc(2 * var(--article-media-frame-width));
   box-sizing: content-box;
@@ -1898,11 +1876,6 @@
   word-break: break-word;
 }
 
-/* ===================================================================
-   KaTeX Math Blocks
-   =================================================================== */
-
-/* Block math (display mode) */
 .article-content .katex-display {
   margin: 36px 0;
   padding: 16px 0;
@@ -1919,7 +1892,6 @@
   unicode-bidi: isolate;
 }
 
-/* Make KaTeX text white on dark backgrounds */
 .article-content .katex {
   color: var(--md-sys-color-on-surface);
   font-size: 1.35em;
@@ -1928,7 +1900,7 @@
   font-family: KaTeX_Main, "Times New Roman", serif !important;
 }
 
-/* Keep math fonts intact inside RTL articles instead of inheriting the Arabic UI font */
+/* Keep the math fonts inside Arabic articles. */
 .article-content .katex * {
   font-family: inherit !important;
 }
@@ -1951,14 +1923,9 @@
   font-family: KaTeX_Typewriter, "Courier New", monospace !important;
 }
 
-/* Inline math alignment tweak */
 .article-content p > .katex {
   font-size: 1.25em;
 }
-
-/* ===================================================================
-   TikZ Diagrams
-   =================================================================== */
 
 .tikz-wrapper {
   margin: 36px 0;
@@ -1985,7 +1952,6 @@
   margin: 20px 0;
 }
 
-/* TikZ loading indicator */
 .tikz-loading {
   display: flex;
   flex-direction: column;
@@ -2002,7 +1968,6 @@
   height: 36px;
 }
 
-/* TikZ error state */
 .tikz-error {
   display: flex;
   align-items: center;
@@ -2022,14 +1987,9 @@
   flex-shrink: 0;
 }
 
-/* Hide loading when SVG is rendered */
 .tikz-container:has(svg) .tikz-loading {
   display: none;
 }
-
-/* ===================================================================
-   Interactive Sandbox (iframe)
-   =================================================================== */
 
 .sandbox-wrapper {
   --article-interactive-inner-radius: max(
@@ -2325,7 +2285,6 @@
 }
 
 @media (max-width: 1180px) {
-
   .article-title {
     font-size: 54px;
     letter-spacing: -2px;
@@ -2333,7 +2292,6 @@
 }
 
 @media (max-width: 980px) {
-
   .article-title {
     font-size: 46px;
     letter-spacing: -1.5px;
@@ -2393,7 +2351,6 @@
 }
 
 @media (max-width: 620px) {
-
   .post-view {
     margin-bottom: 80px;
     padding-bottom: 150px;
@@ -2606,7 +2563,6 @@
 }
 
 @media (max-width: 430px) {
-
   .article-title {
     font-size: 36px;
     letter-spacing: -0.5px;
@@ -2669,7 +2625,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-
   .article-bookmark-toast {
     animation: articleBookmarkToastCycle 4.6s linear both !important;
   }
@@ -2728,21 +2683,18 @@
 }
 
 @media (max-width: 980px) {
-
   .virtual-article {
     --article-bookmark-inline-rail: 1.75rem;
   }
 }
 
 @media (max-width: 620px) {
-
   .virtual-article {
     --article-bookmark-inline-rail: 1.55rem;
   }
 }
 
 @media (max-width: 430px) {
-
   .virtual-article {
     --article-bookmark-inline-rail: 1.42rem;
   }

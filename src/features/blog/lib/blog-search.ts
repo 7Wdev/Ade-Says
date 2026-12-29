@@ -1,6 +1,5 @@
 import type { SearchIndexDocument } from '../../../types/search';
 
-/** Connects the static archive and search field without rebuilding the article cards. */
 export function installBlogSearch(root: HTMLElement) {
   const indexUrl = root.dataset.indexUrl;
   const initialCount = Number(root.dataset.articleCount);

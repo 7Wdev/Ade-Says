@@ -1,4 +1,3 @@
-/** Pure layout and scheduling model for progressive article rendering. */
 const mathDelimiterPattern = /(^|[^\\])(?:\$\$?[\s\S]*?\$\$?|\\(?:\(|\[|begin\{))/;
 
 const ARTICLE_VIRTUALIZATION_MIN_CHARS = 6500;

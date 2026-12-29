@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 const ARTICLE_THEME_FALLBACK_COLOR = '#6750a4';
 const articleThemeColorCache = new Map<string, string>();
 
-/** Resolves an article palette from generated metadata or the cover image. */
+/** Theme color from the build metadata, or from the cover image itself. */
 export function useArticleThemeColor(thumbnail?: string, generatedColor?: string) {
   const [resolvedTheme, setResolvedTheme] = useState({
     color: ARTICLE_THEME_FALLBACK_COLOR,
@@ -50,7 +50,7 @@ export function useArticleThemeColor(thumbnail?: string, generatedColor?: string
         image.crossOrigin = 'anonymous';
       }
     } catch {
-      // The image element can resolve nonstandard browser URLs directly.
+      // Keep the image as it is.
     }
 
     const extractThemeColor = () => {
@@ -71,9 +71,7 @@ export function useArticleThemeColor(thumbnail?: string, generatedColor?: string
             setResolvedTheme({ color: nextColor, thumbnail });
           }
         })
-        .catch(() => {
-          // The accessible fallback remains active when image extraction fails.
-        });
+        .catch(() => undefined);
     };
 
     image.addEventListener('load', extractThemeColor, { once: true });

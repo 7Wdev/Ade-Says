@@ -59,7 +59,7 @@ function searchByRawSubstring(rawQuery: string, index: SearchIndex): SearchResul
     .sort((first, second) => second.score - first.score);
 }
 
-/** Returns fuzzy, field-weighted results while preserving source order for an empty query. */
+/** An empty query keeps the original order. */
 export function searchPosts(query: string, posts: SearchIndexDocument[]): SearchResult[] {
   const index = getSearchIndex(posts);
   const trimmedQuery = query.trim();

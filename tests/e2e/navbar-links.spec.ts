@@ -96,7 +96,7 @@ test('navbar starts native navigation while the selected button is still animati
 
   const navigation = await requested;
   expect(feedback).toMatchObject({ selected: true, ripple: true, pathname: '/' });
-  // A stalled response must not delay the request until after the 450 ms ripple.
+  // The request must not wait for the ripple.
   await navigation.response();
   const requestStart = navigation.timing().startTime;
   expect(requestStart - feedback.started).toBeLessThan(350);
@@ -216,6 +216,5 @@ test('article navigation uses one entrance fade', async ({ page }) => {
   await expect(page.locator('.post-back-link:defined')).toBeVisible();
   await page.locator('.post-back-link').click();
   await expect(page).toHaveURL(/\/blog$/);
-  // A browser may reuse the already-painted archive from its back-forward cache.
   await expect(page.locator('.blog-page')).toBeVisible();
 });

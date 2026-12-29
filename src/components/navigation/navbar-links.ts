@@ -3,18 +3,15 @@ import { onPageActivated } from '../../lib/client/page-activation';
 import { resumeFeedback, startFeedback } from './navbar-feedback';
 import { prerenderMenu } from './page-prerender';
 
-/** Warm likely destinations without changing native history or modifier-click behavior. */
 export function installNavbarLinks() {
   const buttons = Array.from(document.querySelectorAll<HTMLElement>('m3e-button.nav-button[href]'));
   const initialSelection = buttons.map((button) => button.hasAttribute('selected'));
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
-  // WebKit can download a fetch() response again for a native navigation.
-  // Only speculate when the browser has a document prefetch cache.
+  // WebKit would download the page twice.
   const supportsPrefetch = document.createElement('link').relList.supports?.('prefetch');
   onPageActivated(() => { void resumeFeedback(buttons, reducedMotion); });
 
-  // A touch screen has no hover interval. Warm just the menu documents while
-  // the visitor chooses a section. Astro skips slow connections and Data Saver.
+  // No hover on touch screens, so prefetch when the menu opens.
   const opener = document.querySelector('[data-mobile-menu-open]');
   const menuButtons = buttons.filter((button) => button.closest('#mobile-navigation'));
   let menuWarmed = false;
@@ -55,7 +52,7 @@ export function installNavbarLinks() {
     const destination = button.getAttribute('href');
     if (!destination) return;
     if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) {
-      // Let the shadow anchor perform its native action without toggling M3E selection.
+      // Follow the link without toggling the M3E selection.
       event.stopPropagation();
       return;
     }

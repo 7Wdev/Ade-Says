@@ -6,7 +6,7 @@ import {
   type MasonryPhoto,
 } from './gallery-layout';
 
-/** The photos need the viewer to appear, so on a slow connection they must not delay its modules. */
+/** The photos must not delay the viewer that shows them. */
 function whenModulesArrive(start: () => void) {
   const pending = new Set(document.querySelectorAll<HTMLLinkElement>('link[rel="modulepreload"]'));
   for (const { name } of performance.getEntriesByType('resource')) {
@@ -26,11 +26,10 @@ function preloadThumbnails() {
   const frame = document.querySelector('.photo-masonry-frame');
   const source = document.querySelector('[data-opening-photos]')?.textContent;
   if (!frame || !source) return;
-  // The viewer won the race and requested them itself. In Firefox, a preload that joins a request in
-  // progress keeps a failed result, and the tile's retry would reuse it instead of the network.
+  // The viewer was faster. In Firefox a late preload would keep a failed result.
   if (frame.querySelector('.gallery-photo-image')) return;
 
-  // Match the rounding and starting position of the viewer's first render to select the same tiles.
+  // Round like the viewer does, to pick the same tiles.
   const { top: frameTop, width } = frame.getBoundingClientRect();
   const viewportTop = window.scrollY - Math.round(frameTop + window.scrollY);
   const layout = buildMasonryLayout(JSON.parse(source) as MasonryPhoto[], Math.round(width));
@@ -50,7 +49,7 @@ function preloadThumbnails() {
   }));
 }
 
-/** Requests the photos of the first viewport while the viewer starts, instead of after it renders. */
+/** Requests the first photos while the viewer is still starting. */
 export function preloadOpeningThumbnails() {
   whenModulesArrive(preloadThumbnails);
 }

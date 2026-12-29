@@ -4,7 +4,6 @@ import { usePhotoLoad } from '../hooks/usePhotoLoad';
 
 const PREVIEW_DELAY_MS = 1800;
 
-/** A slow original can replace the sharp preview at any time, without blocking on decode(). */
 export function PhotoLightboxStage({ photo }: { readonly photo: PhotoAsset }) {
   const { status, imageRef, onLoad, onError } = usePhotoLoad(true);
   const [slow, setSlow] = useState(false);

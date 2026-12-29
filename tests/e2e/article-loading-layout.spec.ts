@@ -65,7 +65,6 @@ test('the mobile article header reserves its space before M3E upgrades', async (
     await page.evaluate(async () => { await document.fonts.ready; });
     const upgradedLayout = await readLayout(page);
 
-    // The progressive reader intentionally adjusts the heights of off-screen chunks.
     const contentIndex = initialLayout.length - 1;
     for (const [index, initial] of initialLayout.entries()) {
       const upgraded = upgradedLayout[index]!;
@@ -102,7 +101,6 @@ test('the full Arabic font only downloads when needed for article text', async (
   expect(fonts.text).toBeTruthy();
   await expect.poll(() => fetchedFonts.has(fonts.label!)).toBe(true);
   expect(fetchedFonts.has(fonts.text!)).toBe(false);
-  // The label has its own space, so English pages need neither face of the full family.
   expect(fetchedFonts.has(fonts.latin!)).toBe(false);
 
   await page.locator('m3e-button-segment[value="ar"]').click();

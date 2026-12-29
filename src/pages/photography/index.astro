@@ -11,7 +11,7 @@ const metadata = buildPhotographySeo(cover?.originalSrc);
 ---
 
 <SiteLayout metadata={metadata} section="photography">
-  {/* The stylesheet asks for the film only after layout, long after the covers. */}
+  {/* Otherwise requested only after layout. */}
   <link as="image" fetchpriority="high" href={PLASTIC_WRAP} rel="preload" slot="preload" />
   <PhotoCatalogIndex catalogs={photoCatalogs} />
 </SiteLayout>

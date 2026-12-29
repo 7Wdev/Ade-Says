@@ -14,10 +14,9 @@ import { PhotoLightboxStage } from './PhotoLightboxStage';
 
 const LIGHTBOX_EXIT_MS = 280;
 
-/** Safe to repeat. Tiles call this on hover or touch, before the click that opens the lightbox. */
 export function warmLightboxIndicator() {
   void import('@m3e/web/loading-indicator').catch(() => {
-    // The preview and loading surface remain available if the indicator module fails.
+    // The preview works without the indicator.
   });
 }
 
@@ -27,7 +26,6 @@ interface PhotoLightboxProps {
   readonly onRestoreFocus: () => void;
 }
 
-/** Displays a full-resolution photo in an SSR-safe, focus-trapped portal. */
 function PhotoLightbox({ photo, onClose, onRestoreFocus }: PhotoLightboxProps) {
   const portalTarget = usePortalTarget();
   const [closing, setClosing] = useState(false);

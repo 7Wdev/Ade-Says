@@ -6,12 +6,11 @@ async function fetchBodyFont(url: string) {
   return response.arrayBuffer();
 }
 
-/** Share the cached article font with opaque-origin frames without granting same-origin access. */
+/** The sandboxed frames have no origin, so they cannot load the article font themselves. */
 export async function sendSandboxFont(frame: Window) {
   const link = document.querySelector<HTMLLinkElement>('link[data-article-font]');
   if (!link) return;
   try {
-    // Keep all frames subscribed to the retry, including the first one to request the font.
     bodyFont ??= fetchBodyFont(link.href)
       .catch(() => fetchBodyFont(link.href))
       .catch((error) => {
@@ -20,11 +19,11 @@ export async function sendSandboxFont(frame: Window) {
       });
     frame.postMessage({ type: 'interactive-sandbox:font', bytes: await bodyFont }, '*');
   } catch {
-    // The demo is usable with system fonts even if the local asset is unavailable.
+    // The demo works with system fonts too.
   }
 }
 
-/** A lazy frame may miss the load-time message during hydration. Request one bounded retry. */
+/** Asks once more, in case the frame loaded before hydration. */
 export const SANDBOX_FONT_SCRIPT = `
   const retryFont = window.setTimeout(() => {
     parent.postMessage({ type: 'interactive-sandbox:request-font' }, '*');

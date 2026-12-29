@@ -1,7 +1,7 @@
 import { chromium } from '@playwright/test';
 import { getNarrationTargets } from '../../src/features/article/lib/narration.ts';
 
-/** Run the reader's selector in the actual hydrated article, including technical expressions. */
+/** Collects the targets from the real page, including formulas and code. */
 export async function renderedTargets(slug, language) {
   const port = Number(process.env.NARRATION_PORT ?? 4323);
   const origin = 'http://127.0.0.1:' + port;
@@ -22,7 +22,7 @@ export async function renderedTargets(slug, language) {
   }
 }
 
-/** Compare letters across token boundaries so contractions and Arabic vowel marks stay synchronized. */
+/** Compares letters only, so contractions and Arabic vowel marks still match. */
 function letters(text) {
   return text.normalize('NFD').toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
 }

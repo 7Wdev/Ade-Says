@@ -11,7 +11,6 @@ async function setConnection(page: Page, connection: { downlink?: number; effect
   }, connection);
 }
 
-/** Paths that the page currently asks the browser to build in the background. */
 function readPrerenders(page: Page) {
   return page.evaluate(() => Array.from(document.querySelectorAll('script[type="speculationrules"]'), (script) => (
     (JSON.parse(script.textContent!).prerender as Array<{ urls: string[] }>)
@@ -32,7 +31,6 @@ test('a page opened from the site starts with its whole first screen', async ({ 
   await page.evaluate(() => { location.href = '/'; });
   await expect(page).toHaveURL(/\/$/);
   await expect(page.locator('html')).toHaveAttribute('data-first-frame', 'complete');
-  // Nothing may keep holding the page after the limit.
   await expect(page.locator('link[rel="expect"]')).toHaveCount(0);
 
   const fonts = (await page.locator('script[data-fonts]').getAttribute('data-fonts'))!.split(' ');
@@ -82,7 +80,6 @@ test.describe('background pages', () => {
     await expect.poll(() => readPrerenders(page)).toEqual([['/blog']]);
     await navbar.locator('.nav-button[href="/photography"]').hover();
     await expect.poll(() => readPrerenders(page)).toEqual([['/photography']]);
-    // The current page needs no preparation, and moving over it keeps the last destination.
     await navbar.locator('.nav-button[href="/portfolio"]').hover();
     await page.evaluate(() => new Promise((resolve) => { setTimeout(resolve, 200); }));
     expect(await readPrerenders(page)).toEqual([['/photography']]);
@@ -131,7 +128,6 @@ test.describe('background pages', () => {
     await setConnection(page, {});
     await page.goto('/');
     await page.evaluate(() => new Promise((resolve) => { setTimeout(resolve, 900); }));
-    // No card is on the first screen.
     expect(await readPrerenders(page)).toEqual([]);
 
     const card = page.locator('.editorial-card').first();

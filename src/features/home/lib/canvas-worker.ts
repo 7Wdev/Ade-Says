@@ -1,8 +1,4 @@
-/**
- * Moves a canvas into a render worker. The worker posts `loaded` once its file runs, then `ready` or
- * `unavailable` in answer to the start message. Returns nothing when the browser lacks the APIs, and throws
- * when the worker cannot draw, because the page can no longer use a transferred canvas.
- */
+/** Moves a canvas into a worker. Returns nothing if unsupported, and throws if the worker cannot draw. */
 export async function startCanvasWorker(
   canvas: HTMLCanvasElement,
   createWorker: () => Worker,
@@ -24,8 +20,7 @@ export async function startCanvasWorker(
         resolve(drawing);
       };
       renderer.onmessage = ({ data }: MessageEvent) => {
-        // Only drawing has a deadline. On a slow connection the file alone can take longer than that,
-        // and giving up on it would leave the drawing to the main thread for the whole visit.
+        // Only drawing has a deadline. The file itself may take long on a slow connection.
         if (data === 'loaded') timeout = window.setTimeout(finish, 4_000, false);
         else finish(data === 'ready');
       };
@@ -34,7 +29,7 @@ export async function startCanvasWorker(
     });
     if (ready) return renderer;
   } catch {
-    // Some WebKit versions expose canvas transfer without worker WebGL support.
+    // Some WebKit versions have no WebGL in workers.
   }
   worker?.terminate();
   if (transferred) throw new Error('The worker could not render on the transferred canvas.');

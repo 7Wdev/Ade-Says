@@ -136,7 +136,6 @@ for (const catalog of ['barcelona', 'freiburg-strassburg-colmar-munich', 'crete'
       }) as HTMLButtonElement | undefined;
 
       if (!photo) throw new Error('No gallery photo intersects the viewport.');
-      // Activate without moving focus, as Safari can do on a button click.
       if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
       photo.click();
       return photo.getAttribute('aria-label') ?? '';

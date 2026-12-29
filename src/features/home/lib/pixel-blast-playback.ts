@@ -2,17 +2,14 @@ import { RIPPLE_LIFETIME } from './pixel-blast-field.ts';
 import type { createPixelScene } from './pixel-blast-scene';
 
 const FRAME_MS = 1000 / 30;
-/** Without a ripple only a few of the squares change per frame, so half the rate looks the same. */
+/** Without a ripple only a few squares change, so half the rate looks the same. */
 const CALM_FRAME_MS = 1000 / 15;
 const TIMESTAMP_TOLERANCE_MS = 1;
 const MAX_CLICKS = 10;
 
 export type Viewport = { width: number; height: number; dpr: number };
 
-/**
- * Owns animation time and the ripple ring buffer in either execution environment. The economy mode
- * leaves a phone's graphics processor to the page: it draws less often and rests during a scroll.
- */
+/** Animation time and ripples. The economy mode for phones draws less often and rests during a scroll. */
 export function createPixelPlayback(
   scene: NonNullable<Awaited<ReturnType<typeof createPixelScene>>>,
   timeOffset: number,
@@ -37,8 +34,7 @@ export function createPixelPlayback(
   const render = (now: number) => {
     if (!animating) return;
     if (now + TIMESTAMP_TOLERANCE_MS >= nextRender) {
-      // Keep the original cadence across rounded frame timestamps. After a
-      // long frame, restart the schedule instead of replaying missed frames.
+      // After a long frame, restart the schedule instead of catching up.
       const interval = isCalm() ? CALM_FRAME_MS : FRAME_MS;
       nextRender = (now - nextRender >= interval / 2 ? now : nextRender) + interval;
       elapsed += (now - lastRender) / 2000;
@@ -49,7 +45,7 @@ export function createPixelPlayback(
     if (animating) frame = requestAnimationFrame(render);
   };
 
-  // A ripple that began with the swipe finishes before the background rests.
+  // A ripple that began with the swipe may finish.
   const updateAnimating = () => {
     const next = running && !(scrolling && isCalm());
     if (animating === next) return;
@@ -83,7 +79,6 @@ export function createPixelPlayback(
       times[nextClick] = timeOffset + elapsed;
       nextClick = (nextClick + 1) % MAX_CLICKS;
       lastRipple = elapsed;
-      // Answer the touch on the next frame instead of finishing a calm interval.
       nextRender = Math.min(nextRender, lastRender + FRAME_MS);
       updateAnimating();
     },

@@ -11,7 +11,6 @@ test('home artwork and below-the-fold modules warm without a scroll', async ({ p
   await page.goto('/');
   const portrait = await page.locator('.developer-bio-photo image').first().getAttribute('href');
   expect(imageRequests.filter(path => path === portrait)).toHaveLength(1);
-  // The portrait is far below the opening screen, so the fonts and modules of that screen go first.
   await expect(page.locator('head link[rel="preload"][as="image"]')).toHaveCount(0);
   await expect.poll(() => [...paths].filter((path) => /^\/uq\/[a-g]\.webp$/.test(path))).toHaveLength(7);
   const cardImages = await page.locator('.editorial-card .card-thumbnail').evaluateAll((images) => (
