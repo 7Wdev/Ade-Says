@@ -1,96 +1,20 @@
-import { onPageCovered } from '@/lib/client/page-cover';
-import { startCanvasWorker } from '../canvas-worker';
-import type { SilkWorkerMessage } from './silk-background-worker';
-import type { SilkOptions, SilkSize } from './silk-renderer';
+import { mountCanvasRenderer, type CanvasRenderer } from '../canvas/canvas-renderer';
+import { playWhileVisible } from '../canvas/play-while-visible';
 
-type Renderer = {
-  resize(size: SilkSize): void;
-  setRunning(running: boolean): void;
-  dispose(): void;
-};
+const MAX_DPR = 1.35;
 
-async function startWorker(canvas: HTMLCanvasElement, options: SilkOptions, size: SilkSize): Promise<Renderer | undefined> {
-  const worker = await startCanvasWorker(
-    canvas,
-    () => new Worker(new URL('./silk-background-worker.ts', import.meta.url), { type: 'module' }),
-    (offscreen) => ({ type: 'start', canvas: offscreen, options, size }) satisfies SilkWorkerMessage,
-  );
-  if (!worker) return;
-
-  const send = (data: SilkWorkerMessage) => worker.postMessage(data);
-  return {
-    resize: (nextSize) => send({ type: 'resize', size: nextSize }),
-    setRunning: (running) => send({ type: 'playback', running }),
-    dispose: () => worker.terminate(),
-  };
-}
-
-/** Draws the silk in a worker, so it cannot interrupt a scroll. */
-export async function mountSilkBackground(canvas: HTMLCanvasElement, options: SilkOptions) {
-  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
-  let target = canvas;
-  let visible = typeof IntersectionObserver === 'undefined';
-  let menuCovers = false;
-
-  const measure = (): SilkSize => {
-    const dpr = Math.min(window.devicePixelRatio || 1, 1.35);
-    return {
-      width: Math.max(1, Math.round(target.clientWidth * dpr)),
-      height: Math.max(1, Math.round(target.clientHeight * dpr)),
-    };
-  };
-
-  let renderer: Renderer | undefined;
-  try {
-    renderer = await startWorker(target, options, measure());
-  } catch {
-    target = canvas.cloneNode() as HTMLCanvasElement;
-    canvas.replaceWith(target);
-  }
-  const renderMode = renderer ? 'worker' : 'main';
-  renderer ??= await import('./silk-renderer').then(({ createSilkRenderer }) => createSilkRenderer(target, options));
-  if (!renderer) return;
-  const activeRenderer = renderer;
-
-  let size: SilkSize | undefined;
-  const resize = () => {
-    const next = measure();
-    if (size && size.width === next.width && size.height === next.height) return;
-    size = next;
-    activeRenderer.resize(next);
-  };
-  const updatePlayback = () => activeRenderer.setRunning(
-    visible && !menuCovers && !document.hidden && !reducedMotion.matches,
-  );
-
-  resize();
-  const resizeObserver = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(resize);
-  resizeObserver?.observe(target);
-  window.addEventListener('resize', resize);
-  document.addEventListener('visibilitychange', updatePlayback);
-  reducedMotion.addEventListener('change', updatePlayback);
-  const stopMenuUpdates = onPageCovered((covered) => {
-    menuCovers = covered;
-    updatePlayback();
+/** Mounts the green cloth behind the portrait. */
+export async function mountSilkBackground(element: HTMLCanvasElement) {
+  const mounted = await mountCanvasRenderer<CanvasRenderer, undefined>(element, {
+    options: undefined,
+    methods: ['resize', 'setRunning'],
+    getMaxDpr: () => MAX_DPR,
+    createWorker: () => new Worker(new URL('./silk-background-worker.ts', import.meta.url), { type: 'module' }),
+    createLocal: async (canvas) => (await import('./silk-renderer')).createSilkRenderer(canvas),
   });
+  if (!mounted) return;
 
-  const intersectionObserver = typeof IntersectionObserver === 'undefined'
-    ? null
-    : new IntersectionObserver(([entry]) => {
-      visible = entry.isIntersecting;
-      updatePlayback();
-    });
-  intersectionObserver?.observe(target.closest('.developer-bio-image') ?? target);
-  updatePlayback();
-  target.dataset.silkRenderer = renderMode;
-
-  return () => {
-    resizeObserver?.disconnect();
-    window.removeEventListener('resize', resize);
-    document.removeEventListener('visibilitychange', updatePlayback);
-    reducedMotion.removeEventListener('change', updatePlayback);
-    intersectionObserver?.disconnect();
-    stopMenuUpdates();
-    activeRenderer.dispose();
-  };
+  const { canvas, place, renderer } = mounted;
+  playWhileVisible(canvas.closest('.developer-bio-image') ?? canvas, renderer.setRunning);
+  canvas.dataset.silkRenderer = place;
 }

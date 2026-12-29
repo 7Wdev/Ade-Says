@@ -1,0 +1,30 @@
+---
+import { NAVIGATION_ITEMS, type NavigationSection } from './navigation-items';
+
+interface Props {
+  section: NavigationSection;
+  size: 'small' | 'medium';
+}
+
+const { section, size } = Astro.props;
+---
+
+{NAVIGATION_ITEMS.map(({ accent, href, label, ...item }) => {
+  const current = item.section === section;
+  return (
+    <m3e-button
+      aria-current={current ? 'page' : undefined}
+      class={`nav-button nav-accent-${accent}`}
+      href={href}
+      role="link"
+      selected={current || undefined}
+      shape="rounded"
+      size={size}
+      toggle
+      variant="tonal"
+    >
+      <span class="navigation-upgraded-label">{label}</span>
+      <a aria-current={current ? 'page' : undefined} class="navigation-fallback-link" href={href}>{label}</a>
+    </m3e-button>
+  );
+})}

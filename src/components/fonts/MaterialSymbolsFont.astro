@@ -1,0 +1,33 @@
+---
+import { fontData } from 'astro/assets/fonts/runtime.js';
+import { getFontUrls, type SymbolsFont } from './font-urls';
+
+interface Props {
+  font: SymbolsFont;
+}
+
+type Source = (typeof fontData)[SymbolsFont][number]['src'][number];
+
+const FONT_FAMILY = 'Material Symbols Rounded';
+const { font } = Astro.props;
+
+const describeSource = ({ format, tech, url }: Source) => (
+  [`url("${url}")`, format && `format("${format}")`, tech && `tech(${tech})`].filter(Boolean).join(' ')
+);
+const fontFaces = fontData[font].map(({ src, style = 'normal', weight = '400' }) => [
+  '@font-face {',
+  `font-family: "${FONT_FAMILY}";`,
+  `src: ${src.map(describeSource).join(', ')};`,
+  'font-display: block;',
+  `font-style: ${style};`,
+  `font-weight: ${weight};`,
+  '}',
+].join(''));
+const css = `${fontFaces.join('')}:root { --font-symbols: "${FONT_FAMILY}", sans-serif; }`;
+---
+
+{/* M3E icons look up this exact family name. */}
+<style is:inline set:html={css}></style>
+{getFontUrls(font).map((url) => (
+  <link rel="preload" href={url} as="font" type="font/woff2" crossorigin />
+))}

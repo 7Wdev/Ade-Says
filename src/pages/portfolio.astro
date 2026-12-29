@@ -1,7 +1,8 @@
 ---
 import PortfolioPage from '@/features/portfolio/PortfolioPage.astro';
 import SiteLayout from '@/layouts/SiteLayout.astro';
-import { buildPortfolioSeo, SITE_LOGO_PATH } from '@/lib/seo/seo-metadata';
+import { buildPortfolioSeo } from '@/lib/seo/seo-metadata';
+import { SITE_LOGO_PATH } from '@/lib/seo/site';
 
 const metadata = buildPortfolioSeo(SITE_LOGO_PATH);
 ---

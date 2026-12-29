@@ -1,0 +1,76 @@
+---
+import { getCardColorClass } from '@/components/editorial/card-color';
+import EditorialArticleMetadata from '@/components/editorial/EditorialArticleMetadata.astro';
+import { picturePreview } from '@/lib/assets/picture-preview';
+import { allPostSummaries, pinnedPostSummaries } from '@/lib/content/post-summaries';
+import '@/components/editorial/editorial-card.css';
+import './pinned-articles.css';
+
+/** The cards that take a full row and show an excerpt. */
+const FEATURED_CARDS = [0, 3];
+
+const cards = await Promise.all(pinnedPostSummaries.map(async (post, index) => {
+  const isFeatured = FEATURED_CARDS.includes(index);
+
+  return {
+    classes: [
+      'editorial-card',
+      isFeatured ? 'card-featured' : 'card-half',
+      // The same color as in the archive.
+      getCardColorClass(post, allPostSummaries.indexOf(post)),
+      `home-enter home-enter-${Math.min(index + 3, 7)}`,
+    ],
+    isFeatured,
+    post,
+    preview: await picturePreview(post.meta.thumbnail),
+  };
+}));
+---
+
+<div class="articles-wrapper" id="hot">
+  <div class="section-heading-row home-enter home-enter-2">
+    <div>
+      <span class="page-kicker">Pinned</span>
+      <h2>Hot Articles</h2>
+    </div>
+    <m3e-button class="section-link" href="/blog" role="link" shape="square" size="extra-small" variant="outlined">
+      <span class="navigation-upgraded-label">All articles</span>
+      <a class="navigation-fallback-link" href="/blog">All articles</a>
+    </m3e-button>
+  </div>
+
+  {cards.length > 0 ? (
+    <div class="bento-grid">
+      {cards.map(({ classes, isFeatured, post, preview }) => (
+        <a class={classes.join(' ')} data-astro-prefetch="viewport" href={`/post/${post.meta.id}`}>
+          {post.meta.thumbnail && (
+            <img
+              alt=""
+              class="card-thumbnail"
+              decoding="async"
+              fetchpriority="low"
+              loading="lazy"
+              src={post.meta.thumbnail}
+              style={{ '--picture-preview': preview }}
+            />
+          )}
+          <div class="post-card-content">
+            <span class="pinned-badge">Pinned</span>
+            <h3>{post.meta.title}</h3>
+            {isFeatured && <p>{post.meta.excerpt}</p>}
+            <EditorialArticleMetadata pageCount={post.pageCount} />
+          </div>
+          <div class="card-footer">
+            <span>{post.meta.date}</span>
+            <m3e-icon aria-hidden="true" filled name="arrow_forward" variant="rounded" />
+          </div>
+        </a>
+      ))}
+    </div>
+  ) : (
+    <div class="empty-state">
+      <h2>No hot articles pinned yet</h2>
+      <p>Add <code>pinned: true</code> to a markdown post to feature it here.</p>
+    </div>
+  )}
+</div>

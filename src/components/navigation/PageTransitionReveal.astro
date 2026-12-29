@@ -1,20 +1,25 @@
 ---
+import { getFontUrls, type SymbolsFont } from '@/components/fonts/font-urls';
+import { photoCatalogs } from '@/generated/photo-catalogs';
+import { getCatalogCover, PLASTIC_WRAP } from '@/lib/content/catalog-cover';
+
 interface Props {
   /** Id of the last element in the first screen. */
   firstView: string;
-  fonts: readonly string[];
-  siteFonts: readonly string[];
-  siteImages: readonly string[];
+  symbolsFont: SymbolsFont;
 }
 
-const { firstView, fonts, siteFonts, siteImages } = Astro.props;
+const { firstView, symbolsFont } = Astro.props;
+const fonts = getFontUrls('--font-display-core', '--font-body-core', symbolsFont);
+const siteFonts = new Set([...fonts, ...getFontUrls('--font-core-symbols', '--font-symbols')]);
+const siteImages = [PLASTIC_WRAP, ...photoCatalogs.slice(0, 2).flatMap((catalog) => getCatalogCover(catalog)?.thumbSrc ?? [])];
 ---
 
 <script
   is:inline
   data-first-view={firstView}
   data-fonts={fonts.join(' ')}
-  data-site-fonts={siteFonts.join(' ')}
+  data-site-fonts={[...siteFonts].join(' ')}
   data-site-images={siteImages.join(' ')}
 >
   (() => {

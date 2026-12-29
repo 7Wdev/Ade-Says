@@ -6,9 +6,9 @@ test('portrait clips the animated silk to its silhouette and keeps the photo vis
   await page.addInitScript(() => {
     const post = Worker.prototype.postMessage;
     Worker.prototype.postMessage = function (this: Worker, message: unknown, ...args: unknown[]) {
-      if (message && typeof message === 'object' && 'type' in message && message.type === 'resize' && 'size' in message) {
+      if ((message as { method?: string }).method === 'resize') {
         const root = document.documentElement;
-        root.dataset.silkResizes = String(Number(root.dataset.silkResizes ?? 0) + 1);
+        root.dataset.canvasResizes = String(Number(root.dataset.canvasResizes ?? 0) + 1);
       }
       Reflect.apply(post, this, [message, ...args]);
     } as typeof post;
@@ -36,7 +36,7 @@ test('portrait clips the animated silk to its silhouette and keeps the photo vis
     })).toBeLessThanOrEqual(1);
     // Mobile toolbars fire resize events while scrolling.
     const [before, after] = await page.evaluate(() => {
-      const count = () => document.documentElement.dataset.silkResizes;
+      const count = () => document.documentElement.dataset.canvasResizes;
       const initial = count();
       for (let i = 0; i < 10; i++) window.dispatchEvent(new Event('resize'));
       return [initial, count()];

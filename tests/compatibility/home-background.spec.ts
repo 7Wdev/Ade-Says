@@ -57,9 +57,8 @@ test('the pixel background pauses behind opaque sections and resumes on partial 
   await page.addInitScript(() => {
     const post = Worker.prototype.postMessage;
     Worker.prototype.postMessage = function (this: Worker, message: unknown, ...args: unknown[]) {
-      if (message && typeof message === 'object' && 'type' in message && message.type === 'playback' && 'running' in message) {
-        document.documentElement.dataset.pixelPlaying = String(message.running);
-      }
+      const { method, args: [isRunning] = [] } = message as { method?: string; args?: unknown[] };
+      if (method === 'setRunning') document.documentElement.dataset.pixelPlaying = String(isRunning);
       Reflect.apply(post, this, [message, ...args]);
     } as typeof post;
   });

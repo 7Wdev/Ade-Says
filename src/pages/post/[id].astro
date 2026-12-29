@@ -1,11 +1,12 @@
 ---
-import ArticleCover from '@/features/article/ArticleCover.astro';
 import mathStyles from 'katex/dist/katex.min.css?inline';
+import ArticleCover from '@/features/article/ArticleCover.astro';
 import ArticlePage from '@/features/article/ArticlePage';
-import SiteLayout from '@/layouts/SiteLayout.astro';
-import { buildPostSeo } from '@/lib/seo/seo-metadata';
+import ArticleStartup from '@/features/article/ArticleStartup.astro';
 import { buildPostReader } from '@/features/article/compile/post-reader';
+import SiteLayout from '@/layouts/SiteLayout.astro';
 import { allPosts } from '@/lib/content/post-repository';
+import { buildPostSeo } from '@/lib/seo/seo-metadata';
 import type { PostRecord } from '@/types/content';
 import '@/features/article/styles/published-palettes.css';
 
@@ -21,61 +22,21 @@ interface Props {
 }
 
 const { post } = Astro.props;
-const metadata = buildPostSeo(post, 'en');
+const { id, thumbnail } = post.meta;
 const reader = await buildPostReader(post);
-const hasMath = reader.pages.some(page => page.en.hasMath || page.ar?.hasMath);
+const hasMath = reader.pages.some(({ ar, en }) => en.hasMath || ar?.hasMath);
 ---
 
-<SiteLayout articleId={post.meta.id} metadata={metadata} section="blog">
+<SiteLayout articleId={id} metadata={buildPostSeo(post.meta, 'en')} section="blog">
   {hasMath && <style is:inline set:html={mathStyles} slot="preload"></style>}
-  {post.meta.thumbnail && (
-    <link as="image" fetchpriority="low" href={post.meta.thumbnail} rel="preload" slot="preload" />
-  )}
-  <script is:inline>
-    // When M3E defines the theme element, the browser reinserts the article and restarts its entrance.
-    // Continue it from where it was.
-    (() => {
-      let article;
-      let started;
-      const note = ({ target }) => {
-        if (!target.matches('.post-view')) return;
-        article = target;
-        started = performance.now();
-        document.removeEventListener('animationstart', note, true);
-      };
-      document.addEventListener('animationstart', note, true);
-      customElements.whenDefined('m3e-theme').then(() => requestAnimationFrame(() => {
-        if (!article) return;
-        const elapsed = performance.now() - started;
-        for (const animation of article.getAnimations({ subtree: true })) animation.currentTime = elapsed;
-      }));
-    })();
-  </script>
-  <script is:inline>
-    // Repeat the last tap that came before hydration.
-    (() => {
-      let pressed;
-      const remember = (event) => { pressed = event.target.closest('[data-early-tap]') ?? pressed; };
-      document.addEventListener('click', remember, true);
-      document.addEventListener('ade:article-ready', () => {
-        document.removeEventListener('click', remember, true);
-        pressed?.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, composed: true, detail: 1 }));
-      }, { once: true });
-    })();
-  </script>
-  {post.meta.thumbnail && <ArticleCover slot="backdrop" src={post.meta.thumbnail} />}
+  {thumbnail && <link as="image" fetchpriority="low" href={thumbnail} rel="preload" slot="preload" />}
+  <ArticleStartup />
+  {thumbnail && <ArticleCover slot="backdrop" src={thumbnail} />}
   <ArticlePage post={reader} client:load />
 </SiteLayout>
 
 <script>
-  import { prefetch } from 'astro:prefetch';
-  import { canReturnToArchive, installArticleReturn } from '@/components/navigation/article-return';
+  import { installArticleReturn } from '@/components/navigation/article-return';
 
   installArticleReturn();
-  if (!canReturnToArchive()) {
-    const backLink = document.querySelector('.post-back-link');
-    const prefetchArchive = () => prefetch(new URL('/blog', location.href).href);
-    backLink?.addEventListener('pointerenter', prefetchArchive, { passive: true, once: true });
-    backLink?.addEventListener('focusin', prefetchArchive, { once: true });
-  }
 </script>

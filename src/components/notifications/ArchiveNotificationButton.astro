@@ -1,12 +1,12 @@
 ---
-import { getNotificationIcon, getNotificationLabels } from './notification-controller';
+import { NOTIFICATION_ICONS, NOTIFICATION_LABELS } from './notification-texts';
 import { NOTIFICATION_STATUS_KEY } from './subscription-cache';
+import './subscribe-button.css';
 
-const labels = getNotificationLabels('en');
 const known = {
   key: NOTIFICATION_STATUS_KEY,
-  denied: { className: 'is-denied', icon: getNotificationIcon('denied'), label: labels.blocked },
-  granted: { className: 'is-subscribed', icon: getNotificationIcon('granted'), label: labels.subscribed },
+  denied: { className: 'is-denied', icon: NOTIFICATION_ICONS.denied, label: NOTIFICATION_LABELS.denied.en },
+  granted: { className: 'is-subscribed', icon: NOTIFICATION_ICONS.granted, label: NOTIFICATION_LABELS.granted.en },
 };
 ---
 
@@ -35,26 +35,21 @@ const known = {
 </script>
 
 <script>
-  import { connectNotifications, getNotificationIcon, getNotificationLabels } from './notification-controller';
+  import { connectNotifications } from './notification-controller';
+  import { NOTIFICATION_ICONS, NOTIFICATION_LABELS } from './notification-texts';
 
-  const button = document.querySelector<HTMLElement>('[data-archive-notifications]');
+  const button = document.querySelector('[data-archive-notifications]');
   const icon = button?.querySelector('m3e-icon');
   const label = button?.querySelector('[data-notification-label]');
 
   if (button && icon && label) {
-    const labels = getNotificationLabels('en');
     const connection = connectNotifications((status) => {
       button.classList.toggle('is-denied', status === 'denied');
       button.classList.toggle('is-subscribed', status === 'granted');
       button.toggleAttribute('disabled', status === 'requesting');
       button.setAttribute('aria-busy', String(status === 'requesting'));
-      icon.setAttribute('name', getNotificationIcon(status));
-      label.textContent = {
-        denied: labels.blocked,
-        granted: labels.subscribed,
-        idle: labels.subscribe,
-        requesting: labels.requesting,
-      }[status];
+      icon.setAttribute('name', NOTIFICATION_ICONS[status]);
+      label.textContent = NOTIFICATION_LABELS[status].en;
     });
 
     button.addEventListener('pointerenter', connection.warm);

@@ -1,31 +1,27 @@
-import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
+import { PORTRAIT_HEAD, PORTRAIT_OUTLINE, PORTRAIT_VIEW } from '../src/features/home/portrait/portrait-shape.ts';
 
 // The blurred shadow is an image, because a live filter this wide is slow on phones.
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const OUTPUT_FILE = resolve(ROOT, 'src/generated/portrait-shadow.webp');
-const COMPONENT = readFileSync(resolve(ROOT, 'src/features/home/portrait/DeveloperBioImage.astro'), 'utf8');
 
-const VIEW = { width: 282, height: 281 };
 const MARGIN = 141;
 const BLUR = 38;
 const OFFSET = 24;
 const OPACITY = 0.45;
 const UNITS_PER_PIXEL = 4;
 
-const silhouette = /const silhouette = '([^']+)'/.exec(COMPONENT)?.[1];
-if (!silhouette) throw new Error('The portrait silhouette has moved.');
 const photo = await sharp(resolve(ROOT, 'src/assets/dev.webp')).png().toBuffer();
 
-const width = VIEW.width + 2 * MARGIN;
-const height = VIEW.height + 2 * MARGIN;
+const width = PORTRAIT_VIEW.width + 2 * MARGIN;
+const height = PORTRAIT_VIEW.height + 2 * MARGIN;
 const outline = Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"
   width="${width}" height="${height}" viewBox="${-MARGIN} ${-MARGIN - OFFSET} ${width} ${height}">
-  <clipPath id="head"><rect x="56.4" y="-42.15" width="169.2" height="154.55"/></clipPath>
-  <path d="${silhouette}"/>
-  <image clip-path="url(#head)" x="${-0.05 * VIEW.width}" y="${-0.15 * VIEW.height}" width="${1.2 * VIEW.width}" height="${1.2 * VIEW.height}"
+  <clipPath id="head"><rect x="${PORTRAIT_HEAD.x}" y="${PORTRAIT_HEAD.y}" width="${PORTRAIT_HEAD.width}" height="${PORTRAIT_HEAD.height}"/></clipPath>
+  <path d="${PORTRAIT_OUTLINE}"/>
+  <image clip-path="url(#head)" x="${-0.05 * PORTRAIT_VIEW.width}" y="${-0.15 * PORTRAIT_VIEW.height}" width="${1.2 * PORTRAIT_VIEW.width}" height="${1.2 * PORTRAIT_VIEW.height}"
     preserveAspectRatio="xMidYMid slice" xlink:href="data:image/png;base64,${photo.toString('base64')}"/>
 </svg>`);
 

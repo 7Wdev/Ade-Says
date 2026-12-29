@@ -1,26 +1,14 @@
 ---
-import ArchiveNotificationButton from '@/components/notifications/ArchiveNotificationButton.astro';
-import BackLink from '@/components/navigation/BackLink.astro';
+import { getCardColorClass } from '@/components/editorial/card-color';
 import EditorialArticleMetadata from '@/components/editorial/EditorialArticleMetadata.astro';
+import BackLink from '@/components/navigation/BackLink.astro';
+import ArchiveNotificationButton from '@/components/notifications/ArchiveNotificationButton.astro';
 import { picturePreview } from '@/lib/assets/picture-preview';
 import { allPostSummaries } from '@/lib/content/post-summaries';
 import BlogSearch from './BlogSearch.astro';
 import '@/components/editorial/editorial-card.css';
 import './blog.css';
-
-const EDITORIAL_COLORS = [
-  'mag-color-dark',
-  'mag-color-yellow',
-  'mag-color-green',
-  'mag-color-orange',
-  'mag-color-brown',
-  'mag-color-lilac',
-  'mag-color-red',
-  'mag-color-pink',
-  'mag-color-blue',
-  'mag-color-teal',
-  'mag-color-glass',
-] as const;
+import './blog-card.css';
 
 /** Enough to fill the tallest phone. */
 const FIRST_SCREEN_CARDS = 3;
@@ -43,38 +31,37 @@ const FIRST_SCREEN_CARDS = 3;
 
   <div class="blog-results-grid" data-blog-results>
     {allPostSummaries.map(async (post, index) => {
-      const colorClass = post.meta.thumbnail
-        ? 'has-thumbnail'
-        : EDITORIAL_COLORS[index % EDITORIAL_COLORS.length];
+      const { meta, pageCount } = post;
+      const isFirstScreen = index < FIRST_SCREEN_CARDS;
 
       return (
         <a
-          class={`blog-result-card ${colorClass}`}
+          class={`blog-result-card ${getCardColorClass(post, index)}`}
           data-astro-prefetch="viewport"
-          data-post-id={post.meta.id}
-          href={`/post/${post.meta.id}`}
+          data-post-id={meta.id}
+          href={`/post/${meta.id}`}
         >
-          {post.meta.thumbnail && (
+          {meta.thumbnail && (
             <img
               alt=""
               class="card-thumbnail"
-              decoding={index < FIRST_SCREEN_CARDS ? 'sync' : 'async'}
+              decoding={isFirstScreen ? 'sync' : 'async'}
               fetchpriority={index === 0 ? 'high' : 'low'}
-              loading={index < FIRST_SCREEN_CARDS ? 'eager' : 'lazy'}
-              src={post.meta.thumbnail}
-              style={{ '--picture-preview': await picturePreview(post.meta.thumbnail) }}
+              loading={isFirstScreen ? 'eager' : 'lazy'}
+              src={meta.thumbnail}
+              style={{ '--picture-preview': await picturePreview(meta.thumbnail) }}
             />
           )}
           <div class="post-card-content">
-            {post.meta.pinned
+            {meta.pinned
               ? <span class="pinned-badge">Pinned</span>
               : <span class="card-cat">Blog</span>}
-            <h2>{post.meta.title}</h2>
-            <p>{post.meta.excerpt}</p>
-            <EditorialArticleMetadata pageCount={post.pageCount} />
+            <h2>{meta.title}</h2>
+            <p>{meta.excerpt}</p>
+            <EditorialArticleMetadata pageCount={pageCount} />
           </div>
           <div class="card-footer">
-            <span>{post.meta.date}</span>
+            <span>{meta.date}</span>
             <span aria-hidden="true" class="material-symbols-rounded">arrow_forward</span>
           </div>
         </a>
@@ -95,10 +82,3 @@ const FIRST_SCREEN_CARDS = 3;
   const archive = document.querySelector<HTMLElement>('.blog-page');
   if (archive) installArchiveHistory(archive);
 </script>
-
-<style>
-  .blog-result-card[hidden],
-  [data-blog-empty][hidden] {
-    display: none !important;
-  }
-</style>

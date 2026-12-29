@@ -1,6 +1,6 @@
-import type { PhotoCatalog } from '@/types/photography';
 import type { PostRecord } from '@/types/content';
-import { formatIsoDate, SITE_ORIGIN } from './seo-metadata';
+import type { PhotoCatalog } from '@/types/photography';
+import { formatIsoDate, SITE_ORIGIN } from './site';
 
 export interface SitemapEntry {
   lastModified: string;

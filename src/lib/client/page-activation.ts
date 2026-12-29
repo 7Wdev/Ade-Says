@@ -6,3 +6,11 @@ export function onPageActivated(callback: () => void) {
     callback();
   }
 }
+
+/** Waits until the page is open and its load event is over. */
+export function onPageLoaded(callback: () => void) {
+  onPageActivated(() => {
+    if (document.readyState === 'complete') callback();
+    else window.addEventListener('load', callback, { once: true });
+  });
+}

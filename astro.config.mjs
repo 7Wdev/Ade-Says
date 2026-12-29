@@ -1,216 +1,26 @@
 import react from '@astrojs/react';
-import { defineConfig, fontProviders } from 'astro/config';
-import { ARTICLE_LANGUAGES } from './src/features/article/article-languages.ts';
-import { GREETINGS } from './src/features/home/greeting/greetings.ts';
-import { materialSymbols as materialSymbolsProvider } from './src/lib/assets/material-symbols-provider.ts';
+import { defineConfig } from 'astro/config';
+import { fonts } from './src/config/fonts.ts';
 import { modulePreloads } from './src/lib/assets/module-preloads.ts';
 
-function greetingOptions(language) {
-  const glyphs = GREETINGS.filter(({ lang }) => lang === language).flatMap(({ text }) => [...text]);
-  return { experimental: { glyphs } };
-}
-
-// All characters of the interface and the English articles. The full fonts load only when needed.
-const coreGlyphs = [
-  // WebKit looks up line breaks too, and would load the full font for them.
-  '\n',
-  ...Array.from({ length: 0x7f - 0x20 }, (_, index) => String.fromCodePoint(0x20 + index)),
-  ...'\u00a0\u200b©·×–—‘’“”•…',
-];
-
-const robotoFlex = {
-  name: 'Roboto Flex',
-  options: {
-    experimental: {
-      variableAxis: { opsz: [['8', '144']] },
-    },
-  },
-  provider: fontProviders.google(),
-  styles: ['normal'],
-  subsets: ['latin', 'latin-ext'],
-  weights: ['300 1000'],
-};
-
-const materialSymbolGlyphs = [
-  'arrow_back',
-  'arrow_forward',
-  'bookmark',
-  'check',
-  'chevron_left',
-  'chevron_right',
-  'close',
-  'content_copy',
-  'data_object',
-  'description',
-  'error',
-  'graphic_eq',
-  'headphones',
-  'ios_share',
-  'layers',
-  'link',
-  'menu',
-  'mouse',
-  'notifications',
-  'notifications_active',
-  'notifications_off',
-  'pause',
-  'play_arrow',
-  'search',
-  'touch_app',
-  'tune',
-];
-
-// Icons used outside the blog and the articles.
-const coreSymbolGlyphs = [
-  'arrow_back',
-  'arrow_forward',
-  'close',
-  'description',
-  'headphones',
-  'layers',
-  'menu',
-];
-
-const materialSymbols = {
-  name: 'Material Symbols Rounded',
-  provider: materialSymbolsProvider(),
-  styles: ['normal'],
-  subsets: ['latin'],
-  weights: ['400 500'],
-};
-
 export default defineConfig({
-  build: {
-    inlineStylesheets: 'always',
-  },
+  site: 'https://ade-says.vercel.app',
+  output: 'static',
+  trailingSlash: 'never',
+  prefetch: true,
   compressHTML: true,
-  fonts: [
-    {
-      ...robotoFlex,
-      cssVariable: '--font-body-core',
-      fallbacks: [],
-      options: {
-        experimental: { ...robotoFlex.options.experimental, glyphs: coreGlyphs },
-      },
-      subsets: ['latin'],
-    },
-    {
-      ...robotoFlex,
-      cssVariable: '--font-body',
-      fallbacks: ['sans-serif'],
-    },
-    {
-      ...robotoFlex,
-      cssVariable: '--font-article-body',
-      fallbacks: ['Article Body Fallback', 'sans-serif'],
-      optimizedFallbacks: false,
-    },
-    {
-      cssVariable: '--font-display-core',
-      fallbacks: [],
-      name: 'Playfair Display',
-      options: { experimental: { glyphs: coreGlyphs } },
-      provider: fontProviders.google(),
-      styles: ['normal', 'italic'],
-      subsets: ['latin'],
-      weights: ['400 900'],
-    },
-    {
-      cssVariable: '--font-display',
-      fallbacks: ['serif'],
-      name: 'Playfair Display',
-      provider: fontProviders.google(),
-      styles: ['normal', 'italic'],
-      subsets: ['cyrillic', 'latin', 'latin-ext'],
-      weights: ['400 900'],
-    },
-    {
-      cssVariable: '--font-arabic',
-      fallbacks: ['sans-serif'],
-      name: 'Noto Sans Arabic',
-      provider: fontProviders.google(),
-      styles: ['normal'],
-      subsets: ['arabic', 'latin'],
-      weights: ['300 800'],
-    },
-    {
-      cssVariable: '--font-arabic-language-label',
-      fallbacks: [],
-      name: 'Noto Sans Arabic',
-      options: {
-        experimental: {
-          // Without its own space, the browser would load the full family for the line height.
-          glyphs: [...ARTICLE_LANGUAGES.ar.label, ' '],
-        },
-      },
-      provider: fontProviders.google(),
-      styles: ['normal'],
-      subsets: ['arabic'],
-      weights: ['300 800'],
-    },
-    {
-      cssVariable: '--font-arabic-greeting',
-      fallbacks: ['sans-serif'],
-      name: 'Noto Sans Arabic',
-      options: greetingOptions('ar'),
-      provider: fontProviders.google(),
-      styles: ['normal'],
-      subsets: ['arabic'],
-      weights: ['300 800'],
-    },
-    {
-      cssVariable: '--font-hebrew',
-      fallbacks: ['sans-serif'],
-      name: 'Noto Sans Hebrew',
-      provider: fontProviders.google(),
-      styles: ['normal'],
-      subsets: ['hebrew', 'latin'],
-      weights: ['300 900'],
-    },
-    {
-      cssVariable: '--font-portuguese-greeting',
-      fallbacks: [],
-      name: 'Playfair Display',
-      options: greetingOptions('pt'),
-      provider: fontProviders.google(),
-      styles: ['italic'],
-      subsets: ['latin'],
-      weights: ['400 900'],
-    },
-    {
-      cssVariable: '--font-russian-greeting',
-      fallbacks: [],
-      name: 'Playfair Display',
-      options: greetingOptions('ru'),
-      provider: fontProviders.google(),
-      styles: ['italic'],
-      subsets: ['cyrillic'],
-      weights: ['400 900'],
-    },
-    {
-      ...materialSymbols,
-      cssVariable: '--font-symbols',
-      fallbacks: ['sans-serif'],
-      options: { glyphs: materialSymbolGlyphs },
-    },
-    {
-      ...materialSymbols,
-      cssVariable: '--font-core-symbols',
-      fallbacks: ['sans-serif'],
-      options: { glyphs: coreSymbolGlyphs },
-    },
-  ],
+  build: { inlineStylesheets: 'always' },
+  fonts,
   image: {
     service: { entrypoint: './src/lib/assets/image-service.ts', config: {} },
   },
-  integrations: [react(), modulePreloads({
-    routes: ['/', '/blog', '/photography', '/photography/[catalogSlug]', '/portfolio'],
-  })],
+  integrations: [
+    react(),
+    modulePreloads({
+      routes: ['/', '/blog', '/photography', '/photography/[catalogSlug]', '/portfolio'],
+    }),
+  ],
   markdown: {
     syntaxHighlight: { type: 'shiki', excludeLangs: ['html-live', 'tikz'] },
   },
-  output: 'static',
-  prefetch: true,
-  site: 'https://ade-says.vercel.app',
-  trailingSlash: 'never',
 });

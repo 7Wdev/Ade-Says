@@ -1,23 +1,14 @@
 import type { PostSummary } from '@/types/content';
 import { allPosts } from './post-repository';
 
-export type { PostSummary } from '@/types/content';
+const MAX_PINNED_POSTS = 5;
 
-export const allPostSummaries: PostSummary[] = allPosts.map((post) => ({
-  meta: post.meta,
-  pageCount: post.pages.length,
-}));
+export const allPostSummaries: PostSummary[] = allPosts.map(({ meta, pages }) => ({ meta, pageCount: pages.length }));
 
-export const pinnedPostSummaries: PostSummary[] = allPostSummaries
-  .filter((post) => post.meta.pinned)
-  .sort((a, b) => {
-    const rankA = a.meta.pinnedRank ?? Number.MAX_SAFE_INTEGER;
-    const rankB = b.meta.pinnedRank ?? Number.MAX_SAFE_INTEGER;
+const getRank = ({ meta }: PostSummary) => meta.pinnedRank ?? Number.MAX_SAFE_INTEGER;
 
-    if (rankA !== rankB) {
-      return rankA - rankB;
-    }
-
-    return new Date(b.meta.date).getTime() - new Date(a.meta.date).getTime();
-  })
-  .slice(0, 5);
+/** By rank. Posts with the same rank keep the newest first. */
+export const pinnedPostSummaries = allPostSummaries
+  .filter(({ meta }) => meta.pinned)
+  .sort((a, b) => getRank(a) - getRank(b))
+  .slice(0, MAX_PINNED_POSTS);

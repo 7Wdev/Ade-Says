@@ -1,15 +1,14 @@
 ---
-import { Font, getImage } from 'astro:assets';
-import { fontData } from 'astro/assets/fonts/runtime.js';
+import { getImage } from 'astro:assets';
 import portrait from '@/assets/dev.webp';
-import MaterialSymbolsFont from '@/components/icons/MaterialSymbolsFont.astro';
+import PageFonts from '@/components/fonts/PageFonts.astro';
+import MobileMenu from '@/components/navigation/MobileMenu.astro';
 import MobileMenuController from '@/components/navigation/MobileMenuController.astro';
-import NavbarLink from '@/components/navigation/NavbarLink.astro';
+import Navbar from '@/components/navigation/Navbar.astro';
+import type { NavigationSection } from '@/components/navigation/navigation-items';
 import PageTransitionReveal from '@/components/navigation/PageTransitionReveal.astro';
-import SeoMetadata from '@/components/seo/SeoMetadata.astro';
-import { getCatalogCover, PLASTIC_WRAP } from '@/features/photography/catalogs/catalog-cover';
-import { photoCatalogs } from '@/generated/photo-catalogs';
-import type { SeoMetadata as SeoMetadataContract } from '@/lib/seo/seo-metadata';
+import SeoMetadataTags from '@/components/seo/SeoMetadata.astro';
+import type { SeoMetadata } from '@/types/seo';
 import '@/styles/tokens.css';
 import '@/styles/base.css';
 import '@/styles/motion.css';
@@ -19,85 +18,48 @@ import '@/styles/navigation.css';
 import '@/styles/navigation-fallback.css';
 import '@/styles/shell.css';
 
-type FontVariable = keyof typeof fontData;
-type NavigationSection = 'home' | 'blog' | 'photography' | 'portfolio';
-
 interface Props {
   articleId?: string;
-  gallery?: boolean;
-  metadata: SeoMetadataContract;
+  /** Galleries are the only light pages. */
+  isGallery?: boolean;
+  metadata: SeoMetadata;
   section: NavigationSection;
 }
 
-const {
-  articleId,
-  gallery = false,
-  metadata,
-  section,
-} = Astro.props;
-const article = metadata.type === 'article';
-const articleFont = article && fontData['--font-body-core'][0]?.src[0]?.url;
-const home = metadata.canonicalPath === '/';
-const uprightFont = fontData['--font-display-core'].find(({ style }) => style === 'normal')?.src[0]?.url;
-// Upright headings follow later on some pages, so preload that font only where it shows first.
-const openingStyles = article || home || section === 'portfolio'
-  ? ['italic']
-  : gallery ? ['normal'] : ['normal', 'italic'];
-const symbolsFont = article || section === 'blog' ? '--font-symbols' : '--font-core-symbols';
-const fontUrls = (...variables: FontVariable[]) => variables
-  .flatMap((variable) => fontData[variable].flatMap(({ src }) => src[0]?.url ?? []));
-const entryFonts = fontUrls('--font-display-core', '--font-body-core', symbolsFont);
-const siteFonts = [...new Set([...entryFonts, ...fontUrls('--font-core-symbols', '--font-symbols')])];
-const siteImages = [
-  PLASTIC_WRAP,
-  ...photoCatalogs.slice(0, 2).flatMap((catalog) => getCatalogCover(catalog)?.thumbSrc ?? []),
-];
-const firstView = home ? 'home-topics' : article ? 'article-cover' : 'page-content';
+const { articleId, isGallery = false, metadata, section } = Astro.props;
+const isArticle = metadata.type === 'article';
+const isHome = metadata.canonicalPath === '/';
+
 const favicon = await getImage({ src: portrait, width: 48, format: 'webp' });
-const navigationItems: Array<{
-  accent: string;
-  href: string;
-  label: string;
-  section: NavigationSection;
-}> = [
-  { accent: 'blue', href: '/', label: 'Home', section: 'home' },
-  { accent: 'red', href: '/blog', label: 'Blog', section: 'blog' },
-  { accent: 'yellow', href: '/photography', label: 'Photography', section: 'photography' },
-  { accent: 'green', href: '/portfolio', label: 'Portfolio', section: 'portfolio' },
-];
+const firstView = isHome ? 'home-topics' : isArticle ? 'article-cover' : 'page-content';
+const symbolsFont = section === 'blog' ? '--font-symbols' : '--font-core-symbols';
+
+function getHeadingStyles() {
+  if (isGallery) return ['normal'] as const;
+  if (isArticle || isHome || section === 'portfolio') return ['italic'] as const;
+  return ['normal', 'italic'] as const;
+}
 ---
 
 <!doctype html>
 <html
-  class:list={{ 'gallery-view-active': gallery }}
+  class:list={{ 'gallery-view-active': isGallery }}
   data-article-id={articleId}
   dir={metadata.dir}
-  lang={metadata.lang ?? 'en'}
+  lang={metadata.lang}
 >
   <head>
     <meta charset="utf-8" />
-    <meta name="color-scheme" content={gallery ? 'light' : 'dark'} />
+    <meta name="color-scheme" content={isGallery ? 'light' : 'dark'} />
     <style is:inline>html { background: #000 } html.gallery-view-active { background: #fff }</style>
-    <PageTransitionReveal firstView={firstView} fonts={entryFonts} siteFonts={siteFonts} siteImages={siteImages} />
+    <PageTransitionReveal firstView={firstView} symbolsFont={symbolsFont} />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content={gallery ? '#ffffff' : '#000000'} />
+    <meta name="theme-color" content={isGallery ? '#ffffff' : '#000000'} />
     <link rel="icon" type="image/webp" href={favicon.src} />
     <link rel="apple-touch-icon" href="/icons/icon-180.png" />
     <link rel="manifest" href="/manifest.json" />
-    <Font cssVariable="--font-display-core" preload={openingStyles.map((style) => ({ style }))} />
-    <Font cssVariable="--font-display" />
-    <Font cssVariable="--font-body-core" preload={!article} />
-    <Font cssVariable={article ? '--font-article-body' : '--font-body'} />
-    {articleFont && <link rel="preload" as="font" href={articleFont} type="font/woff2" crossorigin data-article-font />}
-    {article && <Font cssVariable="--font-arabic" />}
-    {article && <Font cssVariable="--font-arabic-language-label" />}
-    {home && <Font cssVariable="--font-arabic-greeting" />}
-    {home && <Font cssVariable="--font-hebrew" />}
-    {home && <Font cssVariable="--font-portuguese-greeting" />}
-    {home && <Font cssVariable="--font-russian-greeting" />}
-    <MaterialSymbolsFont fontVariable={symbolsFont} />
-    {home && uprightFont && <link rel="preload" as="font" href={uprightFont} type="font/woff2" crossorigin />}
-    <SeoMetadata metadata={metadata} />
+    <PageFonts headingStyles={getHeadingStyles()} isArticle={isArticle} isHome={isHome} symbolsFont={symbolsFont} />
+    <SeoMetadataTags metadata={metadata} />
     <slot name="preload" />
     <script>
       import '@m3e/web/button';
@@ -119,69 +81,13 @@ const navigationItems: Array<{
   </head>
   <body>
     <div class="app-container">
-      <nav class:list={['navbar', { 'navbar-article': article }]} aria-label="Primary navigation">
-        <a href="/" class="navbar-brand">Ade Says</a>
-
-        <m3e-icon-button
-          aria-controls="mobile-navigation"
-          aria-expanded="false"
-          aria-label="Open navigation menu"
-          class="navbar-toggle"
-          data-mobile-menu-open
-          size="small"
-          type="button"
-          variant="tonal"
-        >
-          <m3e-icon filled name="menu" variant="rounded" />
-        </m3e-icon-button>
-
-        <m3e-button-group
-          aria-label="Primary navigation"
-          class="navbar-links desktop-only"
-          disable-role
-          size="small"
-          variant="standard"
-        >
-          {navigationItems.map((item) => (
-            <NavbarLink accent={item.accent} current={section === item.section} href={item.href} label={item.label} size="small" />
-          ))}
-        </m3e-button-group>
-      </nav>
-
+      <Navbar isArticle={isArticle} section={section} />
       <main id="page-content">
         <slot />
       </main>
     </div>
-
-    <div
-      aria-hidden="true"
-      aria-label="Mobile navigation"
-      aria-modal="true"
-      class:list={['mobile-menu-overlay', { 'is-article': article }]}
-      id="mobile-navigation"
-      role="dialog"
-      tabindex="-1"
-    >
-      <m3e-icon-button
-        aria-label="Close navigation menu"
-        class="mobile-close-btn"
-        data-mobile-menu-close
-        shape="rounded"
-        size="small"
-        type="button"
-        variant="outlined"
-      >
-        <m3e-icon filled name="close" variant="rounded" />
-      </m3e-icon-button>
-      <div class="mobile-links-container">
-        {navigationItems.map((item) => (
-          <NavbarLink accent={item.accent} current={section === item.section} href={item.href} label={item.label} size="medium" />
-        ))}
-      </div>
-    </div>
-
+    <MobileMenu isArticle={isArticle} section={section} />
     <slot name="backdrop" />
-
     <MobileMenuController />
   </body>
 </html>

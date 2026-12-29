@@ -30,12 +30,12 @@ test('rounded refresh timestamps preserve 30 fps and shader time', (t) => {
   const tick = createClock(t);
   for (const refreshRate of [60, 90, 120]) {
     const times = [];
-    const playback = createPixelPlayback({ draw: (time) => times.push(time), dispose() {} }, 7);
+    const playback = createPixelPlayback({ draw: (time) => times.push(time) }, { isEconomical: false, timeOffset: 7 });
     tick(0);
     playback.setRunning(true);
     playback.setRunning(true);
     for (let i = 1; i <= 10 * refreshRate; i++) tick(Math.round(i * 10000 / refreshRate) / 10);
-    playback.dispose();
+    playback.setRunning(false);
     assert.equal(times.length, 300, `${refreshRate} Hz`);
     times.forEach((time, i) => assert.ok(Math.abs(time - 7 - (i + 1) / 60) < 0.0001));
   }
@@ -44,7 +44,7 @@ test('rounded refresh timestamps preserve 30 fps and shader time', (t) => {
 test('stalls skip missed frames and hidden time stays out of playback', (t) => {
   const tick = createClock(t);
   const times = [];
-  const playback = createPixelPlayback({ draw: (time) => times.push(time), dispose() {} }, 0);
+  const playback = createPixelPlayback({ draw: (time) => times.push(time) }, { isEconomical: false, timeOffset: 0 });
   playback.setRunning(true);
   tick(250);
   tick(258);
@@ -54,7 +54,7 @@ test('stalls skip missed frames and hidden time stays out of playback', (t) => {
   playback.setRunning(true);
   tick(5266);
   tick(5284);
-  playback.dispose();
+  playback.setRunning(false);
   tick(6000);
   assert.deepEqual(times.map((time) => Math.round(time * 2000)), [250, 284]);
 });
@@ -62,7 +62,7 @@ test('stalls skip missed frames and hidden time stays out of playback', (t) => {
 test('a calm phone background draws half as often, rests during a scroll and answers a touch at full rate', (t) => {
   const tick = createClock(t);
   const times = [];
-  const playback = createPixelPlayback({ draw: (time) => times.push(time), dispose() {} }, 0, true);
+  const playback = createPixelPlayback({ draw: (time) => times.push(time) }, { isEconomical: true, timeOffset: 0 });
   let frame = 0;
   const run = (seconds) => {
     const drawn = times.length;
@@ -73,14 +73,13 @@ test('a calm phone background draws half as often, rests during a scroll and ans
   assert.ok(Math.abs(run(10) - 150) <= 1);
   playback.setScrolling(true);
   assert.equal(run(1), 0);
-  playback.pointer(10, 10);
+  playback.addRipple(10, 10);
   assert.ok(Math.abs(run(2) - 60) <= 1);
   assert.ok(run(3) <= 9, 'the ripple ends before the background rests again');
   const paused = times.at(-1);
   playback.setScrolling(false);
   assert.ok(Math.abs(run(2) - 30) <= 1);
   assert.ok(times.at(-1) - paused < 1.05, 'the rest stays out of the animation time');
-  playback.dispose();
 });
 
 test('toolbar resizes reuse the field texture', async (t) => {
@@ -92,12 +91,11 @@ test('toolbar resizes reuse the field texture', async (t) => {
     texImage2D: (_target, _level, _format, width, height) => allocations.push([width, height]),
     texSubImage2D: (_target, _level, _x, _y, width, height) => uploads.push([width, height]),
   }, { get: (target, key) => target[key] ?? (() => true) });
-  const scene = await createPixelScene({ width: 0, height: 0 }, gl);
-  const playback = createPixelPlayback(scene, 3);
+  const scene = await createPixelScene({ width: 0, height: 0, getContext: () => gl });
+  const playback = createPixelPlayback(scene, { isEconomical: false, timeOffset: 3 });
   playback.resize({ width: 390, height: 844, dpr: 1 });
   playback.resize({ width: 390, height: 845, dpr: 1 });
   playback.resize({ width: 390, height: 920, dpr: 1 });
-  playback.dispose();
   assert.deepEqual(allocations, [[14, 28], [14, 30]]);
   assert.deepEqual(uploads, [[14, 28], [14, 28], [14, 30]]);
 });

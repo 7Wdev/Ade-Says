@@ -1,0 +1,85 @@
+.blog-search-label {
+  display: block;
+  margin-bottom: 10px;
+  color: #fff;
+}
+
+.blog-search-bar {
+  --m3e-search-bar-container-height: 4rem;
+  --m3e-search-bar-container-color: #202124;
+  --m3e-search-bar-input-color: #f1f3f4;
+  --m3e-search-bar-leading-icon-color: var(--google-blue);
+  --m3e-search-bar-supporting-text-color: #bdc1c6;
+  --m3e-search-bar-trailing-icon-color: #bdc1c6;
+  display: block;
+  width: 100%;
+}
+
+.blog-search-input {
+  font-family: inherit;
+  text-overflow: ellipsis;
+}
+
+.blog-search-bar:not(:defined) {
+  display: flex;
+  align-items: center;
+  height: var(--m3e-search-bar-container-height);
+  padding-inline: 4px 16px;
+  border-radius: var(--md-sys-shape-corner-full);
+  background: var(--m3e-search-bar-container-color);
+}
+
+.blog-search-bar:not(:defined) [slot="leading"] {
+  flex: 0 0 48px;
+  color: var(--m3e-search-bar-leading-icon-color);
+  text-align: center;
+}
+
+.blog-search-bar m3e-icon:not(:defined)::before {
+  display: block;
+  content: attr(name);
+  font: 24px / 1 var(--font-symbols);
+  font-variation-settings: "FILL" 1;
+}
+
+.blog-search-bar:not(:defined) .blog-search-input {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--m3e-search-bar-input-color);
+  font-size: var(--md-sys-typescale-body-large-font-size);
+  font-weight: var(--md-sys-typescale-body-large-font-weight);
+  line-height: var(--md-sys-typescale-body-large-line-height);
+  letter-spacing: var(--md-sys-typescale-body-large-tracking);
+}
+
+.blog-search-bar:not(:defined) .blog-search-input::placeholder {
+  color: var(--m3e-search-bar-supporting-text-color);
+  opacity: 1;
+}
+
+.blog-results-count {
+  margin: 18px 0 28px;
+  color: var(--md-sys-color-on-surface-variant);
+  font-size: 14px;
+  font-weight: 700;
+  min-height: 42px;
+  display: flex;
+  align-items: center;
+}
+
+.search-loading {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  color: #fff;
+  font-weight: 800;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+
+.search-loading[hidden] {
+  display: none;
+}

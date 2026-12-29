@@ -1,0 +1,36 @@
+---
+import type { NavigationSection } from './navigation-items';
+import NavigationLinks from './NavigationLinks.astro';
+
+interface Props {
+  isArticle: boolean;
+  section: NavigationSection;
+}
+
+const { isArticle, section } = Astro.props;
+---
+
+<div
+  aria-hidden="true"
+  aria-label="Mobile navigation"
+  aria-modal="true"
+  class:list={['mobile-menu-overlay', { 'is-article': isArticle }]}
+  id="mobile-navigation"
+  role="dialog"
+  tabindex="-1"
+>
+  <m3e-icon-button
+    aria-label="Close navigation menu"
+    class="mobile-close-btn"
+    data-mobile-menu-close
+    shape="rounded"
+    size="small"
+    type="button"
+    variant="outlined"
+  >
+    <m3e-icon filled name="close" variant="rounded" />
+  </m3e-icon-button>
+  <div class="mobile-links-container">
+    <NavigationLinks section={section} size="medium" />
+  </div>
+</div>

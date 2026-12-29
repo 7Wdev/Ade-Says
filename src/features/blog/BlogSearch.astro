@@ -1,4 +1,6 @@
 ---
+import './blog-search.css';
+
 interface Props {
   articleCount: number;
   indexUrl: string;
@@ -37,9 +39,3 @@ const { articleCount, indexUrl } = Astro.props;
   const root = document.querySelector<HTMLElement>('[data-blog-search]');
   if (root) installBlogSearch(root);
 </script>
-
-<style>
-  .search-loading[hidden] {
-    display: none;
-  }
-</style>

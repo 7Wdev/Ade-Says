@@ -14,11 +14,8 @@ import {
   getGalleryColumnCount,
   getVisibleRange,
 } from '../src/features/photography/gallery/gallery-layout.ts';
-import {
-  buildNotFoundSeo,
-  buildPortfolioSeo,
-  formatIsoDate,
-} from '../src/lib/seo/seo-metadata.ts';
+import { buildNotFoundSeo, buildPortfolioSeo } from '../src/lib/seo/seo-metadata.ts';
+import { formatIsoDate } from '../src/lib/seo/site.ts';
 import { searchPosts } from '../src/lib/search/search-ranking.ts';
 import {
   normalizeContentPath,

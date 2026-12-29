@@ -26,7 +26,7 @@ const { catalog } = Astro.props;
 const metadata = buildPhotographyCatalogSeo(catalog);
 ---
 
-<SiteLayout gallery metadata={metadata} section="photography">
+<SiteLayout isGallery metadata={metadata} section="photography">
   <OpeningThumbnails photos={catalog.photos} slot="preload" />
   <section class="page-shell photography-page gallery-page">
     <GalleryHeading name={catalog.name} description={catalog.description} />

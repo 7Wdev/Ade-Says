@@ -1,0 +1,36 @@
+---
+import { Font } from 'astro:assets';
+import { fontData } from 'astro/assets/fonts/runtime.js';
+import { getFontUrls, type SymbolsFont } from './font-urls';
+import MaterialSymbolsFont from './MaterialSymbolsFont.astro';
+
+interface Props {
+  /** Heading styles in the first screen. */
+  headingStyles: readonly ('italic' | 'normal')[];
+  isArticle: boolean;
+  isHome: boolean;
+  symbolsFont: SymbolsFont;
+}
+
+const { headingStyles, isArticle, isHome, symbolsFont } = Astro.props;
+const [articleFont] = getFontUrls('--font-body-core');
+const uprightFont = fontData['--font-display-core'].find(({ style }) => style === 'normal')?.src[0]?.url;
+---
+
+<Font cssVariable="--font-display-core" preload={headingStyles.map((style) => ({ style }))} />
+<Font cssVariable="--font-display" />
+<Font cssVariable="--font-body-core" preload={!isArticle} />
+<Font cssVariable={isArticle ? '--font-article-body' : '--font-body'} />
+{isArticle && (
+  <link rel="preload" as="font" href={articleFont} type="font/woff2" crossorigin data-article-font />
+  <Font cssVariable="--font-arabic" />
+  <Font cssVariable="--font-arabic-language-label" />
+)}
+{isHome && (
+  <Font cssVariable="--font-arabic-greeting" />
+  <Font cssVariable="--font-hebrew" />
+  <Font cssVariable="--font-portuguese-greeting" />
+  <Font cssVariable="--font-russian-greeting" />
+)}
+<MaterialSymbolsFont font={symbolsFont} />
+{isHome && <link rel="preload" as="font" href={uprightFont} type="font/woff2" crossorigin />}

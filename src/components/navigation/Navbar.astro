@@ -1,0 +1,38 @@
+---
+import type { NavigationSection } from './navigation-items';
+import NavigationLinks from './NavigationLinks.astro';
+
+interface Props {
+  isArticle: boolean;
+  section: NavigationSection;
+}
+
+const { isArticle, section } = Astro.props;
+---
+
+<nav class:list={['navbar', { 'navbar-article': isArticle }]} aria-label="Primary navigation">
+  <a href="/" class="navbar-brand">Ade Says</a>
+
+  <m3e-icon-button
+    aria-controls="mobile-navigation"
+    aria-expanded="false"
+    aria-label="Open navigation menu"
+    class="navbar-toggle"
+    data-mobile-menu-open
+    size="small"
+    type="button"
+    variant="tonal"
+  >
+    <m3e-icon filled name="menu" variant="rounded" />
+  </m3e-icon-button>
+
+  <m3e-button-group
+    aria-label="Primary navigation"
+    class="navbar-links desktop-only"
+    disable-role
+    size="small"
+    variant="standard"
+  >
+    <NavigationLinks section={section} size="small" />
+  </m3e-button-group>
+</nav>

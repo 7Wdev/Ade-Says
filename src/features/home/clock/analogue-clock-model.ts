@@ -57,7 +57,7 @@ export function getAlignedTimerDelay(
   slopMs: number,
 ) {
   if (!Number.isFinite(timestamp) || !Number.isFinite(intervalMs) || intervalMs <= 0) {
-    throw new RangeError("Clock timer values must be finite and the interval must be positive.");
+    throw new RangeError('Clock timer values must be finite and the interval must be positive.');
   }
 
   const elapsedInInterval = ((timestamp % intervalMs) + intervalMs) % intervalMs;

@@ -1,49 +1,36 @@
 import { memo, useLayoutEffect, useRef, useState } from 'react';
-import {
-  connectNotifications,
-  getNotificationIcon,
-  getNotificationLabels,
-  type NotificationStatus,
-} from './notification-controller';
+import type { ArticleLang } from '@/types/content';
+import { connectNotifications } from './notification-controller';
+import { NOTIFICATION_ICONS, NOTIFICATION_LABELS, type NotificationStatus } from './notification-texts';
 
-interface NotificationButtonProps {
-  lang: 'ar' | 'en';
-}
-
-function NotificationButton({ lang }: NotificationButtonProps) {
+function NotificationButton({ lang }: { readonly lang: ArticleLang }) {
   const [status, setStatus] = useState<NotificationStatus>('idle');
-  const controller = useRef<ReturnType<typeof connectNotifications> | null>(null);
+  const connection = useRef<ReturnType<typeof connectNotifications>>(null);
 
   useLayoutEffect(() => {
-    const connection = connectNotifications(setStatus);
-    controller.current = connection;
+    const current = connectNotifications(setStatus);
+    connection.current = current;
     return () => {
-      controller.current = null;
-      connection.dispose();
+      connection.current = null;
+      current.dispose();
     };
   }, []);
 
-  const labels = getNotificationLabels(lang);
-  const disabled = status === 'requesting' || status === 'denied';
-  const label = {
-    denied: labels.blocked,
-    granted: labels.unsubscribe,
-    idle: labels.subscribe,
-    requesting: labels.requesting,
-  }[status];
+  const isDisabled = status === 'requesting' || status === 'denied';
+  const warm = () => connection.current?.warm();
 
   return (
     <m3e-fab-menu-item
       aria-busy={status === 'requesting'}
-      aria-disabled={disabled}
-      className={`article-share-menu-item is-subscribe${disabled ? ' is-disabled' : ''}`}
-      disabled={disabled}
-      onClick={() => void controller.current?.toggle(lang)}
-      onFocus={() => controller.current?.warm()}
-      onPointerEnter={() => controller.current?.warm()}
+      aria-disabled={isDisabled}
+      className={`article-share-menu-item is-subscribe${isDisabled ? ' is-disabled' : ''}`}
+      disabled={isDisabled}
+      onClick={() => void connection.current?.toggle(lang)}
+      onFocus={warm}
+      onPointerEnter={warm}
     >
-      <m3e-icon aria-hidden="true" filled name={getNotificationIcon(status)} slot="icon" variant="rounded" />
-      {label}
+      <m3e-icon aria-hidden="true" filled name={NOTIFICATION_ICONS[status]} slot="icon" variant="rounded" />
+      {NOTIFICATION_LABELS[status === 'granted' ? 'unsubscribe' : status][lang]}
     </m3e-fab-menu-item>
   );
 }

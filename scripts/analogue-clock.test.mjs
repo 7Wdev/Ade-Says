@@ -1,5 +1,5 @@
-import assert from "node:assert/strict";
-import test from "node:test";
+import assert from 'node:assert/strict';
+import test from 'node:test';
 import {
   clockDigitPatterns,
   getAlignedTimerDelay,
@@ -7,7 +7,7 @@ import {
   nearestEquivalentAngle,
   normalizeClockAngle,
   resolveClockHandAngles,
-} from "../src/features/home/clock/analogue-clock-model.ts";
+} from '../src/features/home/clock/analogue-clock-model.ts';
 
 // From https://learn.sparkfun.com/tutorials/the-clockclock-project/software-setup-and-programming
 const sparkFunMotorAngles = [
@@ -37,7 +37,7 @@ function normalizeUnorderedHandPairs(pattern) {
   return pattern.map((pair) => [...pair].sort((first, second) => first - second));
 }
 
-test("all ten glyphs preserve the reviewed 2-by-3 ClockClock mapping", () => {
+test('all ten glyphs preserve the reviewed 2-by-3 ClockClock mapping', () => {
   for (let digit = 0; digit <= 9; digit += 1) {
     assert.deepEqual(
       normalizeUnorderedHandPairs(clockDigitPatterns[digit]),
@@ -46,11 +46,11 @@ test("all ten glyphs preserve the reviewed 2-by-3 ClockClock mapping", () => {
   }
 });
 
-test("every minute in a 24-hour day produces the exact HHMM digits", () => {
+test('every minute in a 24-hour day produces the exact HHMM digits', () => {
   for (let hours = 0; hours < 24; hours += 1) {
     for (let minutes = 0; minutes < 60; minutes += 1) {
-      const expected = `${hours.toString().padStart(2, "0")}${minutes.toString().padStart(2, "0")}`;
-      assert.equal(getClockDigits(hours, minutes).join(""), expected);
+      const expected = `${hours.toString().padStart(2, '0')}${minutes.toString().padStart(2, '0')}`;
+      assert.equal(getClockDigits(hours, minutes).join(''), expected);
     }
   }
 
@@ -60,7 +60,7 @@ test("every minute in a 24-hour day produces the exact HHMM digits", () => {
   assert.throws(() => getClockDigits(0, 60), RangeError);
 });
 
-test("aligned watchdog delays never drift and land just after a second boundary", () => {
+test('aligned watchdog delays never drift and land just after a second boundary', () => {
   assert.equal(getAlignedTimerDelay(0, 1_000, 16), 1_016);
   assert.equal(getAlignedTimerDelay(999, 1_000, 16), 17);
   assert.equal(getAlignedTimerDelay(60_001, 1_000, 16), 1_015);
@@ -72,14 +72,14 @@ test("aligned watchdog delays never drift and land just after a second boundary"
   }
 });
 
-test("minute updates stay aligned after late frames and midnight", () => {
+test('minute updates stay aligned after late frames and midnight', () => {
   for (const timestamp of [0, 59_999, 60_016, 86_399_999, 86_400_010]) {
     const delay = getAlignedTimerDelay(timestamp, 60_000, 16);
     assert.equal(timestamp + delay, (Math.floor(timestamp / 60_000) + 1) * 60_000 + 16);
   }
 });
 
-test("all hand targets take a mathematically shortest equivalent route", () => {
+test('all hand targets take a mathematically shortest equivalent route', () => {
   const targets = [0, 90, 180, 225, 270];
 
   for (let current = -10_800; current <= 10_800; current += 15) {
@@ -94,7 +94,7 @@ test("all hand targets take a mathematically shortest equivalent route", () => {
   assert.equal(nearestEquivalentAngle(-630, 0), -720);
 });
 
-test("two-hand assignment minimizes total travel without swapping on a tie", () => {
+test('two-hand assignment minimizes total travel without swapping on a tie', () => {
   const targets = Object.values(clockDigitPatterns).flat();
 
   for (let first = -720; first <= 720; first += 45) {

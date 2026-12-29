@@ -1,0 +1,33 @@
+{/* Both scripts run before the page's modules arrive. */}
+<script is:inline>
+  // When M3E defines the theme element, the browser reinserts the article and restarts its entrance.
+  // Continue it from where it was.
+  (() => {
+    let article;
+    let started;
+    const note = ({ target }) => {
+      if (!target.matches('.post-view')) return;
+      article = target;
+      started = performance.now();
+      document.removeEventListener('animationstart', note, true);
+    };
+    document.addEventListener('animationstart', note, true);
+    customElements.whenDefined('m3e-theme').then(() => requestAnimationFrame(() => {
+      if (!article) return;
+      const elapsed = performance.now() - started;
+      for (const animation of article.getAnimations({ subtree: true })) animation.currentTime = elapsed;
+    }));
+  })();
+</script>
+<script is:inline>
+  // Repeat the last tap that came before hydration.
+  (() => {
+    let pressed;
+    const remember = (event) => { pressed = event.target.closest('[data-early-tap]') ?? pressed; };
+    document.addEventListener('click', remember, true);
+    document.addEventListener('ade:article-ready', () => {
+      document.removeEventListener('click', remember, true);
+      pressed?.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, composed: true, detail: 1 }));
+    }, { once: true });
+  })();
+</script>

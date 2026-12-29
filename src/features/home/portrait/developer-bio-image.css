@@ -1,6 +1,16 @@
 .developer-bio-image {
   position: relative;
   aspect-ratio: 282 / 281;
+  width: min(100%, 330px);
+  height: auto;
+  display: block;
+  overflow: visible;
+  transform-origin: center;
+  transition: transform 0.8s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.profile-block:hover .developer-bio-image {
+  transform: scale(1.04);
 }
 
 .developer-silk-mask,
@@ -36,4 +46,17 @@
 
 .developer-bio-photo {
   overflow: visible;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .developer-bio-image {
+    backface-visibility: hidden;
+    will-change: transform;
+  }
+}
+
+@media (max-width: 620px) {
+  .developer-bio-image {
+    width: min(88%, 300px);
+  }
 }

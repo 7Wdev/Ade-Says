@@ -1,62 +1,109 @@
 import type { M3eRippleElement } from '@m3e/web/core';
+import { REDUCED_MOTION } from '@/lib/client/media-queries';
 
 const FEEDBACK_KEY = 'ade:navbar-feedback';
 const RIPPLE_MS = 450;
 const SELECTION_MS = 200;
 
-/** Hands an unfinished ripple and selection over to the next page. */
-export function startFeedback(button: HTMLElement, destination: string, event: MouseEvent) {
-  const ripple = button.shadowRoot?.querySelector<M3eRippleElement>('m3e-ripple');
-  const rect = button.getBoundingClientRect();
-  const x = event.detail ? (event.clientX - rect.left) / rect.width : 0.5;
-  const y = event.detail ? (event.clientY - rect.top) / rect.height : 0.5;
-  if (ripple && !ripple.visible) ripple.show(rect.left + rect.width * x, rect.top + rect.height * y);
+interface Feedback {
+  destination: string;
+  from?: string | null;
+  started: number;
+  /** Where the button was pressed, from 0 to 1. */
+  x: number;
+  y: number;
+}
 
+const getRipple = (button: HTMLElement) => button.shadowRoot?.querySelector<M3eRippleElement>('m3e-ripple');
+
+function showRipple(button: HTMLElement, { x, y }: Pick<Feedback, 'x' | 'y'>) {
+  const { height, left, top, width } = button.getBoundingClientRect();
+  getRipple(button)?.show(left + width * x, top + height * y);
+}
+
+function getPressPoint(button: HTMLElement, { clientX, clientY, detail }: MouseEvent) {
+  // A key press has no position.
+  if (!detail) return { x: 0.5, y: 0.5 };
+  const { height, left, top, width } = button.getBoundingClientRect();
+  return { x: (clientX - left) / width, y: (clientY - top) / height };
+}
+
+/** Hands an unfinished ripple and selection over to the next page. */
+export function startFeedback(button: HTMLElement, event: MouseEvent) {
+  const point = getPressPoint(button, event);
+  if (!getRipple(button)?.visible) showRipple(button, point);
   if (!button.closest('.navbar-links')) return;
-  const from = document.querySelector('.navbar-links [aria-current="page"]')?.getAttribute('href');
+
+  const feedback: Feedback = {
+    destination: button.getAttribute('href')!,
+    from: document.querySelector('.navbar-links [aria-current="page"]')?.getAttribute('href'),
+    started: Date.now(),
+    ...point,
+  };
   try {
-    sessionStorage.setItem(FEEDBACK_KEY, JSON.stringify({ from, destination, x, y, started: Date.now() }));
+    sessionStorage.setItem(FEEDBACK_KEY, JSON.stringify(feedback));
   } catch {
     // Storage can be blocked.
   }
 }
 
-/** Resumes the animation where the previous page left it. */
-export async function resumeFeedback(buttons: HTMLElement[], reducedMotion: MediaQueryList) {
-  try {
-    const saved = sessionStorage.getItem(FEEDBACK_KEY);
-    if (!saved) return;
-    sessionStorage.removeItem(FEEDBACK_KEY);
-    const { destination, from, started, x, y } = JSON.parse(saved);
-    if (destination !== location.pathname || !Number.isFinite(started) || Date.now() - started >= RIPPLE_MS) return;
-    if (performance.getEntriesByType('navigation').some((item) => (item as PerformanceNavigationTiming).type !== 'navigate')) return;
-    await customElements.whenDefined('m3e-button');
-    await customElements.whenDefined('m3e-ripple');
-    await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
-    const elapsed = Date.now() - started;
-    if (elapsed < 0 || elapsed >= RIPPLE_MS || reducedMotion.matches) return;
+function takeFeedback(): Feedback | undefined {
+  const saved = sessionStorage.getItem(FEEDBACK_KEY);
+  if (!saved) return;
+  sessionStorage.removeItem(FEEDBACK_KEY);
+  return JSON.parse(saved);
+}
 
-    for (const button of buttons) {
-      const path = button.getAttribute('href');
-      if ((path !== destination && path !== from) || !button.closest('.navbar-links') || !button.offsetWidth) continue;
-      const base = button.shadowRoot?.querySelector<HTMLElement>('.base');
-      if (!base) continue;
-      if (elapsed < SELECTION_MS && from !== destination) {
-        const tone = path === destination ? 'secondary-container' : 'secondary';
-        const timing = { duration: SELECTION_MS, delay: -elapsed, easing: 'cubic-bezier(0.2,0,0,1)' };
-        base.animate([{ backgroundColor: 'var(--md-sys-color-' + tone + ')' }, {}], timing);
-        base.querySelector('.label')?.animate([{ color: 'var(--md-sys-color-on-' + tone + ')' }, {}], timing);
-      }
-      if (path !== destination) continue;
-      const ripple = base.querySelector<M3eRippleElement>('m3e-ripple');
-      if (!ripple || !Number.isFinite(x) || !Number.isFinite(y)) continue;
-      const rect = button.getBoundingClientRect();
-      ripple.show(rect.left + x * rect.width, rect.top + y * rect.height);
-      for (const animation of ripple.shadowRoot?.lastElementChild?.getAnimations() ?? []) {
-        animation.currentTime = elapsed;
-      }
-    }
-  } catch {
-    // The feedback is only decoration.
+function isUnfinished({ started }: Feedback) {
+  const elapsed = Date.now() - started;
+  return elapsed >= 0 && elapsed < RIPPLE_MS;
+}
+
+/** False after a reload or a step through the history. */
+function isNewVisit() {
+  const [visit] = performance.getEntriesByType('navigation') as PerformanceNavigationTiming[];
+  return !visit || visit.type === 'navigate';
+}
+
+function resumeSelection(button: HTMLElement, isSelected: boolean, elapsed: number) {
+  const base = button.shadowRoot?.querySelector('.base');
+  const tone = isSelected ? 'secondary-container' : 'secondary';
+  const timing = { duration: SELECTION_MS, delay: -elapsed, easing: 'cubic-bezier(0.2,0,0,1)' };
+  base?.animate([{ backgroundColor: `var(--md-sys-color-${tone})` }, {}], timing);
+  base?.querySelector('.label')?.animate([{ color: `var(--md-sys-color-on-${tone})` }, {}], timing);
+}
+
+function resumeRipple(button: HTMLElement, feedback: Feedback, elapsed: number) {
+  showRipple(button, feedback);
+  for (const animation of getRipple(button)?.shadowRoot?.lastElementChild?.getAnimations() ?? []) {
+    animation.currentTime = elapsed;
   }
+}
+
+async function continueFeedback(buttons: readonly HTMLElement[]) {
+  const feedback = takeFeedback();
+  if (feedback?.destination !== location.pathname || !isUnfinished(feedback) || !isNewVisit()) return;
+
+  await customElements.whenDefined('m3e-button');
+  await customElements.whenDefined('m3e-ripple');
+  await new Promise(requestAnimationFrame);
+  if (!isUnfinished(feedback) || window.matchMedia(REDUCED_MOTION).matches) return;
+
+  const { destination, from, started } = feedback;
+  const elapsed = Date.now() - started;
+  for (const button of buttons) {
+    if (!button.closest('.navbar-links') || !button.offsetWidth) continue;
+
+    const path = button.getAttribute('href');
+    const isSelected = path === destination;
+    const hasChanged = (isSelected || path === from) && from !== destination;
+    if (hasChanged && elapsed < SELECTION_MS) resumeSelection(button, isSelected, elapsed);
+    if (isSelected) resumeRipple(button, feedback, elapsed);
+  }
+}
+
+/** Resumes the animation where the previous page left it. */
+export function resumeFeedback(buttons: readonly HTMLElement[]) {
+  // The feedback is only decoration.
+  continueFeedback(buttons).catch(() => undefined);
 }

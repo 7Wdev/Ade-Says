@@ -1,26 +1,36 @@
-type HistoryNavigation = {
+import { prefetch } from 'astro:prefetch';
+import { isPlainClick } from '@/lib/client/plain-click';
+
+interface HistoryNavigation {
   currentEntry?: { index: number };
   entries(): { url?: string }[];
-};
+}
+
+function getPreviousUrl() {
+  const { navigation } = window as Window & { navigation?: HistoryNavigation };
+  if (navigation) return navigation.entries()[(navigation.currentEntry?.index ?? 0) - 1]?.url;
+  return window.history.length > 1 ? document.referrer : undefined;
+}
 
 export function canReturnToArchive() {
-  const navigation = (window as Window & { navigation?: HistoryNavigation }).navigation;
-  const currentIndex = navigation?.currentEntry?.index ?? 0;
-  const previous = navigation
-    ? navigation.entries()[currentIndex - 1]?.url
-    : window.history.length > 1 ? document.referrer : undefined;
+  const previous = getPreviousUrl();
   if (!previous) return false;
 
-  const url = new URL(previous, location.href);
-  return url.origin === location.origin && url.pathname.replace(/\/$/, '') === '/blog';
+  const { origin, pathname } = new URL(previous, location.href);
+  return origin === location.origin && pathname.replace(/\/$/, '') === '/blog';
 }
 
 /** Goes back in history when possible, so the archive keeps its scroll position and search. */
 export function installArticleReturn() {
-  document.querySelector<HTMLElement>('.post-back-link')?.addEventListener('click', (event) => {
-    if (event.defaultPrevented || event.button !== 0 || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
-    if (!canReturnToArchive()) return;
+  const link = document.querySelector<HTMLElement>('.post-back-link');
+  link?.addEventListener('click', (event) => {
+    if (event.defaultPrevented || !isPlainClick(event) || !canReturnToArchive()) return;
     event.preventDefault();
     window.history.back();
   }, { capture: true });
+
+  if (canReturnToArchive()) return;
+  const prefetchArchive = () => prefetch(new URL('/blog', location.href).href);
+  link?.addEventListener('pointerenter', prefetchArchive, { passive: true, once: true });
+  link?.addEventListener('focusin', prefetchArchive, { once: true });
 }

@@ -1,90 +1,21 @@
+import type { CanvasRenderer } from '../canvas/canvas-renderer';
+import { isLinked, linkProgram } from '../canvas/shader-program';
+import { fragmentShader, vertexShader } from './silk-shaders';
+
 /** The cloth moves slowly, so 60 fps is enough on any screen. */
 const MIN_FRAME_MS = 1000 / 75;
 
-export type SilkOptions = {
-  color: string;
-  noiseIntensity: number;
-  rotation: number;
-  scale: number;
-  speed: number;
+const GOOGLE_GREEN = [0x34 / 255, 0xa8 / 255, 0x53 / 255] as const;
+const ROTATION_DEGREES = 30;
+const UNIFORMS = {
+  uNoiseIntensity: 0.7,
+  uRotation: ROTATION_DEGREES * Math.PI / 180,
+  uScale: 2,
+  uSpeed: 4,
 };
 
-export type SilkSize = { width: number; height: number };
-
-const SILK_CROP = {
-  left: 339,
-  bottom: 336,
-  width: 282,
-  height: 281,
-  textureWidth: 960,
-  textureHeight: 955,
-};
-
-const vertexShader = `
-attribute vec2 aPosition;
-varying vec2 vUv;
-
-void main() {
-  vUv = aPosition * 0.5 + 0.5;
-  gl_Position = vec4(aPosition, 0.0, 1.0);
-}
-`;
-
-const fragmentShader = `
-precision mediump float;
-
-varying vec2 vUv;
-
-uniform float uTime;
-uniform vec3  uColor;
-uniform float uSpeed;
-uniform float uScale;
-uniform float uRotation;
-uniform float uNoiseIntensity;
-uniform vec2 uResolution;
-
-const vec2 cropSize = vec2(${SILK_CROP.width}.0, ${SILK_CROP.height}.0);
-const vec2 cropOffset = vec2(${SILK_CROP.left}.0, ${SILK_CROP.bottom}.0);
-const vec2 textureSize = vec2(${SILK_CROP.textureWidth}.0, ${SILK_CROP.textureHeight}.0);
-
-const float e = 2.71828182845904523536;
-
-float noise(vec2 texCoord) {
-  float G = e;
-  vec2  r = (G * sin(G * texCoord));
-  return fract(r.x * r.y * (1.0 + texCoord.x));
-}
-
-vec2 rotateUvs(vec2 uv, float angle) {
-  float c = cos(angle);
-  float s = sin(angle);
-  mat2  rot = mat2(c, -s, s, c);
-  return rot * uv;
-}
-
-void main() {
-  vec2 textureUv = (cropOffset + vUv * cropSize) / textureSize;
-  vec2 texturePixel = floor(gl_FragCoord.xy + uResolution * cropOffset / cropSize) + 0.5;
-  float rnd     = noise(texturePixel);
-  vec2  uv      = rotateUvs(textureUv * uScale, uRotation);
-  vec2  tex     = uv * uScale;
-  float tOffset = uSpeed * uTime;
-
-  tex.y += 0.03 * sin(8.0 * tex.x - tOffset);
-
-  float pattern = 0.6 +
-                  0.4 * sin(5.0 * (tex.x + tex.y +
-                                   cos(3.0 * tex.x + 5.0 * tex.y) +
-                                   0.02 * tOffset) +
-                           sin(20.0 * (tex.x + tex.y - 0.1 * tOffset)));
-
-  vec4 col = vec4(uColor, 1.0) * vec4(pattern) - rnd / 15.0 * uNoiseIntensity;
-  col.a = 1.0;
-  gl_FragColor = col;
-}
-`;
-
-const quadVertices = new Float32Array([
+/** Two triangles that cover the canvas. */
+const QUAD_VERTICES = new Float32Array([
   -1, -1,
   1, -1,
   -1, 1,
@@ -93,146 +24,64 @@ const quadVertices = new Float32Array([
   1, 1,
 ]);
 
-const hexToNormalizedRGB = (hex: string): [number, number, number] => {
-  const clean = hex.replace('#', '').trim();
-  const normalized = clean.length === 3
-    ? clean.split('').map((part) => part + part).join('')
-    : clean.padEnd(6, '0').slice(0, 6);
-
-  const r = parseInt(normalized.slice(0, 2), 16) / 255;
-  const g = parseInt(normalized.slice(2, 4), 16) / 255;
-  const b = parseInt(normalized.slice(4, 6), 16) / 255;
-
-  return [r, g, b];
-};
-
-function compileShader(gl: WebGLRenderingContext, type: number, source: string) {
-  const shader = gl.createShader(type);
-
-  if (!shader) {
-    return null;
-  }
-
-  gl.shaderSource(shader, source);
-  gl.compileShader(shader);
-
-  if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
-    gl.deleteShader(shader);
-    return null;
-  }
-
-  return shader;
-}
-
-function createProgram(gl: WebGLRenderingContext) {
-  const vertex = compileShader(gl, gl.VERTEX_SHADER, vertexShader);
-  const fragment = compileShader(gl, gl.FRAGMENT_SHADER, fragmentShader);
-
-  if (!vertex || !fragment) {
-    if (vertex) gl.deleteShader(vertex);
-    if (fragment) gl.deleteShader(fragment);
-    return null;
-  }
-
-  const program = gl.createProgram();
-
-  if (!program) {
-    gl.deleteShader(vertex);
-    gl.deleteShader(fragment);
-    return null;
-  }
-
-  gl.attachShader(program, vertex);
-  gl.attachShader(program, fragment);
-  gl.linkProgram(program);
-  gl.deleteShader(vertex);
-  gl.deleteShader(fragment);
-
-  if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
-    gl.deleteProgram(program);
-    return null;
-  }
-
-  return program;
-}
-
-export function createSilkRenderer(canvas: HTMLCanvasElement | OffscreenCanvas, options: SilkOptions) {
+export function createSilkRenderer(canvas: HTMLCanvasElement | OffscreenCanvas): CanvasRenderer | undefined {
   const gl = canvas.getContext('webgl', {
     alpha: true,
     antialias: false,
     powerPreference: 'high-performance',
   }) as WebGLRenderingContext | null;
-  if (!gl) return;
+  const program = gl && linkProgram(gl, vertexShader, fragmentShader);
+  if (!program || !isLinked(gl, program)) return;
 
-  const program = createProgram(gl);
-  if (!program) return;
-
-  const vertexBuffer = gl.createBuffer();
-  if (!vertexBuffer) {
-    gl.deleteProgram(program);
-    return;
-  }
-
-  const positionLocation = gl.getAttribLocation(program, 'aPosition');
-  const uTime = gl.getUniformLocation(program, 'uTime');
-  const uResolution = gl.getUniformLocation(program, 'uResolution');
-
-  gl.bindBuffer(gl.ARRAY_BUFFER, vertexBuffer);
-  gl.bufferData(gl.ARRAY_BUFFER, quadVertices, gl.STATIC_DRAW);
+  const position = gl.getAttribLocation(program, 'aPosition');
   gl.useProgram(program);
-  gl.enableVertexAttribArray(positionLocation);
-  gl.vertexAttribPointer(positionLocation, 2, gl.FLOAT, false, 0, 0);
-  gl.uniform3f(gl.getUniformLocation(program, 'uColor'), ...hexToNormalizedRGB(options.color));
-  gl.uniform1f(gl.getUniformLocation(program, 'uSpeed'), options.speed);
-  gl.uniform1f(gl.getUniformLocation(program, 'uScale'), options.scale);
-  gl.uniform1f(gl.getUniformLocation(program, 'uRotation'), (options.rotation * Math.PI) / 180);
-  gl.uniform1f(gl.getUniformLocation(program, 'uNoiseIntensity'), options.noiseIntensity);
+  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+  gl.bufferData(gl.ARRAY_BUFFER, QUAD_VERTICES, gl.STATIC_DRAW);
+  gl.enableVertexAttribArray(position);
+  gl.vertexAttribPointer(position, 2, gl.FLOAT, false, 0, 0);
 
-  let initialized = false;
-  let animationFrame = 0;
+  const uniform = (name: string) => gl.getUniformLocation(program, name);
+  gl.uniform3f(uniform('uColor'), ...GOOGLE_GREEN);
+  for (const [name, value] of Object.entries(UNIFORMS)) gl.uniform1f(uniform(name), value);
+  const time = uniform('uTime');
+  const resolution = uniform('uResolution');
+
+  let isRunning = false;
+  let frame = 0;
   let elapsed = 0;
-  let lastTime = 0;
-  let running = false;
+  let lastDrawAt = 0;
 
-  const render = (time: number) => {
-    if (!running) return;
-    animationFrame = requestAnimationFrame(render);
-    if (time - lastTime < MIN_FRAME_MS) return;
+  const draw = () => gl.drawArrays(gl.TRIANGLES, 0, 6);
 
-    elapsed += 0.1 * ((time - lastTime) / 1000);
-    lastTime = time;
-    gl.uniform1f(uTime, elapsed);
-    gl.drawArrays(gl.TRIANGLES, 0, 6);
-  };
+  const render = (now: number) => {
+    if (!isRunning) return;
+    frame = requestAnimationFrame(render);
+    if (now - lastDrawAt < MIN_FRAME_MS) return;
 
-  const setRunning = (nextRunning: boolean) => {
-    if (running === nextRunning) return;
-
-    running = nextRunning;
-    if (running) {
-      lastTime = performance.now();
-      animationFrame = requestAnimationFrame(render);
-    } else {
-      cancelAnimationFrame(animationFrame);
-    }
+    elapsed += (now - lastDrawAt) / 10_000;
+    lastDrawAt = now;
+    gl.uniform1f(time, elapsed);
+    draw();
   };
 
   return {
-    setRunning,
-    resize({ width, height }: SilkSize) {
-      // A mobile toolbar fires resize without changing the portrait.
-      if (initialized && canvas.width === width && canvas.height === height) return;
+    setRunning(nextRunning) {
+      if (isRunning === nextRunning) return;
+
+      isRunning = nextRunning;
+      if (isRunning) {
+        lastDrawAt = performance.now();
+        frame = requestAnimationFrame(render);
+      } else {
+        cancelAnimationFrame(frame);
+      }
+    },
+    resize({ width, height }) {
       if (canvas.width !== width) canvas.width = width;
       if (canvas.height !== height) canvas.height = height;
       gl.viewport(0, 0, width, height);
-      gl.uniform2f(uResolution, width, height);
-      gl.drawArrays(gl.TRIANGLES, 0, 6);
-      initialized = true;
-    },
-    dispose() {
-      setRunning(false);
-      gl.deleteBuffer(vertexBuffer);
-      gl.deleteProgram(program);
+      gl.uniform2f(resolution, width, height);
+      draw();
     },
   };
 }

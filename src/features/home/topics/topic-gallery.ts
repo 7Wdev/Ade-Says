@@ -1,8 +1,9 @@
+import { TOUCH_ONLY } from '@/lib/client/media-queries';
 import { steadyImage } from '@/lib/client/steady-image';
 
 export function installTopicGallery(gallery: HTMLElement) {
   let activePanel: HTMLElement | null = null;
-  const touchInput = window.matchMedia('(hover: none) and (pointer: coarse)');
+  const touchInput = window.matchMedia(TOUCH_ONLY);
 
   const updatePanel = (panel: HTMLElement, expanded: boolean) => {
     const mask = panel.querySelector<HTMLElement>('.gallery-panel-mask');

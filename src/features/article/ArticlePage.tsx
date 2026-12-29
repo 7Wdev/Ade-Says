@@ -1,7 +1,7 @@
 import '@m3e/web/theme';
 import type { M3eThemeElement } from '@m3e/web/theme';
-import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import ClientSeoMetadata from '@/components/seo/ClientSeoMetadata';
+import { memo, useCallback, useEffect, useRef, useState } from 'react';
+import { updateHead } from '@/components/seo/update-head';
 import { buildPostSeo } from '@/lib/seo/seo-metadata';
 import type { ArticleLang, PostReaderRecord } from '@/types/content';
 import { ArticleActions } from './actions/ArticleActions';
@@ -43,8 +43,11 @@ function ArticlePage({ post }: { readonly post: PostReaderRecord }) {
   const bookmark = useBookmark(articleKey);
   const narration = useNarrationPanel(meta, lang, closeMenu);
   const tocDrawer = useTocDrawer(lang);
-  const seo = useMemo(() => hasChangedLanguage ? buildPostSeo(post, lang) : null, [hasChangedLanguage, lang, post]);
   useNavbarPalette(themeRef);
+
+  useEffect(() => {
+    if (hasChangedLanguage) updateHead(buildPostSeo(meta, lang));
+  }, [hasChangedLanguage, lang, meta]);
 
   // [id].astro repeats a tap that came before hydration.
   useEffect(() => {
@@ -69,7 +72,6 @@ function ArticlePage({ post }: { readonly post: PostReaderRecord }) {
 
   return (
     <>
-      {seo && <ClientSeoMetadata meta={seo} />}
       <ArticleActions
         hasBookmark={bookmark.wordIndex !== null}
         isOpen={isMenuOpen}

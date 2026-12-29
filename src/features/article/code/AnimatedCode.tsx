@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { REDUCED_MOTION } from '@/lib/client/media-queries';
 import { whenNear } from '@/lib/client/observe';
 import { highlightCode } from './highlight-code';
 import './animated-code.css';
@@ -36,7 +37,7 @@ export default function AnimatedCode({ className, code, language }: AnimatedCode
     };
 
     const stopWaiting = whenNear(element, () => {
-      if (code && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      if (code && !window.matchMedia(REDUCED_MOTION).matches) {
         type();
         return;
       }

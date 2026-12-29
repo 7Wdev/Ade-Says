@@ -9,11 +9,11 @@ type OneSignalPushSubscription = {
   readonly optedIn: boolean;
   readonly token?: string | null;
   addEventListener: (
-    eventName: "change",
+    eventName: 'change',
     listener: (event: OneSignalSubscriptionChangeEvent) => void,
   ) => void;
   removeEventListener: (
-    eventName: "change",
+    eventName: 'change',
     listener: (event: OneSignalSubscriptionChangeEvent) => void,
   ) => void;
   optIn: () => Promise<void>;

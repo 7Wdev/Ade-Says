@@ -1,4 +1,4 @@
-const vertexShader = `
+export const vertexShader = `
 attribute vec2 aPosition;
 
 void main() {
@@ -14,7 +14,7 @@ precision mediump float;
 #endif
 `;
 
-export const compositeShader = `
+export const fragmentShader = `
 ${precision}
 uniform sampler2D uField;
 uniform vec2 uResolution;
@@ -23,7 +23,7 @@ uniform vec2 uFieldResolution;
 uniform float uPixelSize;
 
 float bayer2(vec2 a) {
-  // Only the parity of each axis matters after fract. Keep intermediates small on mediump GPUs.
+  // Small numbers, because some phones calculate with low precision.
   a = mod(floor(a), 2.0);
   return fract(a.x / 2.0 + a.y * a.y * 0.75);
 }
@@ -39,7 +39,7 @@ float bayer8(vec2 a) {
 void main() {
   vec2 centered = gl_FragCoord.xy - uResolution * 0.5;
   vec2 cell = floor(centered / (8.0 * uPixelSize)) - uFieldOrigin;
-  // A field texel holds one noise/ripple value for an entire 8 × 8 group of squares.
+  // One texel for every 8 x 8 group of squares.
   vec2 field = texture2D(uField, (cell + 0.5) / uFieldResolution).rg;
   float feed = 3.0 * (field.r + field.g / 255.0) - 1.0;
   if (!(feed + bayer8(gl_FragCoord.xy / uPixelSize) >= 1.0)) {
@@ -65,54 +65,3 @@ void main() {
   gl_FragColor = vec4(pixelColor * (alpha / 255.0), 1.0);
 }
 `;
-
-function compileShader(gl: WebGLRenderingContext, type: number, source: string) {
-  const shader = gl.createShader(type);
-
-  if (!shader) return null;
-
-  gl.shaderSource(shader, source);
-  gl.compileShader(shader);
-
-  return shader;
-}
-
-export async function createProgram(gl: WebGLRenderingContext, fragmentShader: string) {
-  const parallelCompile = gl.getExtension('KHR_parallel_shader_compile');
-  const vertex = compileShader(gl, gl.VERTEX_SHADER, vertexShader);
-  const fragment = compileShader(gl, gl.FRAGMENT_SHADER, fragmentShader);
-
-  if (!vertex || !fragment) {
-    if (vertex) gl.deleteShader(vertex);
-    if (fragment) gl.deleteShader(fragment);
-    return null;
-  }
-
-  const program = gl.createProgram();
-
-  if (!program) {
-    gl.deleteShader(vertex);
-    gl.deleteShader(fragment);
-    return null;
-  }
-
-  gl.attachShader(program, vertex);
-  gl.attachShader(program, fragment);
-  gl.linkProgram(program);
-  gl.deleteShader(vertex);
-  gl.deleteShader(fragment);
-
-  // Asking for the link status too early blocks the page.
-  if (parallelCompile) {
-    while (!gl.isContextLost() && !gl.getProgramParameter(program, parallelCompile.COMPLETION_STATUS_KHR)) {
-      await new Promise<number>((resolve) => requestAnimationFrame(resolve));
-    }
-  }
-
-  if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
-    gl.deleteProgram(program);
-    return null;
-  }
-
-  return program;
-}

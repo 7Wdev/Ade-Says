@@ -1,485 +1,208 @@
-import type { PhotoCatalog } from "@/types/photography";
-import type { PostRecord } from "@/types/content";
-import type { SeoMetadata } from "@/types/seo";
+import type { ArticleLang, PostMeta } from '@/types/content';
+import type { PhotoCatalog } from '@/types/photography';
+import type { SeoMetadata } from '@/types/seo';
+import { getCatalogCover } from '../content/catalog-cover.ts';
+import { formatIsoDate, SITE_AUTHOR, SITE_NAME } from './site.ts';
+import {
+  describeArticle,
+  describeAuthor,
+  describeBreadcrumbs,
+  describeCollection,
+  describeGallery,
+  describeWebSite,
+} from './structured-data.ts';
 
-export type { SeoMetadata } from "@/types/seo";
+const WEBSITE_DEFAULTS = {
+  author: SITE_AUTHOR,
+  lang: 'en',
+  locale: 'en_US',
+  type: 'website',
+} as const;
 
-export const SITE_ORIGIN = "https://ade-says.vercel.app";
-export const SITE_NAME = "Ade Says";
-export const SITE_ALTERNATE_NAME = "Ade Says Blog";
-export const SITE_AUTHOR_NAME = "Ade Issawe";
-export const SITE_LOGO_PATH = "/assets/dev.webp";
-export const DEFAULT_ROBOTS =
-  "index,follow,max-image-preview:large,max-snippet:-1,max-video-preview:-1";
+const HOME = { name: 'Home', path: '/' };
+const BLOG = { name: 'Blog', path: '/blog' };
+const PHOTOGRAPHY = { name: 'Photography', path: '/photography' };
+const PORTFOLIO = { name: 'Portfolio', path: '/portfolio' };
 
-type BreadcrumbItem = {
-  name: string;
-  path?: string;
-};
+const describeImage = (url: string | undefined, alt: string) => (url ? { alt, url } : undefined);
 
-type PostSeoImageMeta = {
-  id: string;
-  thumbnail?: string;
-};
-
-function normalizePath(pathname: string) {
-  if (!pathname || pathname === "/") {
-    return "/";
+/** Drops empty and repeated keywords. */
+function uniqueKeywords(keywords: readonly (string | undefined)[]) {
+  const unique = new Map<string, string>();
+  for (const keyword of keywords) {
+    const text = keyword?.trim();
+    if (text && !unique.has(text.toLowerCase())) unique.set(text.toLowerCase(), text);
   }
-
-  const normalizedPath = pathname.startsWith("/") ? pathname : `/${pathname}`;
-  return normalizedPath.endsWith("/")
-    ? normalizedPath.slice(0, -1)
-    : normalizedPath;
+  return [...unique.values()];
 }
 
-function normalizeKeyword(keyword: string) {
-  return keyword.trim().toLowerCase();
+/** Posts without a thumbnail share a card from `public/og/posts`. */
+export function resolvePostSeoImage({ id, thumbnail }: Pick<PostMeta, 'id' | 'thumbnail'>) {
+  return thumbnail && /^(?:[a-z][a-z\d+.-]*:)?\//i.test(thumbnail) ? thumbnail : `/og/posts/${id}.webp`;
 }
 
-export function buildAbsoluteUrl(pathOrUrl: string) {
-  if (/^(?:[a-z][a-z\d+.-]*:)?\/\//i.test(pathOrUrl)) {
-    return pathOrUrl;
-  }
+export function buildHomeSeo(image?: string): SeoMetadata {
+  const description = 'Personal notebook by Ade Issawe about software, experiments, physics, mathematics, design, photography, and curious ideas.';
 
-  return `${SITE_ORIGIN}${normalizePath(pathOrUrl)}`;
-}
-
-export function combineKeywords(
-  ...keywordGroups: Array<readonly string[] | undefined>
-) {
-  const seenKeywords = new Set<string>();
-  const combinedKeywords: string[] = [];
-
-  keywordGroups.forEach((keywordGroup) => {
-    keywordGroup?.forEach((keyword) => {
-      const normalizedKeyword = normalizeKeyword(keyword);
-
-      if (!normalizedKeyword || seenKeywords.has(normalizedKeyword)) {
-        return;
-      }
-
-      seenKeywords.add(normalizedKeyword);
-      combinedKeywords.push(keyword.trim());
-    });
-  });
-
-  return combinedKeywords;
-}
-
-export function formatIsoDate(rawDate: string) {
-  const parsedDate = new Date(`${rawDate} UTC`);
-
-  if (Number.isNaN(parsedDate.getTime())) {
-    return undefined;
-  }
-
-  return parsedDate.toISOString();
-}
-
-export function resolvePostSeoImage(meta: PostSeoImageMeta | undefined) {
-  if (!meta) {
-    return undefined;
-  }
-
-  if (!meta.thumbnail) {
-    return `/og/posts/${meta.id}.webp`;
-  }
-
-  if (
-    /^(?:[a-z][a-z\d+.-]*:)?\/\//i.test(meta.thumbnail) ||
-    meta.thumbnail.startsWith("/")
-  ) {
-    return meta.thumbnail;
-  }
-
-  const thumbnailPathname = meta.thumbnail.split(/[?#]/, 1)[0];
-  const extensionMatch = /\.[a-z\d]+$/i.exec(thumbnailPathname);
-  const extension = extensionMatch?.[0] ?? ".webp";
-
-  return `/og/posts/${meta.id}${extension}`;
-}
-
-function createBreadcrumbStructuredData(items: BreadcrumbItem[]) {
   return {
-    "@context": "https://schema.org",
-    "@type": "BreadcrumbList",
-    itemListElement: items.map((item, index) => ({
-      "@type": "ListItem",
-      item: item.path ? buildAbsoluteUrl(item.path) : undefined,
-      name: item.name,
-      position: index + 1,
-    })),
-  };
-}
-
-function createWebSiteStructuredData(description: string) {
-  return {
-    "@context": "https://schema.org",
-    "@type": "WebSite",
-    author: {
-      "@type": "Person",
-      name: SITE_AUTHOR_NAME,
-      url: SITE_ORIGIN,
-    },
+    ...WEBSITE_DEFAULTS,
+    canonicalPath: HOME.path,
     description,
-    inLanguage: "en",
-    name: SITE_NAME,
-    alternateName: SITE_ALTERNATE_NAME,
-    publisher: {
-      "@type": "Organization",
-      logo: {
-        "@type": "ImageObject",
-        url: buildAbsoluteUrl(SITE_LOGO_PATH),
-      },
-      name: SITE_NAME,
-      url: SITE_ORIGIN,
-    },
-    url: SITE_ORIGIN,
-  };
-}
-
-function createPersonStructuredData() {
-  return {
-    "@context": "https://schema.org",
-    "@type": "Person",
-    name: SITE_AUTHOR_NAME,
-    sameAs: [
-      "https://github.com/7Wdev",
-      "https://www.instagram.com/adeissawe/",
-      "https://www.youtube.com/@AdeTheCoder",
+    image: describeImage(image, 'Ade Says featured image'),
+    keywords: [
+      'Ade Says',
+      'Ade Issawe',
+      'personal blog',
+      'software engineering',
+      'creative coding',
+      'physics',
+      'mathematics',
+      'photography',
+      'experiments',
     ],
-    url: SITE_ORIGIN,
+    structuredData: [describeWebSite(description), describeAuthor()],
+    title: SITE_NAME,
   };
 }
 
-function createCollectionPageStructuredData(
-  name: string,
-  description: string,
-  path: string,
-  imagePath?: string,
-) {
+export function buildBlogSeo(image?: string): SeoMetadata {
+  const description = 'Browse the full Ade Says archive: software notes, experiments, essays, math, physics, and curious side projects.';
+
   return {
-    "@context": "https://schema.org",
-    "@type": "CollectionPage",
-    about: name,
+    ...WEBSITE_DEFAULTS,
+    canonicalPath: BLOG.path,
     description,
-    image: imagePath ? buildAbsoluteUrl(imagePath) : undefined,
-    name,
-    url: buildAbsoluteUrl(path),
-  };
-}
-
-function createImageGalleryStructuredData(catalog: PhotoCatalog) {
-  const coverPhoto =
-    catalog.photos.find((photo) => photo.id === catalog.coverPhotoId) ??
-    catalog.photos[0];
-
-  return {
-    "@context": "https://schema.org",
-    "@type": "ImageGallery",
-    description: catalog.description,
-    image: coverPhoto ? buildAbsoluteUrl(coverPhoto.originalSrc) : undefined,
-    name: catalog.name,
-    numberOfItems: catalog.photos.length,
-    url: buildAbsoluteUrl(`/photography/${catalog.slug}`),
-  };
-}
-
-function createPostStructuredData(
-  post: Pick<PostRecord, "meta">,
-  lang: "ar" | "en",
-  title: string,
-  description: string,
-  imagePath?: string,
-) {
-  const publishedTime = formatIsoDate(post.meta.date);
-  const alternateHeadline = lang === "ar" ? post.meta.title : post.meta.titleAr;
-
-  return {
-    "@context": "https://schema.org",
-    "@type": "BlogPosting",
-    alternativeHeadline: alternateHeadline || undefined,
-    author: {
-      "@type": "Person",
-      name: post.meta.author || SITE_AUTHOR_NAME,
-      url: SITE_ORIGIN,
-    },
-    dateModified: publishedTime,
-    datePublished: publishedTime,
-    description,
-    headline: title,
-    image: imagePath ? [buildAbsoluteUrl(imagePath)] : undefined,
-    inLanguage: lang,
-    isAccessibleForFree: true,
-    keywords: post.meta.tags?.join(", ") || undefined,
-    mainEntityOfPage: buildAbsoluteUrl(`/post/${post.meta.id}`),
-    publisher: {
-      "@type": "Organization",
-      logo: {
-        "@type": "ImageObject",
-        url: buildAbsoluteUrl(SITE_LOGO_PATH),
-      },
-      name: SITE_NAME,
-      url: SITE_ORIGIN,
-    },
-  };
-}
-
-export function buildHomeSeo(defaultImagePath?: string): SeoMetadata {
-  const description =
-    "Personal notebook by Ade Issawe about software, experiments, physics, mathematics, design, photography, and curious ideas.";
-  const keywords = combineKeywords(
-    ["Ade Says", "Ade Issawe", "personal blog"],
-    [
-      "software engineering",
-      "creative coding",
-      "physics",
-      "mathematics",
-      "photography",
-      "experiments",
+    image: describeImage(image, 'Ade Says blog archive'),
+    keywords: [
+      'Ade Says blog',
+      'blog archive',
+      'technical writing',
+      'software engineering',
+      'experiments',
+      'physics',
+      'mathematics',
+      'design',
     ],
-  );
-
-  return {
-    author: SITE_AUTHOR_NAME,
-    canonicalPath: "/",
-    description,
-    image: defaultImagePath
-      ? {
-          alt: "Ade Says featured image",
-          url: defaultImagePath,
-        }
-      : undefined,
-    keywords,
-    lang: "en",
-    locale: "en_US",
     structuredData: [
-      createWebSiteStructuredData(description),
-      createPersonStructuredData(),
+      describeCollection('Ade Says Blog Archive', description, BLOG.path, image),
+      describeBreadcrumbs([HOME, BLOG]),
     ],
-    title: "Ade Says",
-    type: "website",
+    title: `Blog Archive | ${SITE_NAME}`,
   };
 }
 
-export function buildBlogSeo(defaultImagePath?: string): SeoMetadata {
-  const description =
-    "Browse the full Ade Says archive: software notes, experiments, essays, math, physics, and curious side projects.";
-  const keywords = combineKeywords(
-    ["Ade Says blog", "blog archive", "technical writing"],
-    ["software engineering", "experiments", "physics", "mathematics", "design"],
-  );
+export function buildPhotographySeo(image?: string): SeoMetadata {
+  const description = 'Photography galleries by Ade Issawe: travel, streets, architecture, and small moments from life.';
 
   return {
-    author: SITE_AUTHOR_NAME,
-    canonicalPath: "/blog",
+    ...WEBSITE_DEFAULTS,
+    canonicalPath: PHOTOGRAPHY.path,
     description,
-    image: defaultImagePath
-      ? {
-          alt: "Ade Says blog archive",
-          url: defaultImagePath,
-        }
-      : undefined,
-    keywords,
-    lang: "en",
-    locale: "en_US",
+    image: describeImage(image, 'Ade Says photography galleries'),
+    keywords: [
+      'Ade Says photography',
+      'photography gallery',
+      'travel photography',
+      'street photography',
+      'urban photography',
+      'visual journal',
+    ],
     structuredData: [
-      createCollectionPageStructuredData(
-        "Ade Says Blog Archive",
-        description,
-        "/blog",
-        defaultImagePath,
-      ),
-      createBreadcrumbStructuredData([
-        { name: "Home", path: "/" },
-        { name: "Blog", path: "/blog" },
-      ]),
+      describeCollection('Ade Says Photography', description, PHOTOGRAPHY.path, image),
+      describeBreadcrumbs([HOME, PHOTOGRAPHY]),
     ],
-    title: "Blog Archive | Ade Says",
-    type: "website",
-  };
-}
-
-export function buildPhotographySeo(defaultImagePath?: string): SeoMetadata {
-  const description =
-    "Photography galleries by Ade Issawe: travel, streets, architecture, and small moments from life.";
-  const keywords = combineKeywords(
-    ["Ade Says photography", "photography gallery"],
-    [
-      "travel photography",
-      "street photography",
-      "urban photography",
-      "visual journal",
-    ],
-  );
-
-  return {
-    author: SITE_AUTHOR_NAME,
-    canonicalPath: "/photography",
-    description,
-    image: defaultImagePath
-      ? {
-          alt: "Ade Says photography galleries",
-          url: defaultImagePath,
-        }
-      : undefined,
-    keywords,
-    lang: "en",
-    locale: "en_US",
-    structuredData: [
-      createCollectionPageStructuredData(
-        "Ade Says Photography",
-        description,
-        "/photography",
-        defaultImagePath,
-      ),
-      createBreadcrumbStructuredData([
-        { name: "Home", path: "/" },
-        { name: "Photography", path: "/photography" },
-      ]),
-    ],
-    title: "Photography | Ade Says",
-    type: "website",
+    title: `Photography | ${SITE_NAME}`,
   };
 }
 
 export function buildPhotographyCatalogSeo(catalog: PhotoCatalog): SeoMetadata {
-  const coverPhoto =
-    catalog.photos.find((photo) => photo.id === catalog.coverPhotoId) ??
-    catalog.photos[0];
-  const keywords = combineKeywords(
-    [catalog.name, catalog.locationLabel],
-    ["photography gallery", "travel photography", "street photography"],
-  );
+  const { description, locationLabel, name } = catalog;
+  const path = `${PHOTOGRAPHY.path}/${catalog.slug}`;
 
   return {
-    author: SITE_AUTHOR_NAME,
-    canonicalPath: `/photography/${catalog.slug}`,
-    description: catalog.description,
-    image: coverPhoto
-      ? {
-          alt: `${catalog.name} gallery cover image`,
-          url: coverPhoto.originalSrc,
-        }
-      : undefined,
-    keywords,
-    lang: "en",
-    locale: "en_US",
-    structuredData: [
-      createImageGalleryStructuredData(catalog),
-      createBreadcrumbStructuredData([
-        { name: "Home", path: "/" },
-        { name: "Photography", path: "/photography" },
-        { name: catalog.name, path: `/photography/${catalog.slug}` },
-      ]),
-    ],
-    title: `${catalog.name} | Photography | Ade Says`,
-    type: "website",
-  };
-}
-
-export function buildPortfolioSeo(defaultImagePath?: string): SeoMetadata {
-  const description =
-    "Portfolio by Ade Issawe featuring selected software engineering, design, and creative technology work.";
-
-  return {
-    author: SITE_AUTHOR_NAME,
-    canonicalPath: "/portfolio",
+    ...WEBSITE_DEFAULTS,
+    canonicalPath: path,
     description,
-    image: defaultImagePath
-      ? {
-          alt: "Ade Issawe portfolio",
-          url: defaultImagePath,
-        }
-      : undefined,
-    keywords: combineKeywords(
-      ["Ade Issawe portfolio", "software engineering portfolio"],
-      ["creative technology", "web development", "product design"],
-    ),
-    lang: "en",
-    locale: "en_US",
+    image: describeImage(getCatalogCover(catalog)?.originalSrc, `${name} gallery cover image`),
+    keywords: uniqueKeywords([
+      name,
+      locationLabel,
+      'photography gallery',
+      'travel photography',
+      'street photography',
+    ]),
     structuredData: [
-      createCollectionPageStructuredData(
-        "Ade Issawe Portfolio",
-        description,
-        "/portfolio",
-        defaultImagePath,
-      ),
-      createBreadcrumbStructuredData([
-        { name: "Home", path: "/" },
-        { name: "Portfolio", path: "/portfolio" },
-      ]),
+      describeGallery(catalog),
+      describeBreadcrumbs([HOME, PHOTOGRAPHY, { name, path }]),
     ],
-    title: "Portfolio | Ade Says",
-    type: "website",
+    title: `${name} | Photography | ${SITE_NAME}`,
   };
 }
 
-export function buildPostSeo(post: Pick<PostRecord, "meta">, lang: "ar" | "en"): SeoMetadata {
-  const title =
-    lang === "ar" && post.meta.titleAr ? post.meta.titleAr : post.meta.title;
-  const description =
-    lang === "ar" && post.meta.excerptAr
-      ? post.meta.excerptAr
-      : post.meta.excerpt;
-  const imagePath = resolvePostSeoImage(post.meta);
-  const publishedTime = formatIsoDate(post.meta.date);
-  const locale = lang === "ar" ? "ar" : "en_US";
-  const keywords = combineKeywords(
-    [post.meta.title, post.meta.titleAr || ""],
-    post.meta.tags,
-    ["Ade Says article"],
-  );
+export function buildPortfolioSeo(image?: string): SeoMetadata {
+  const description = 'Portfolio by Ade Issawe featuring selected software engineering, design, and creative technology work.';
+
+  return {
+    ...WEBSITE_DEFAULTS,
+    canonicalPath: PORTFOLIO.path,
+    description,
+    image: describeImage(image, 'Ade Issawe portfolio'),
+    keywords: [
+      'Ade Issawe portfolio',
+      'software engineering portfolio',
+      'creative technology',
+      'web development',
+      'product design',
+    ],
+    structuredData: [
+      describeCollection('Ade Issawe Portfolio', description, PORTFOLIO.path, image),
+      describeBreadcrumbs([HOME, PORTFOLIO]),
+    ],
+    title: `Portfolio | ${SITE_NAME}`,
+  };
+}
+
+export function buildPostSeo(meta: PostMeta, lang: ArticleLang): SeoMetadata {
+  const isArabic = lang === 'ar';
+  const title = (isArabic && meta.titleAr) || meta.title;
+  const description = (isArabic && meta.excerptAr) || meta.excerpt;
+  const author = meta.author || SITE_AUTHOR;
+  const image = resolvePostSeoImage(meta);
+  const path = `/post/${meta.id}`;
+  const publishedTime = formatIsoDate(meta.date);
 
   return {
     article: {
-      author: post.meta.author || SITE_AUTHOR_NAME,
+      author,
       modifiedTime: publishedTime,
       publishedTime,
-      section: post.meta.tags?.[0],
-      tags: post.meta.tags,
+      section: meta.tags?.[0],
+      tags: meta.tags,
     },
-    author: post.meta.author || SITE_AUTHOR_NAME,
-    canonicalPath: `/post/${post.meta.id}`,
+    author,
+    canonicalPath: path,
     description,
-    dir: lang === "ar" ? "rtl" : "ltr",
-    image: imagePath
-      ? {
-          alt: `${title} article cover image`,
-          url: imagePath,
-        }
-      : undefined,
-    keywords,
+    dir: isArabic ? 'rtl' : 'ltr',
+    image: { alt: `${title} article cover image`, url: image },
+    keywords: uniqueKeywords([meta.title, meta.titleAr, ...meta.tags ?? [], 'Ade Says article']),
     lang,
-    locale,
+    locale: isArabic ? 'ar' : 'en_US',
     structuredData: [
-      createPostStructuredData(post, lang, title, description, imagePath),
-      createBreadcrumbStructuredData([
-        { name: "Home", path: "/" },
-        { name: "Blog", path: "/blog" },
-        { name: post.meta.title, path: `/post/${post.meta.id}` },
-      ]),
+      describeArticle(meta, { description, image, lang, title }),
+      describeBreadcrumbs([HOME, BLOG, { name: meta.title, path }]),
     ],
-    title: `${title} | Ade Says`,
-    type: "article",
+    title: `${title} | ${SITE_NAME}`,
+    type: 'article',
   };
 }
 
-export function buildNotFoundSeo(
-  title: string,
-  description: string,
-  canonicalPath: string,
-): SeoMetadata {
+export function buildNotFoundSeo(title: string, description: string, canonicalPath: string): SeoMetadata {
   return {
-    author: SITE_AUTHOR_NAME,
+    ...WEBSITE_DEFAULTS,
     canonicalPath,
     description,
     keywords: [title, SITE_NAME],
-    lang: "en",
-    locale: "en_US",
-    robots: "noindex,follow",
+    robots: 'noindex,follow',
     title: `${title} | ${SITE_NAME}`,
-    type: "website",
   };
 }

@@ -1,4 +1,5 @@
 import type { M3eTocElement } from '@m3e/web/toc';
+import { REDUCED_MOTION } from '@/lib/client/media-queries';
 import { onResize } from '@/lib/client/observe';
 import { findCurrentSection, getScrollMargin, HEADINGS, readSections, type Section } from './sections';
 import { createTocIndicator } from './toc-indicator';
@@ -104,7 +105,7 @@ export function trackSections({ article, onNavigate, onReady, toc, tocRoot }: Tr
     settleBy = performance.now() + LAYOUT_SETTLE_MS;
     select(section);
     target.scrollIntoView({
-      behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
+      behavior: window.matchMedia(REDUCED_MOTION).matches ? 'instant' : 'smooth',
       block: 'start',
     });
     const isKeyboardClick = event instanceof MouseEvent && event.detail === 0;

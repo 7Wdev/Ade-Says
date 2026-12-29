@@ -1,0 +1,132 @@
+.blog-result-card {
+  position: relative;
+  min-height: 320px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: var(--md-sys-shape-corner-extra-large);
+  padding: 34px;
+  text-decoration: none;
+  transition:
+    transform var(--md-sys-motion-spring-fast-spatial),
+    box-shadow var(--md-sys-motion-spring-default-effects),
+    border-color var(--md-sys-motion-spring-default-effects);
+  contain: layout paint style;
+}
+
+.blog-result-card[hidden] {
+  display: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .blog-result-card {
+    backface-visibility: hidden;
+    will-change: transform;
+  }
+}
+
+/* Lay out the first cards before the browser restores the scroll position. */
+.blog-result-card:nth-child(n + 3) {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 320px;
+}
+
+.blog-result-card h2 {
+  margin: 14px 0 16px;
+  font-family: var(--md-sys-typescale-display-font);
+  font-size: 38px;
+  line-height: 1.05;
+  letter-spacing: -1px;
+  color: var(--mag-card-heading-color, currentColor);
+}
+
+.blog-result-card p {
+  color: var(--mag-card-body-color, rgba(230, 224, 233, 0.78));
+  font-size: 17px;
+  line-height: 1.55;
+}
+
+.blog-result-card[class*="mag-color-"] {
+  border-color: rgba(255, 255, 255, 0.1);
+}
+
+.blog-result-card:hover {
+  transform: translateY(-8px);
+  border-color: rgba(255, 255, 255, 0.28);
+  box-shadow: 0 24px 50px rgba(0, 0, 0, 0.35);
+}
+
+.blog-result-card:hover .card-thumbnail {
+  opacity: 0.86;
+  transform: scale(1.05);
+}
+
+.blog-result-card.has-thumbnail {
+  background: #111;
+  color: #fff;
+  text-shadow: 0 3px 14px rgba(0, 0, 0, 0.8);
+}
+
+.blog-result-card.has-thumbnail h2,
+.blog-result-card.has-thumbnail p {
+  color: #fff;
+  text-shadow: 0 4px 10px rgba(0, 0, 0, 0.9);
+}
+
+.blog-result-card.has-thumbnail .card-cat {
+  background: rgba(255, 255, 255, 0.2);
+  color: #fff;
+}
+
+@media (max-width: 980px) {
+  .blog-result-card {
+    min-height: 340px;
+    padding: 28px;
+  }
+
+  .blog-result-card h2 {
+    font-size: 32px;
+  }
+}
+
+/* One column from here on, so there is room for a larger title again. */
+@media (max-width: 699px) {
+  .blog-result-card h2 {
+    font-size: 38px;
+  }
+}
+
+@media (max-width: 620px) {
+  .blog-result-card {
+    min-height: 300px;
+    padding: 26px;
+  }
+}
+
+@media (max-width: 430px) {
+  .blog-result-card {
+    padding: 22px;
+  }
+
+  .blog-result-card h2 {
+    font-size: 32px;
+  }
+}
+
+/* Touch keeps :hover until the next tap, so use :active instead. */
+@media (hover: none) {
+  .blog-result-card {
+    will-change: auto;
+  }
+
+  .blog-result-card:hover,
+  .blog-result-card:hover .card-thumbnail {
+    transform: none;
+  }
+
+  .blog-result-card:active {
+    transform: scale(0.98);
+  }
+}
